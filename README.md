@@ -7,7 +7,16 @@ durations, keys, meters and voices. These are typed values with well-defined ari
 (`QUARTER + EIGHTH == QUARTER.dotted()`, `C4 + M3 == E4`). The algebra is designed so that genetic
 algorithms and genetic programming can search over music directly.
 
-**Status:** design stage. Nothing is implemented yet.
+**Status:** in development. Implemented: the theory algebra (`musicai.theory`, milestone M1) and
+the score layer with MusicXML export, music21 import of the Bach chorales and Verovio rendering
+(`musicai.score`, `musicai.io`, M2). Next: evolutionary search and fitness (M3).
+
+```python
+>>> from musicai.score import Voice
+>>> from musicai.theory import Interval
+>>> (Voice("C4q D4q E4h") | Voice("C3w")) + Interval("P5")
+Texture(['G4q A4q B4h', 'G3w'])
+```
 
 - [PROPOSAL.md](PROPOSAL.md): the design
 - [DECISIONS.md](DECISIONS.md): settled decisions

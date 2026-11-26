@@ -31,7 +31,10 @@ classifiers = [
 # Runtime extras (io, render, evo, fitness) are added in the milestone that implements them,
 # so that every declared bound is tested.
 [project.optional-dependencies]
-test = ["pytest>=8", "hypothesis>=6.100", "pytest-cov>=5"]
+io = ["music21>=9.5"]
+render = ["verovio>=4.3"]
+all = ["musicai[io,render]"]
+test = ["pytest>=8", "hypothesis>=6.100", "pytest-cov>=5", "pytest-xdist>=3"]
 lint = ["ruff>=0.6", "mypy>=1.11"]
 docs = [
     "sphinx>=8",
@@ -40,7 +43,7 @@ docs = [
     "myst-parser>=4",
     "sphinx-copybutton>=0.5",
 ]
-dev = ["musicai[test,lint,docs]"]
+dev = ["musicai[test,lint,docs,io,render]"]
 
 [project.urls]
 Source = "https://github.com/Soundbendor/musicai"
@@ -92,6 +95,8 @@ ignore = [
     "RUF001",  # musical typography: ♯ ♭ 𝄪 – are intentional in strings,
     "RUF002",  # docstrings
     "RUF003",  # and comments
+    "PLR0913", # value objects (events, measures, verticalities) have many fields
+    "PLR0917",
 ]
 
 [tool.ruff.lint.pydocstyle]

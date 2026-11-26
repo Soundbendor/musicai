@@ -414,7 +414,7 @@ class Meter(Immutable):
         - a note never crosses a bar line (it is split and tied into the next bar);
         - a note that starts *off* a level-1 boundary (group start, or beat when there are no
           groups) is split at the next such boundary, so the half bar in 4/4 and each beat in
-          6/8 stay visible;
+          6/8 stay visible (tuplets are exempt, so a quarter-note triplet may cross beat 3);
         - each piece is the largest value that fits and is *aligned*: its undotted value
           divides the distance from the last boundary, and a dotted value is aligned to twice
           its undotted value;
@@ -464,7 +464,9 @@ class Meter(Immutable):
             i = bisect_right(bounds, pos) - 1
             seg_start = bounds[i]
             on_boundary = pos == seg_start
-            seg_end = bar if on_boundary or i + 1 == len(bounds) else bounds[i + 1]
+            # Tuplets are not split at beat groups (a quarter-note triplet may cross beat 3).
+            tuplet = not (Duration(remaining).is_dyadic and Duration(pos).is_dyadic)
+            seg_end = bar if on_boundary or tuplet or i + 1 == len(bounds) else bounds[i + 1]
             piece = min(remaining, seg_end - pos)
             rel = pos - seg_start
             chosen = None
@@ -563,7 +565,9 @@ class MeterMap(Immutable):
             if bar < 2:
                 msg = f"meter changes start at bar 2 or later, got bar {bar}"
                 raise ValueError(msg)
-            entries.append((bar, m if isinstance(m, Meter) else Meter(m)))
+            mm = m if isinstance(m, Meter) else Meter(m)
+            if mm != entries[-1][1]:  # a "change" to the meter in force is not a change
+                entries.append((bar, mm))
         starts: list[Fraction] = []
         pos = p.value
         prev_bar = 1
@@ -692,6 +696,79 @@ class MeterMap(Immutable):
         """
         bar, pos = self.locate(offset)
         return self.meter_at(bar).beat_strength(pos)
+
+    @property
+    def changes(self) -> tuple[tuple[int, Meter], ...]:
+        """The meter changes after the opening, as ``(bar, meter)`` pairs."""
+        return self._meters[1:]
+
+    def bar_at(self, offset: Offset) -> int:
+        """Return the number of the bar that contains an offset.
+
+        Parameters
+        ----------
+        offset : Offset
+            A timeline position (non-negative).
+
+        Returns
+        -------
+        int
+            The bar number (0 is the pickup).
+
+        Examples
+        --------
+        >>> mm = MeterMap("3/4", pickup=Duration(1, 4))
+        >>> mm.bar_at(Offset(0)), mm.bar_at(Offset(1, 2)), mm.bar_at(Offset(1))
+        (0, 1, 2)
+        """
+        return self.locate(offset)[0]
+
+    def bar_count(self, length: Duration) -> int:
+        """Return how many bars, counting the pickup, are needed to hold ``length`` of music.
+
+        Parameters
+        ----------
+        length : Duration
+            The length of music from offset 0.
+
+        Returns
+        -------
+        int
+            Number of bars, including a partial last bar and the pickup if there is one.
+
+        Examples
+        --------
+        >>> MeterMap("4/4", pickup=Duration(1, 4)).bar_count(Duration(9, 4))
+        3
+        """
+        if length.value <= 0:
+            return 0
+        bar, pos = self.locate(Offset(length.value))
+        last = bar if pos else bar - 1
+        return last + (1 if self._pickup else 0)
+
+    def starting_at(self, bar: int) -> MeterMap:
+        """Return the map for the music from the start of ``bar`` on.
+
+        Parameters
+        ----------
+        bar : int
+            The bar that becomes the first bar (0 keeps the pickup).
+
+        Returns
+        -------
+        MeterMap
+            A map whose bar 1 is the given bar, with later changes renumbered.
+
+        Examples
+        --------
+        >>> MeterMap("4/4", changes={3: "3/4"}).starting_at(2)
+        MeterMap('4/4', changes={2: '3/4'})
+        """
+        if bar <= 0:
+            return self
+        changes = {b - bar + 1: m for b, m in self._meters if b > bar}
+        return MeterMap(self.meter_at(bar), changes=changes)
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, MeterMap):

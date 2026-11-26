@@ -10,6 +10,15 @@ from fractions import Fraction
 
 import pytest
 
+from musicai.score import (
+    Articulation,
+    ChordEvent,
+    Note,
+    Part,
+    Rest,
+    Score,
+    Voice,
+)
 from musicai.theory import (
     Chord,
     Duration,
@@ -17,6 +26,7 @@ from musicai.theory import (
     Interval,
     JustIntonation,
     Key,
+    KeyMap,
     Meter,
     MeterMap,
     NotatedValue,
@@ -55,6 +65,24 @@ SAMPLES = [
     Key("f# minor"),
     Chord("G3 B3 D4 F4"),
     RomanNumeral("V65/V"),
+    KeyMap("G major", changes={Offset(2): "D major"}),
+    Note("F#4", "q.", articulations=[Articulation.ACCENT], fermata=True, lyric="Herz-"),
+    Rest("h", fermata=True),
+    ChordEvent("C4 E4 G4", "w"),
+    Voice("C4q D4e E4e <C4 G4>h rq"),
+    Voice("C4q") | Voice("A3q"),
+    Part(["C5w", "E4w"], name="Piano", abbreviation="Pno."),
+    Score(
+        ["G4h. A4q B4w", "D3w G2w"],
+        meter="3/4",
+        pickup=Duration(1, 4),
+        key="G major",
+        title="T",
+        metadata={"source": "x"},
+    ),
+    Score(["C4w"]).measures()[0],
+    Score(["C4w"]).measures()[0].voices[0][0],
+    Score(["C4w", "E4w"]).verticalities()[0],
 ]
 PICKLE_ONLY_EQ = [
     EqualTemperament(31),

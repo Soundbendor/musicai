@@ -69,3 +69,16 @@ intervals = st.builds(
     st.integers(-21, 21),
     st.builds(Fraction, st.integers(-80, 80), st.sampled_from([1, 2])),
 )
+
+# ------------------------------------------------------------------ score layer
+from musicai.score import ChordEvent, Note, Rest, Voice  # noqa: E402
+
+event_durations = st.builds(lambda n, k: Duration(n, 2**k), st.integers(1, 6), st.integers(0, 4))
+notes = st.builds(Note, whole_pitches, event_durations, fermata=st.booleans())
+rests = st.builds(Rest, event_durations)
+chord_events = st.builds(
+    ChordEvent, st.lists(whole_pitches, min_size=1, max_size=4, unique=True), event_durations
+)
+events = st.one_of(notes, notes, notes, rests, chord_events)
+voices = st.lists(events, max_size=12).map(Voice)
+monophonic_voices = st.lists(st.one_of(notes, rests), max_size=12).map(Voice)

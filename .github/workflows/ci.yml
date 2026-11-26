@@ -39,6 +39,20 @@ jobs:
       - run: pip install -e ".[test]"
       - run: pytest --cov --cov-report=term-missing
 
+  io:
+    # The optional backends (music21, Verovio) and the 371-chorale round trip (milestone M2).
+    runs-on: ubuntu-latest
+    env:
+      HYPOTHESIS_PROFILE: ci
+      MUSICAI_CORPUS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[test,io,render]"
+      - run: pytest -n auto --cov --cov-report=term-missing
+
   docs:
     runs-on: ubuntu-latest
     steps:

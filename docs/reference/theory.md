@@ -61,6 +61,7 @@ Keys and scales
    :toctree: generated
 
    Key
+   KeyMap
    Mode
    Scale
    ScaleDegree

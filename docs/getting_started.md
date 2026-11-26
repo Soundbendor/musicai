@@ -10,16 +10,31 @@ cd musicai
 pip install -e ".[dev]"
 ```
 
-The core library depends only on the Python standard library. Optional extras for file I/O,
-score rendering, evolutionary search and fitness models are added as those layers are built.
+The core library depends only on the Python standard library. Optional extras add the
+backends that MusicAI borrows rather than rebuilds:
+
+| Extra | Adds | For |
+|---|---|---|
+| `io` | music21 | importing scores and the Bach chorale corpus |
+| `render` | Verovio | engraving scores as SVG |
+| `all` | both | |
+
+MusicXML export is built in and needs no extra.
 
 ## A first look
 
 ```python
-import musicai
+>>> from musicai.theory import Interval, QUARTER, EIGHTH
+>>> from musicai.score import Voice, Score
+>>> QUARTER + EIGHTH
+Duration(3, 8)
+>>> melody = Voice("C4q D4q E4h")
+>>> melody + Interval("P5")
+Voice('G4q A4q B4h')
+>>> Score([melody, Voice("C3w")], key="C major")
+<Score: 2 parts, 1 bar, 4/4, C major>
 
-print(musicai.__version__)
 ```
 
-The music-theory objects (`Duration`, `Pitch`, `Interval`, `Key`, …) arrive in milestone M1. See
-the {doc}`user_guide/theory_primer` for the design they follow.
+Read the {doc}`user_guide/theory_primer` for the design of the algebra, then
+{doc}`user_guide/scores` for voices and scores and {doc}`user_guide/chorales` for the corpus.

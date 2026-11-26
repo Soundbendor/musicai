@@ -4,4 +4,6 @@
 :maxdepth: 2
 
 theory_primer
+scores
+chorales
 ```
