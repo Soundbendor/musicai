@@ -5,8 +5,10 @@ installed::
 
     python docs/scripts/make_figures.py            # everything
     python docs/scripts/make_figures.py 2011       # only the 2011 reproduction
+    python docs/scripts/make_figures.py revisited  # only the revisited GA (from its results)
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -15,8 +17,10 @@ from musicai.evo.donnelly2011 import OPERATORS, Config, run
 from musicai.fitness import chorale_rules
 from musicai.fitness.donnelly2011 import donnelly2011_rules
 from musicai.io import load_chorale
+from musicai.score import Part, Score, Voice
 
 STATIC = Path(__file__).resolve().parents[1] / "_static"
+RESULTS = Path(__file__).resolve().parents[2] / "experiments" / "revisited" / "results"
 
 
 # Categorical slots 1-4 of the default chart palette (validated together), the ink and
@@ -80,13 +84,57 @@ def reproduction_2011() -> None:
     print(f"seed 0: {result.generations} generations, best {result.fitness:.3f}")
 
 
+def revisited_figures() -> None:
+    """Write seed 0 of the revisited experiment: fitness, operator credit, and two scores."""
+    import matplotlib as mpl  # noqa: PLC0415
+
+    mpl.use("svg")
+    import matplotlib.pyplot as plt  # noqa: PLC0415
+    from matplotlib.ticker import MaxNLocator  # noqa: PLC0415
+
+    mpl.rcParams["svg.fonttype"] = "none"
+    runs = json.loads((RESULTS / "runs.json").read_text())
+    pick = {r["config"]: r for r in runs if r["seed"] == 0}
+    fig, (left, right) = plt.subplots(1, 2, figsize=(10, 3.6), facecolor=SURFACE)
+    _axes(left, "Fitness (out of 5), revisited GA", "Fitness")
+    curve = pick["revisited"]["curve"]
+    gens = list(range(len(curve)))
+    for k, name in enumerate(("best", "mean")):
+        values = [row[k] for row in curve]
+        left.plot(gens, values, color=SERIES[k], linewidth=2, label=name)
+    left.set_ylim(0, 5)
+    left.legend(frameon=False, fontsize=8, loc="lower right", labelcolor=INK)
+    _axes(right, "Operator probability, with credit", "Probability")
+    curve = pick["revisited + credit"]["curve"]
+    for k, op in enumerate(OPERATORS):
+        right.plot(gens, [row[2 + k] for row in curve], color=SERIES[k], linewidth=2, label=op)
+    right.set_ylim(0, 1)
+    right.legend(frameon=False, fontsize=8, loc="upper right", ncols=2, labelcolor=INK)
+    for ax in (left, right):
+        ax.set_xlim(0, gens[-1])
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    fig.tight_layout()
+    fig.savefig(STATIC / "revisited-run.svg", facecolor=SURFACE)
+    names = ("Soprano", "Alto", "Tenor", "Bass")
+    for config, tag in (("revisited", "revisited"), ("2011", "revisited-2011")):
+        parts = [Part(Voice(p), name=n) for p, n in zip(pick[config]["parts"], names, strict=True)]
+        title = f"Seed 0, {'revisited GA' if config == 'revisited' else '2011 GA'}"
+        score = Score(parts, meter="4/4", key="C major").with_metadata(title=title)
+        (STATIC / f"{tag}-best.svg").write_text(score.to_svg(pageWidth=1500)[0], encoding="utf-8")
+    print("revisited figures written")
+
+
 def main() -> None:
     """Write every figure, or only those named on the command line."""
     if sys.argv[1:] == ["2011"]:
         reproduction_2011()
         return
+    if sys.argv[1:] == ["revisited"]:
+        revisited_figures()
+        return
     chorale_figures()
     reproduction_2011()
+    revisited_figures()
 
 
 def chorale_figures() -> None:

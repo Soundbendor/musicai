@@ -64,6 +64,12 @@ def as_fraction(value: object, denominator: object = 1, *, what: str = "value") 
     ZeroDivisionError
         If ``denominator`` is zero.
     """
+    # Fast path: the common exact cases skip validation and normalization.
+    if type(denominator) is int and denominator == 1:
+        if type(value) is Fraction:
+            return value
+        if type(value) is int:
+            return Fraction(value)
     for x in (value, denominator):
         if isinstance(x, bool) or not isinstance(x, numbers.Rational):
             msg = f"{what} must be an int or Fraction, not {type(x).__name__}" + (

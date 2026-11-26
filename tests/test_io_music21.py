@@ -113,3 +113,18 @@ def test_to_svg() -> None:
     pages = Score(["C4q D4q E4h"], title="SVG").to_svg()
     assert len(pages) == 1
     assert "<svg" in pages[0]
+
+
+def test_to_svg_in_other_threads() -> None:
+    # Verovio sets its font path for the importing thread only (found by a Streamlit app).
+    pytest.importorskip("verovio")
+    import threading  # noqa: PLC0415
+
+    out: list[str] = []
+    for _ in range(2):
+        t = threading.Thread(target=lambda: out.extend(Score(["C4w"]).to_svg()))
+        t.start()
+        t.join()
+    out.extend(Score(["C4w"]).to_svg())
+    assert len(out) == 3
+    assert all("<svg" in p for p in out)

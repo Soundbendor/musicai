@@ -61,9 +61,10 @@ numpydoc_validation_exclude = {
     # Rule and operator identifiers are class constants described on the base class, and
     # each rule's check() inherits the documentation of Rule.check.
     r"\.(name|description)$",
-    r"^musicai\.fitness\.(donnelly2011\.)?(?!Rule\.)\w+\.check$",
+    r"^musicai\.fitness\.(donnelly2011\.|form\.)?(?!Rule\.)\w+\.check$",
+    r"^musicai\.fitness\.form\.\w+\.(length|hold)$",
     r"^musicai\.fitness\.donnelly2011\.\w+\.(largest|longest|ranges)$",
-    r"^musicai\.evo\.donnelly2011\.(Config|Individual|Generation|Result)\.\w+$",
+    r"^musicai\.evo\.(donnelly2011|revisited)\.(Config|Individual|Generation|Result)\.\w+$",
     # Dataclass fields are documented in the class's Parameters section.
     r"^musicai\.(fitness|evo)\.(Violation|RuleResult|MelodicMotion|Report|GAConfig|Result"
     r"|GenerationStats|Individual)\.\w+$",

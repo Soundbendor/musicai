@@ -10,7 +10,7 @@ readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 authors = [{ name = "The MusicAI Developers" }]
-requires-python = ">=3.13"
+requires-python = ">=3.12"
 # The core depends only on the standard library (decision: PROPOSAL section 2.7).
 dependencies = []
 keywords = ["music", "music theory", "symbolic music", "genetic algorithms", "genetic programming", "evolutionary computation"]
@@ -20,6 +20,7 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
@@ -84,7 +85,7 @@ branch = true
 # ---------------------------------------------------------------- lint
 [tool.ruff]
 line-length = 100
-target-version = "py313"
+target-version = "py312"
 extend-exclude = ["reference"]
 
 [tool.ruff.lint]
@@ -110,7 +111,7 @@ convention = "numpy"
 
 # ---------------------------------------------------------------- types
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.12"
 strict = true
 files = ["src/musicai", "tests"]
 warn_unreachable = true

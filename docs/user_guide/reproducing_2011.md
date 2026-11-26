@@ -109,4 +109,5 @@ The two results may share a cause: if crossover dominated, pieces would grow qui
 crossover with independent cut points can join most of one parent to most of another.
 
 `experiments/reproduce_2011/results/summary.md` has the full tables, including every rule's
-mean score and the final mutation-rule probabilities.
+mean score and the final mutation-rule probabilities. {doc}`revisiting_2011` keeps the
+composer and changes its fitness and run length, which doubles the length of its pieces.

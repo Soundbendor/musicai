@@ -11,7 +11,7 @@ algorithms and genetic programming can search over music directly.
 score layer with MusicXML export, music21 import of the Bach chorales and Verovio rendering
 (`musicai.score`, `musicai.io`, M2), and chorale-rule fitness with a genetic algorithm that
 harmonizes chorale melodies (`musicai.fitness`, `musicai.evo`, M3), with a reproduction of
-Donnelly and Sheppard's (2011) GA. Next: statistical fitness,
+Donnelly and Sheppard's (2011) GA and a revisited version of it. Next: statistical fitness,
 multi-objective and quality-diversity search, and GP primitives (M4).
 
 ```python

@@ -8,4 +8,5 @@ scores
 chorales
 harmonizing
 reproducing_2011
+revisiting_2011
 ```

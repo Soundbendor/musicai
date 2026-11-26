@@ -900,6 +900,8 @@ class Generation:
         Mean operator probabilities over the population.
     rules : tuple of float
         Mean mutation-rule probabilities over the population.
+    genotype : Chromosome, optional
+        The best chromosome (empty if not recorded).
 
     Examples
     --------
@@ -912,6 +914,7 @@ class Generation:
     mean: float
     operators: tuple[float, ...]
     rules: tuple[float, ...]
+    genotype: Chromosome = field(default=(), repr=False)
 
 
 @dataclass(frozen=True)
@@ -1025,6 +1028,7 @@ def run(  # noqa: PLR0915 - one loop, kept together to read like the paper
             sum(i.fitness for i in pop) / len(pop),
             _mean([i.operators for i in pop]),
             _mean([i.rules for i in pop]),
+            pop[0].genotype,
         )
 
     def child(g: Chromosome, ops: Sequence[float], rs: Sequence[float]) -> Individual:

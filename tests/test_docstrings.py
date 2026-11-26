@@ -11,8 +11,11 @@ import pytest
 
 import musicai.evo
 import musicai.evo.donnelly2011
+import musicai.evo.revisited
 import musicai.fitness
 import musicai.fitness.donnelly2011
+import musicai.fitness.form
+import musicai.fitness.revisited
 import musicai.io
 import musicai.score
 import musicai.theory
@@ -23,8 +26,11 @@ MODULES = [
     musicai.io,
     musicai.fitness,
     musicai.fitness.donnelly2011,
+    musicai.fitness.form,
+    musicai.fitness.revisited,
     musicai.evo,
     musicai.evo.donnelly2011,
+    musicai.evo.revisited,
 ]
 PUBLIC = [getattr(m, n) for m in MODULES for n in m.__all__]
 CLASSES = [o for o in PUBLIC if inspect.isclass(o)]
