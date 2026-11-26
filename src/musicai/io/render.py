@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -54,7 +55,10 @@ def to_svg(score: Score, **options: Any) -> list[str]:
         msg = "verovio is needed for rendering; install it with `pip install musicai[render]`"
         raise ImportError(msg) from exc
     verovio.enableLog(verovio.LOG_OFF)
-    tk = verovio.toolkit()
+    # The package sets its font path for the importing thread only; a toolkit made in
+    # another thread (a web server's worker, say) would find no fonts. Set it each time.
+    tk = verovio.toolkit(False)
+    tk.setResourcePath(str(Path(verovio.__file__).parent / "data"))
     tk.setOptions({**_DEFAULTS, **options})
     if not tk.loadData(score.to_musicxml()):
         msg = "Verovio could not load the MusicXML export"

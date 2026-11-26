@@ -2,7 +2,7 @@
 
 ## Installation
 
-MusicAI needs Python 3.13 or newer. It is not on PyPI yet. Install it from a clone:
+MusicAI needs Python 3.12 or newer. It is not on PyPI yet. Install it from a clone:
 
 ```bash
 git clone https://github.com/Soundbendor/musicai.git

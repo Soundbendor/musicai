@@ -27,3 +27,12 @@
   `musicai.evo.donnelly2011` (the `FreeParts` genome, eleven mutation rules, crossover,
   duplication, inversion and the paper's GA); `RuleSet(empty=...)` sets the score of a rule
   with nothing to check.
+  A revisited version of that GA (`musicai.evo.revisited`, `musicai.fitness.revisited`): the
+  2011 rules plus voice-leading and form rules (`musicai.fitness.form`: `TargetLength`,
+  `EndTogether`, `FinalDownbeat`), a fixed budget, and optional operator credit by
+  probability matching.
+- Python 3.12 is supported.
+- Faster: exact numbers convert to `Fraction` without revalidation (evaluating a rule set is
+  about a third faster).
+- `to_svg` works from any thread (Verovio's font path was set only for the importing
+  thread).
