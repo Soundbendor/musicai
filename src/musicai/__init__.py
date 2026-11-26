@@ -5,9 +5,13 @@ exact durations, keys, meters and voices) as typed, immutable values with well-d
 arithmetic. The algebra is designed so that genetic algorithms and genetic programming can
 search over music directly.
 
-The package is at the design stage. See the documentation for the planned layers:
+Layers implemented so far:
 
 - :mod:`musicai.theory`: durations, offsets, pitches, intervals, keys, scales, chords and tunings.
+- :mod:`musicai.score`: notes, voices, textures, parts and scores, with derived measures and
+  verticalities.
+- :mod:`musicai.io`: MusicXML export, music21 import (including the Bach chorales) and Verovio
+  rendering.
 
 Examples
 --------

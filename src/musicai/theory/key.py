@@ -18,18 +18,20 @@ import enum
 import itertools
 import math
 import re
-from collections.abc import Iterator, Sequence
+from bisect import bisect_right
+from collections.abc import Iterator, Mapping, Sequence
 from fractions import Fraction
 from typing import TYPE_CHECKING
 
 from musicai.theory._immutable import Immutable, Rational, as_fraction, is_int
+from musicai.theory.duration import Offset
 from musicai.theory.interval import Interval
 from musicai.theory.pitch import Accidental, Pitch, PitchName, Spelling, Step
 
 if TYPE_CHECKING:
     from musicai.theory.chord import Chord
 
-__all__ = ["Key", "Mode", "Scale", "ScaleDegree"]
+__all__ = ["Key", "KeyMap", "Mode", "Scale", "ScaleDegree"]
 
 _MAJOR_STEPS = (0, 2, 4, 5, 7, 9, 11)
 _DEGREE_FIFTHS = (0, 2, 4, -1, 1, 3, 5)
@@ -492,6 +494,8 @@ class Key(Immutable):
     Key('Bb major')
     >>> Key("A minor").relative, Key("A minor").parallel
     (Key('C major'), Key('A major'))
+    >>> Key("D major") + Interval("m3")      # transposition
+    Key('F major')
     """
 
     __slots__ = ("_mode", "_tonic")
@@ -726,6 +730,16 @@ class Key(Immutable):
             raise ValueError(msg)
         return Pitch._from_parts(best[1], n, Fraction(best[2]))
 
+    def __add__(self, other: Interval) -> Key:
+        if isinstance(other, Interval):
+            return Key(self._tonic + other, self._mode)
+        return NotImplemented
+
+    def __sub__(self, other: Interval) -> Key:
+        if isinstance(other, Interval):
+            return Key(self._tonic - other, self._mode)
+        return NotImplemented
+
     def __eq__(self, other: object) -> bool:
         if isinstance(other, Key):
             return (self._tonic, self._mode) == (other._tonic, other._mode)
@@ -742,3 +756,160 @@ class Key(Immutable):
 
     def __reduce__(self) -> tuple[type[Key], tuple[PitchName, Mode]]:
         return (Key, (self._tonic, self._mode))
+
+
+class KeyMap(Immutable):
+    """Keys on a score timeline: an opening key and key changes at offsets.
+
+    Parameters
+    ----------
+    key : Key or str
+        The opening key.
+    changes : mapping of Offset to Key or str, optional
+        Key changes, keyed by the offset where each new key starts (after 0).
+
+    Raises
+    ------
+    ValueError
+        If a change is placed at or before offset 0.
+
+    See Also
+    --------
+    MeterMap : Bars and meters on the same timeline.
+
+    Examples
+    --------
+    >>> km = KeyMap("G major", changes={Offset(4): "D major"})
+    >>> km.key_at(Offset(1)), km.key_at(Offset(4))
+    (Key('G major'), Key('D major'))
+    >>> km + Interval("M2")
+    KeyMap('A major', changes={Offset(4, 1): 'E major'})
+    """
+
+    __slots__ = ("_entries",)
+    _entries: tuple[tuple[Offset, Key], ...]
+
+    def __init__(
+        self, key: Key | str, *, changes: Mapping[Offset, Key | str] | None = None
+    ) -> None:
+        entries: list[tuple[Offset, Key]] = [(Offset(0), key if isinstance(key, Key) else Key(key))]
+        for off, k in sorted((changes or {}).items()):
+            if off <= Offset(0):
+                msg = f"key changes must come after offset 0, got {off!r}"
+                raise ValueError(msg)
+            kk = k if isinstance(k, Key) else Key(k)
+            if kk != entries[-1][1]:
+                entries.append((off, kk))
+        self._set("_entries", tuple(entries))
+
+    @property
+    def key(self) -> Key:
+        """The opening key."""
+        return self._entries[0][1]
+
+    @property
+    def changes(self) -> tuple[tuple[Offset, Key], ...]:
+        """The key changes after the opening, as ``(offset, key)`` pairs in time order."""
+        return self._entries[1:]
+
+    def key_at(self, offset: Offset) -> Key:
+        """Return the key in force at an offset.
+
+        Parameters
+        ----------
+        offset : Offset
+            A timeline position.
+
+        Returns
+        -------
+        Key
+            The latest key starting at or before ``offset``.
+
+        Examples
+        --------
+        >>> KeyMap("F major", changes={Offset(2): "C major"}).key_at(Offset(3, 2))
+        Key('F major')
+        """
+        k = max(0, bisect_right([o for o, _ in self._entries], offset) - 1)
+        return self._entries[k][1]
+
+    def shifted(self, start: Offset) -> KeyMap:
+        """Return the map re-based so that ``start`` becomes offset 0.
+
+        Parameters
+        ----------
+        start : Offset
+            The new origin.
+
+        Returns
+        -------
+        KeyMap
+            The key at ``start`` followed by the later changes, moved earlier.
+
+        Examples
+        --------
+        >>> KeyMap("F major", changes={Offset(2): "C major"}).shifted(Offset(1)).changes
+        ((Offset(1, 1), Key('C major')),)
+        """
+        later = {Offset(0) + (o - start): k for o, k in self._entries if o > start}
+        return KeyMap(self.key_at(start), changes=later)
+
+    def scaled(self, factor: Rational) -> KeyMap:
+        """Return the map with every change offset multiplied by ``factor``.
+
+        Parameters
+        ----------
+        factor : int or Fraction
+            A positive scale factor.
+
+        Returns
+        -------
+        KeyMap
+            The scaled map.
+
+        Raises
+        ------
+        ValueError
+            If ``factor`` is not positive.
+
+        Examples
+        --------
+        >>> KeyMap("C major", changes={Offset(1): "G major"}).scaled(2).changes
+        ((Offset(2, 1), Key('G major')),)
+        """
+        f = as_fraction(factor, what="factor")
+        if f <= 0:
+            msg = f"factor must be positive, got {f}"
+            raise ValueError(msg)
+        return KeyMap(self.key, changes={Offset(o.value * f): k for o, k in self.changes})
+
+    def __add__(self, other: Interval) -> KeyMap:
+        if isinstance(other, Interval):
+            return KeyMap(self.key + other, changes={o: k + other for o, k in self.changes})
+        return NotImplemented
+
+    def __sub__(self, other: Interval) -> KeyMap:
+        if isinstance(other, Interval):
+            return self + (-other)
+        return NotImplemented
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, KeyMap):
+            return self._entries == other._entries
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash((KeyMap, self._entries))
+
+    def __repr__(self) -> str:
+        if not self.changes:
+            return f"KeyMap({str(self.key)!r})"
+        ch = ", ".join(f"{o!r}: {str(k)!r}" for o, k in self.changes)
+        return f"KeyMap({str(self.key)!r}, changes={{{ch}}})"
+
+    def __reduce__(self) -> tuple[object, ...]:
+        return (_rebuild_keymap, (self.key, dict(self.changes)))
+
+
+def _rebuild_keymap(key: Key, changes: dict[Offset, Key]) -> KeyMap:
+    return KeyMap(key, changes=changes)

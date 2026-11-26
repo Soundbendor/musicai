@@ -1,6 +1,6 @@
 # MusicAI: a music-theoretic algebra for evolutionary computation
 
-Status: design proposal, drafted 2026-11-25. Nothing is implemented yet. Decisions live in
+Status: design proposal, drafted 2026-11-25. M0–M2 are implemented (theory, score, io). Decisions live in
 [DECISIONS.md](DECISIONS.md), and this file reflects them.
 
 ## 1. Vision
@@ -188,12 +188,13 @@ attributes, and each is documented with a table in the docs.
   | `v1 \| v2` | stack in parallel, giving a `Texture` |
   | `v * k` | scale durations by `k` (augmentation or diminution, `k` an int or `Fraction`) |
   | `v.repeat(n)` | repetition |
-  | `reversed(v)` | retrograde |
+  | `v.retrograde()` | retrograde (`reversed(v)` iterates events backwards, decision 42) |
   | `v.invert(axis)` / `v.invert_diatonic(axis, key)` | inversion |
   | `v[i]`, `v.at(offset)`, `v.between(a, b)` | event, event sounding at an offset, time slice |
 
-- **`Part`** (a named instrument or voice that may hold several voices) and **`Score`** (parts,
-  `KeyMap`, `MeterMap`, metadata). **Measures are a view, not storage**:
+- **`Texture`** (voices in parallel, from `v1 | v2`), **`Part`** (a named instrument or voice that
+  may hold several voices) and **`Score`** (parts, `KeyMap`, `MeterMap`, metadata; decision 43).
+  `score.bars(a, b)` cuts at bar lines and `score1 + score2` joins at one (decision 44). **Measures are a view, not storage**:
   `score.measures(3, 5)` derives bars from the `MeterMap`, including pickups, splitting and tying
   across barlines through `Duration.spell`. This removes a whole class of slicing bugs.
 - **`score.verticalities()`**: the vertical slices where the sounding pitches change, each giving a
@@ -241,7 +242,8 @@ attributes, and each is documented with a table in the docs.
 
 | Need | Backend |
 |---|---|
-| MusicXML, Bach chorale corpus | music21 (`corpus.chorales`) |
+| MusicXML export | built in (standard library, from `score.measures()`; decision 45) |
+| MusicXML import, Bach chorale corpus | music21 (`corpus.chorales`) |
 | MusicXML, MEI, kern | partitura |
 | MIDI | symusic |
 | Rendering (SVG, notebooks, docs) | Verovio (via MusicXML or MEI) |
@@ -301,7 +303,7 @@ All milestones are built here, with no fixed timeline and no student project att
 |---|---|---|
 | M0 | Repo, `pyproject`, CI, docs skeleton, Hypothesis setup | Empty package builds, docs publish |
 | M1 | `theory`: Duration/Offset/NotatedValue/spell, Pitch/Interval/PitchClass, Key/Scale/Chord/RomanNumeral, Enums | Laws pass property tests, theory primer written (**done 2026-11-25**) |
-| M2 | `score`: events, Voice algebra, Part/Score, MeterMap, verticalities, builders; `io`: music21 chorale import, MusicXML export, Verovio render | All chorales round-trip |
+| M2 | `score`: events, Voice algebra, Part/Score, MeterMap, verticalities, builders; `io`: music21 chorale import, MusicXML export, Verovio render | All chorales round-trip (**done 2026-11-26**: 371/371) |
 | M3 | `evo` + rule fitness: FixedRhythmVoices, operators, repair, DEAP adapter | 2011 GA reproduced on chorale sopranos |
 | M4 | Statistical fitness, pymoo and pyribs adapters, ProgressionVoicing, GP primitives | Demo gallery and comparison table |
 | M5 | Release: API review, PyPI `musicai`, docs site, JOSS and EvoMUSART submissions | v1.0 |

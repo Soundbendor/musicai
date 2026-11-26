@@ -3,6 +3,7 @@
 import enum
 
 import musicai
+import musicai.score
 import musicai.theory
 
 project = "MusicAI"
@@ -32,6 +33,9 @@ numpydoc_show_class_members = False
 numpydoc_xref_param_type = True
 numpydoc_xref_ignore = {"of", "or", "optional", "default", "to", "shape"}
 numpydoc_xref_aliases = {
+    **{name: f"musicai.theory.{name}" for name in musicai.theory.__all__},
+    **{name: f"musicai.score.{name}" for name in musicai.score.__all__},
+    "Path": "pathlib.Path",
     "Fraction": "fractions.Fraction",
     "mapping": "collections.abc.Mapping",
     "sequence": "collections.abc.Sequence",
@@ -45,10 +49,14 @@ numpydoc_validation_checks = {"all", "GL01", "SA01", "ES01", "EX01"}
 # has constructor parameters to document.
 numpydoc_validation_exclude = {
     rf"\.{name}$"
-    for name in musicai.theory.__all__
-    if isinstance(obj := getattr(musicai.theory, name), type)
+    for module in (musicai.theory, musicai.score)
+    for name in module.__all__
+    if isinstance(obj := getattr(module, name), type)
     and (issubclass(obj, enum.Enum) or getattr(obj, "_is_protocol", False))
 }
+
+# music21 has no intersphinx inventory, so its types are named but not linked.
+nitpick_ignore_regex = [("py:(class|obj)", r"music21\..*")]
 
 myst_enable_extensions = ["colon_fence", "deflist", "dollarmath"]
 myst_heading_anchors = 3

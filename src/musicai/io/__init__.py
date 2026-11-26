@@ -1,0 +1,27 @@
+"""Input and output: MusicXML export, music21 conversion and the chorale corpus, rendering.
+
+MusicXML export is built in. Everything else wraps an optional package and imports it only
+when called:
+
+==========================================  ===========  ======================
+Function                                    Needs        Extra
+==========================================  ===========  ======================
+:func:`to_musicxml`                         nothing
+:func:`from_music21`, :func:`to_music21`    music21      ``musicai[io]``
+:func:`load_chorale`, :func:`chorales`      music21      ``musicai[io]``
+:func:`to_svg`                              Verovio      ``musicai[render]``
+==========================================  ===========  ======================
+
+For example:
+
+>>> from musicai.score import Score
+>>> from musicai.io import to_musicxml
+>>> to_musicxml(Score(["C4w"])).count("<note>")
+1
+"""
+
+from musicai.io.music21 import chorales, from_music21, load_chorale, to_music21
+from musicai.io.musicxml import to_musicxml
+from musicai.io.render import to_svg
+
+__all__ = ["chorales", "from_music21", "load_chorale", "to_music21", "to_musicxml", "to_svg"]

@@ -88,6 +88,7 @@ from musicai.theory.interval import (
 )
 from musicai.theory.key import (
     Key,
+    KeyMap,
     Mode,
     Scale,
     ScaleDegree,
@@ -161,6 +162,7 @@ __all__ = [
     "Interval",
     "JustIntonation",
     "Key",
+    "KeyMap",
     "Meter",
     "MeterMap",
     "Mode",

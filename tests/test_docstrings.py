@@ -9,9 +9,12 @@ import inspect
 
 import pytest
 
+import musicai.io
+import musicai.score
 import musicai.theory
 
-PUBLIC = [getattr(musicai.theory, n) for n in musicai.theory.__all__]
+MODULES = [musicai.theory, musicai.score, musicai.io]
+PUBLIC = [getattr(m, n) for m in MODULES for n in m.__all__]
 CLASSES = [o for o in PUBLIC if inspect.isclass(o)]
 
 
@@ -28,6 +31,16 @@ def _methods(cls: type) -> list[tuple[str, object]]:
 
 METHODS = [m for cls in CLASSES if not issubclass(cls, enum.Enum) for m in _methods(cls)]
 METHODS += [m for cls in CLASSES if issubclass(cls, enum.Enum) for m in _methods(cls)]
+
+
+FUNCTIONS = [o for o in PUBLIC if inspect.isfunction(o)]
+
+
+@pytest.mark.parametrize("func", FUNCTIONS, ids=lambda f: f.__name__)
+def test_functions_have_examples(func: object) -> None:
+    doc = inspect.getdoc(func)
+    assert doc is not None
+    assert "Examples\n" in doc
 
 
 @pytest.mark.parametrize("cls", CLASSES, ids=lambda c: c.__name__)

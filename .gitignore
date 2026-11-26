@@ -15,4 +15,6 @@ docs/_build/
 
 docs/reference/generated/
 .coverage
+.coverage.*
 coverage.xml
+/logs/
