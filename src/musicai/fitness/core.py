@@ -171,8 +171,10 @@ class Report:
         One per rule, in rule-set order.
     weights : tuple of float
         The matching weights.
-    aggregate : {"ratio", "penalty"}
+    aggregate : {"ratio", "penalty", "sum"}
         How :attr:`fitness` combines the rules (see :class:`RuleSet`).
+    empty : float, default 1.0
+        The score given to a rule that found nothing to check (see :class:`RuleSet`).
 
     Examples
     --------
@@ -188,16 +190,20 @@ class Report:
     results: tuple[RuleResult, ...]
     weights: tuple[float, ...]
     aggregate: str = "ratio"
+    empty: float = 1.0
 
     @property
     def fitness(self) -> float:
-        """The combined fitness, in ``[0, 1]`` (1 means no violations).
+        """The combined fitness (larger is better).
 
-        With ``aggregate="ratio"`` the weighted mean of the rule scores; with
-        ``"penalty"``, ``1 / (1 + penalty)``.
+        With ``aggregate="ratio"`` the weighted mean of the rule scores and with
+        ``"penalty"`` ``1 / (1 + penalty)``, both in ``[0, 1]``; with ``"sum"`` the
+        :attr:`weighted_sum`, in ``[0, Σ w]``.
         """
         if self.aggregate == "penalty":
             return 1 / (1 + self.penalty)
+        if self.aggregate == "sum":
+            return self.weighted_sum
         total = sum(self.weights)
         if total == 0:
             return 1.0
@@ -214,12 +220,12 @@ class Report:
     @property
     def weighted_sum(self) -> float:
         """``Σ w_i · score_i``, the unnormalized total of Donnelly and Sheppard (2011)."""
-        return sum(w * r.score for w, r in zip(self.weights, self.results, strict=True))
+        return sum(w * s for w, s in zip(self.weights, self.scores, strict=True))
 
     @property
     def scores(self) -> tuple[float, ...]:
         """Each rule's score, in rule-set order (a vector for multi-objective search)."""
-        return tuple(r.score for r in self.results)
+        return tuple(r.score if r.opportunities else self.empty for r in self.results)
 
     @property
     def violations(self) -> tuple[Violation, ...]:
@@ -257,10 +263,14 @@ class RuleSet:
     ----------
     rules : mapping of Rule to float, or iterable of Rule or (Rule, float)
         The rules and their weights (1 when not given).
-    aggregate : {"ratio", "penalty"}, default "ratio"
-        ``"ratio"`` is Donnelly and Sheppard's (2011) weighted mean of the rule scores
-        ``(n - v) / n``. ``"penalty"`` is ``1 / (1 + Σ w_i · v_i)``, which charges every
-        violation the same however many places its rule checked.
+    aggregate : {"ratio", "penalty", "sum"}, default "ratio"
+        ``"ratio"`` is the weighted mean of the rule scores ``(n - v) / n``.
+        ``"penalty"`` is ``1 / (1 + Σ w_i · v_i)``, which charges every violation the
+        same however many places its rule checked. ``"sum"`` is ``Σ w_i · score_i``,
+        the unnormalized total of Donnelly and Sheppard (2011).
+    empty : float, default 1.0
+        The score of a rule that found nothing to check (``n = 0``). The default treats
+        it as unbroken; 0 withholds credit until there is something to judge.
 
     Raises
     ------
@@ -294,11 +304,13 @@ class RuleSet:
         rules: Mapping[Rule, float] | Iterable[Rule | tuple[Rule, float]],
         *,
         aggregate: str = "ratio",
+        empty: float = 1.0,
     ) -> None:
-        if aggregate not in ("ratio", "penalty"):
-            msg = f"aggregate must be 'ratio' or 'penalty', got {aggregate!r}"
+        if aggregate not in ("ratio", "penalty", "sum"):
+            msg = f"aggregate must be 'ratio', 'penalty' or 'sum', got {aggregate!r}"
             raise ValueError(msg)
         self._aggregate = aggregate
+        self._empty = float(empty)
         items: list[tuple[Rule, float]] = []
         source: Iterable[object] = list(rules.items()) if isinstance(rules, Mapping) else rules
         for item in source:
@@ -337,8 +349,13 @@ class RuleSet:
 
     @property
     def aggregate(self) -> str:
-        """How rule results combine into the fitness (``"ratio"`` or ``"penalty"``)."""
+        """How rule results combine into the fitness (``"ratio"``, ``"penalty"`` or ``"sum"``)."""
         return self._aggregate
+
+    @property
+    def empty(self) -> float:
+        """The score of a rule that found nothing to check."""
+        return self._empty
 
     def with_weight(self, name: str, weight: float) -> RuleSet:
         """Return a copy with one rule's weight changed (0 switches it off).
@@ -375,6 +392,7 @@ class RuleSet:
                 for r, w in zip(self._rules, self._weights, strict=True)
             ],
             aggregate=self._aggregate,
+            empty=self._empty,
         )
 
     def evaluate(self, score: Score) -> Report:
@@ -400,7 +418,8 @@ class RuleSet:
         (1.0, 0.5)
         """
         ctx = Context(score)
-        return Report(tuple(r.check(ctx) for r in self._rules), self._weights, self._aggregate)
+        results = tuple(r.check(ctx) for r in self._rules)
+        return Report(results, self._weights, self._aggregate, self._empty)
 
     def __call__(self, score: Score) -> float:
         """Return ``self.evaluate(score).fitness``."""

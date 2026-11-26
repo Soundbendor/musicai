@@ -242,8 +242,8 @@ attributes, and each is documented with a table in the docs.
   give log-likelihood fitness and also baselines.
 - **Learned models (optional extras)**: transformer likelihood via MidiTok tokens, and embedding
   distance or novelty via CLaMP 3.
-- **Composition**: weighted sums (M3: the 2011 mean of `(n − v)/n` or a violation-count
-  penalty), lexicographic ordering, or multi-objective vectors for pymoo (`Report.scores`).
+- **Composition**: weighted sums (M3: the mean of `(n − v)/n`, the 2011 grouped sum, or a
+  violation-count penalty), lexicographic ordering, or multi-objective vectors for pymoo (`Report.scores`).
   Fitness descriptors double as MAP-Elites behaviour descriptors.
 
 ## 7. Layer 5: `musicai.io` (borrowed)
@@ -312,7 +312,7 @@ All milestones are built here, with no fixed timeline and no student project att
 | M0 | Repo, `pyproject`, CI, docs skeleton, Hypothesis setup | Empty package builds, docs publish |
 | M1 | `theory`: Duration/Offset/NotatedValue/spell, Pitch/Interval/PitchClass, Key/Scale/Chord/RomanNumeral, Enums | Laws pass property tests, theory primer written (**done 2026-11-25**) |
 | M2 | `score`: events, Voice algebra, Part/Score, MeterMap, verticalities, builders; `io`: music21 chorale import, MusicXML export, Verovio render | All chorales round-trip (**done 2026-11-26**: 371/371) |
-| M3 | `evo` + rule fitness: FixedRhythmVoices, operators, repair, DEAP adapter | 2011 GA reproduced on chorale sopranos (**done 2026-11-26**: 10 chorales, 0.8 violations per chorale against Bach's 15.2; see `experiments/reproduce_2011`) |
+| M3 | `evo` + rule fitness: FixedRhythmVoices, operators, repair, DEAP adapter | 2011 GA reproduced (**done 2026-11-26**: the paper's GA from one chord, 100 trials at population 1000: 11.0 generations and final mean fitness 2.63, against the paper's 11.06 and 2.668; its crossover takeover (Fig. 4b) does not follow from the published procedure. The fixed-soprano harmonizer is the codebase demo: 10 chorales, 0.8 violations per chorale against Bach's 15.2. See `experiments/reproduce_2011`, `experiments/chorale_harmonizer`) |
 | M4 | Statistical fitness, pymoo and pyribs adapters, ProgressionVoicing, GP primitives | Demo gallery and comparison table |
 | M5 | Release: API review, PyPI `musicai`, docs site, JOSS and EvoMUSART submissions | v1.0 |
 

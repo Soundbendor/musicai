@@ -1,212 +1,154 @@
-"""M3 acceptance experiment: the 2011 GA, reproduced on Bach chorale sopranos.
+"""Reproduce the GA of Donnelly and Sheppard (2011): four parts grown from one chord.
 
-For each chorale, the soprano is kept and alto, tenor and bass are evolved with
-``FixedRhythmVoices``. Two configurations are compared, each with several seeds:
+Runs :func:`musicai.evo.donnelly2011.run` with the paper's settings (population 1000,
+stop when the mean fitness changes by 0.01 or less) for 100 trials, under two readings
+of the fitness:
 
-* ``2011``: the setup of Donnelly and Sheppard (2011) as far as it applies to a fixed
-  soprano: first generation of tonic-triad chords, cut-and-glue crossover at any note,
-  self-adaptive operator rates, and the (n - v)/n rule fitness averaged over rules.
-* ``penalty``: the same GA with the count-based fitness 1 / (1 + Σ w·v), harmonic
-  initialization and crossover at bar lines.
+* ``empty=1``: a rule with nothing to check (no leaps, no parallel motion) scores 1,
+  MusicAI's default;
+* ``empty=0``: such a rule scores 0, which fits the low start of the paper's Fig. 4(a).
 
-Every result is scored under both aggregates, next to Bach's own harmonization.
+A third configuration, ``empty=0 step=0.5``, lets the operator probabilities move five
+times as far per child, to see whether crossover then comes to dominate as in Fig. 4(b).
+
+The paper reports a mean of 11.06 generations, a final mean fitness of 2.668 out of 3,
+and crossover holding about 97% of the operator probability at the end.
 
 Usage::
 
-    python experiments/reproduce_2011/run.py --chorales 10 --seeds 3 --workers 8
+    python experiments/reproduce_2011/run.py --trials 100 --workers 16
+    python experiments/reproduce_2011/run.py --summarize
 """
 
 from __future__ import annotations
 
 import argparse
-import collections
 import json
 import multiprocessing as mp
+import statistics
 import time
 from pathlib import Path
 
-from musicai.evo import FixedRhythmVoices, GAConfig, GeneticAlgorithm, OnePoint
-from musicai.fitness import chorale_rules
-from musicai.io import chorales, load_chorale, to_musicxml
+from musicai.evo.donnelly2011 import OPERATORS, Config, mutation_rules, run
+from musicai.fitness.donnelly2011 import donnelly2011_rules
+from musicai.io import to_musicxml
 
 OUT = Path(__file__).parent / "results"
-
-CONFIGS = {
-    "2011": {"aggregate": "ratio", "init": "tonic", "cut": "any"},
-    "penalty": {"aggregate": "penalty", "init": "harmonic", "cut": "bar"},
-}
-
-
-def _counts(report):
-    return {r.rule: len(r) for r in report}
+#: name -> (score of a rule with nothing to check, largest step of a probability)
+CONFIGS = {"empty=1": (1.0, 0.1), "empty=0": (0.0, 0.1), "empty=0 step=0.5": (0.0, 0.5)}
+PAPER = {"generations": 11.06, "final_mean": 2.668, "crossover": 0.97}
+RULES = [m.name for m in mutation_rules()]
 
 
-def run_one(task):
-    name, config, seed, pop, gens = task
-    c = CONFIGS[config]
-    bach = load_chorale(name)
-    genome = FixedRhythmVoices(bach)
-    rules = chorale_rules(aggregate=c["aggregate"])
-    ga = GeneticAlgorithm(
-        genome,
-        rules,
-        GAConfig(population=pop, generations=gens, init=c["init"]),
-        crossover=OnePoint(c["cut"]),
-        seed=seed,
-    )
+def _trial(job: tuple[str, int]) -> dict:
+    config, seed = job
+    empty, step = CONFIGS[config]
+    rules = donnelly2011_rules(empty=empty)
     t = time.time()
-    result = ga.run()
-    ratio, penalty = chorale_rules(), chorale_rules(aggregate="penalty")
-    rep_r, rep_p = ratio.evaluate(result.best), penalty.evaluate(result.best)
-    if seed == 0:
+    result = run(Config(step=step), fitness=rules, seed=seed)
+    report = rules.evaluate(result.best)
+    if seed < 3:
         OUT.joinpath("scores").mkdir(parents=True, exist_ok=True)
-        to_musicxml(result.best, OUT / "scores" / f"{name.split('/')[-1]}_{config}.musicxml")
+        tag = config.replace("=", "").replace(" ", "_")
+        to_musicxml(result.best, OUT / "scores" / f"{tag}_seed{seed}.musicxml")
+    last = result.history[-1]
     return {
-        "chorale": name,
         "config": config,
         "seed": seed,
-        "notes": genome.length,
         "seconds": round(time.time() - t, 1),
+        "generations": result.generations,
         "evaluations": result.evaluations,
-        "generations": len(result.history) - 1,
-        "ratio": rep_r.fitness,
-        "violations": len(rep_p.violations),
-        "by_rule": _counts(rep_p),
-        "curve": [round(h.best, 5) for h in result.history],
-        "rates": dict(
-            zip(result.operators, [round(x, 4) for x in result.history[-1].rates], strict=True)
-        ),
+        "best": result.fitness,
+        "final_mean": last.mean,
+        "operators": dict(zip(OPERATORS, last.operators, strict=True)),
+        "rules": dict(zip(RULES, last.rules, strict=True)),
+        "curve": [[g.best, g.mean, *g.operators] for g in result.history],
+        "rule_scores": {r.rule: s for r, s in zip(report.results, report.scores, strict=True)},
+        "notes": [len(v) for v in result.best.voices],
+        "parts": [str(v) for v in result.best.voices],
     }
 
 
-def bach_row(name):
-    bach = load_chorale(name)
-    genome = FixedRhythmVoices(bach)
-    projected = genome.decode(genome.encode(bach))
-    ratio, penalty = chorale_rules(), chorale_rules(aggregate="penalty")
-    full, proj = penalty.evaluate(bach), penalty.evaluate(projected)
-    return {
-        "chorale": name,
-        "notes": genome.length,
-        "ratio": ratio(bach),
-        "violations": len(full.violations),
-        "by_rule": _counts(full),
-        "projected_ratio": ratio(projected),
-        "projected_violations": len(proj.violations),
-    }
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--chorales", type=int, default=10)
-    ap.add_argument("--seeds", type=int, default=3)
-    ap.add_argument("--population", type=int, default=100)
-    ap.add_argument("--generations", type=int, default=300)
+def main() -> None:
+    """Run the trials, or rebuild the summary."""
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--trials", type=int, default=100)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--configs", nargs="*", default=list(CONFIGS), choices=list(CONFIGS))
     ap.add_argument("--summarize", action="store_true", help="only rebuild summary.md")
     args = ap.parse_args()
     if args.summarize:
-        bach = json.loads((OUT / "bach.json").read_text())
-        runs = json.loads((OUT / "runs.json").read_text())
-        summarize(bach, runs)
+        summarize(json.loads((OUT / "runs.json").read_text()))
         return
     OUT.mkdir(parents=True, exist_ok=True)
-    names = [n for n in chorales() if len(load_chorale(n).voices) == 4][: args.chorales]
-    tasks = [
-        (n, c, s, args.population, args.generations)
-        for n in names
-        for c in CONFIGS
-        for s in range(args.seeds)
-    ]
+    jobs = [(c, s) for c in args.configs for s in range(args.trials)]
+    old = OUT / "runs.json"
+    runs = (
+        [r for r in json.loads(old.read_text()) if r["config"] not in args.configs]
+        if old.exists()
+        else []
+    )
     with mp.Pool(args.workers) as pool:
-        bach = pool.map(bach_row, names)
-        runs = []
-        for row in pool.imap_unordered(run_one, tasks):
-            runs.append(row)
+        for r in pool.imap_unordered(_trial, jobs):
+            runs.append(r)
             print(
-                row["chorale"],
-                row["config"],
-                row["seed"],
-                round(row["ratio"], 4),
-                row["violations"],
-                row["seconds"],
+                f"{r['config']} seed {r['seed']}: {r['generations']} gens, "
+                f"mean {r['final_mean']:.3f}, best {r['best']:.3f}, "
+                f"crossover {r['operators']['crossover']:.2f}, {r['seconds']}s",
                 flush=True,
             )
-    (OUT / "bach.json").write_text(json.dumps(bach, indent=1))
+    runs.sort(key=lambda r: (r["config"], r["seed"]))
     (OUT / "runs.json").write_text(json.dumps(runs, indent=1))
-    summarize(bach, runs)
+    summarize(runs)
 
 
-def summarize(bach, runs):
-    by = collections.defaultdict(list)
-    for r in runs:
-        by[r["chorale"], r["config"]].append(r)
+def _m(xs: list[float]) -> str:
+    sd = statistics.stdev(xs) if len(xs) > 1 else 0.0
+    return f"{statistics.mean(xs):.3f} ± {sd:.3f}"
+
+
+def summarize(runs: list[dict]) -> None:
+    """Write ``summary.md``: the paper's numbers next to each configuration's."""
+    by = {c: [r for r in runs if r["config"] == c] for c in CONFIGS}
     lines = [
-        "| Chorale | Notes | Bach ratio | Bach viol. | Bach proj. viol. "
-        "| 2011 ratio | 2011 viol. | penalty ratio | penalty viol. |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| | Trials | Generations | Final mean fitness | Best fitness "
+        "| Start mean | Start best | Final crossover rate |",
+        "|---|---|---|---|---|---|---|---|",
+        f"| paper | 100 | {PAPER['generations']} | {PAPER['final_mean']} | | 1.33 (Fig. 4a) "
+        f"| 1.8 (Fig. 4a) | ~{PAPER['crossover']} |",
     ]
-    tot = collections.defaultdict(list)
-    for b in bach:
-        n = b["chorale"]
-        row = [
-            n.split("/")[-1],
-            str(b["notes"]),
-            f"{b['ratio']:.3f}",
-            str(b["violations"]),
-            str(b["projected_violations"]),
-        ]
-        tot["bach_ratio"].append(b["ratio"])
-        tot["bach_v"].append(b["violations"])
-        tot["proj_v"].append(b["projected_violations"])
-        for c in CONFIGS:
-            rs = by[n, c]
-            mr = sum(r["ratio"] for r in rs) / len(rs)
-            mv = sum(r["violations"] for r in rs) / len(rs)
-            tot[c + "_ratio"].append(mr)
-            tot[c + "_v"].append(mv)
-            row += [f"{mr:.3f}", f"{mv:.1f}"]
-        lines.append("| " + " | ".join(row) + " |")
-    m = {k: sum(v) / len(v) for k, v in tot.items()}
-    lines.append(
-        f"| **mean** | | {m['bach_ratio']:.3f} | {m['bach_v']:.1f} | {m['proj_v']:.1f} "
-        f"| {m['2011_ratio']:.3f} | {m['2011_v']:.1f} "
-        f"| {m['penalty_ratio']:.3f} | {m['penalty_v']:.1f} |"
-    )
-    rule_tot = {c: collections.Counter() for c in CONFIGS}
-    for r in runs:
-        rule_tot[r["config"]].update(r["by_rule"])
-    bach_rules = collections.Counter()
-    for b in bach:
-        bach_rules.update(b["by_rule"])
-    n_runs = {c: sum(1 for r in runs if r["config"] == c) for c in CONFIGS}
-    lines += [
-        "",
-        "Mean violations per chorale, by rule:",
-        "",
-        "| Rule | Bach | 2011 | penalty |",
-        "|---|---|---|---|",
-    ]
-    for rule in bach[0]["by_rule"]:
+    for c, rs in by.items():
+        if not rs:
+            continue
         lines.append(
-            f"| {rule} | {bach_rules[rule] / len(bach):.1f} | "
-            + " | ".join(f"{rule_tot[c][rule] / n_runs[c]:.1f}" for c in CONFIGS)
-            + " |"
+            f"| {c} | {len(rs)} | {_m([r['generations'] for r in rs])} "
+            f"| {_m([r['final_mean'] for r in rs])} | {_m([r['best'] for r in rs])} "
+            f"| {_m([r['curve'][0][1] for r in rs])} | {_m([r['curve'][0][0] for r in rs])} "
+            f"| {_m([r['operators']['crossover'] for r in rs])} |"
         )
-    lines += [
-        "",
-        "| Config | Runs | Runs with no violations | Mean generations | Mean seconds "
-        "| Final operator rates |",
-        "|---|---|---|---|---|---|",
-    ]
-    for c in CONFIGS:
-        rs = [r for r in runs if r["config"] == c]
-        zero = sum(r["violations"] == 0 for r in rs)
-        gens = sum(r["generations"] for r in rs) / len(rs)
-        secs = sum(r["seconds"] for r in rs) / len(rs)
-        ops = rs[0]["rates"].keys()
-        rates = ", ".join(f"{op} {sum(r['rates'][op] for r in rs) / len(rs):.2f}" for op in ops)
-        lines.append(f"| {c} | {len(rs)} | {zero} | {gens:.0f} | {secs:.0f} | {rates} |")
+    lines += ["", "Final operator and mutation-rule probabilities (means):", ""]
+    lines += ["| | " + " | ".join(OPERATORS) + " |", "|---" * (len(OPERATORS) + 1) + "|"]
+    for c, rs in by.items():
+        if rs:
+            vals = [statistics.mean(r["operators"][o] for r in rs) for o in OPERATORS]
+            lines.append(f"| {c} | " + " | ".join(f"{v:.2f}" for v in vals) + " |")
+    lines += ["", "| | " + " | ".join(RULES) + " |", "|---" * (len(RULES) + 1) + "|"]
+    for c, rs in by.items():
+        if rs:
+            vals = [statistics.mean(r["rules"][m] for r in rs) for m in RULES]
+            lines.append(f"| {c} | " + " | ".join(f"{v:.2f}" for v in vals) + " |")
+    names = list(next(iter(runs))["rule_scores"])
+    lines += ["", "Mean rule scores of the best composition:", ""]
+    lines += ["| Rule | " + " | ".join(c for c in by if by[c]) + " |"]
+    lines += ["|---" * (1 + sum(1 for c in by if by[c])) + "|"]
+    for n in names:
+        vals = [statistics.mean(r["rule_scores"][n] for r in rs) for rs in by.values() if rs]
+        lines.append(f"| {n} | " + " | ".join(f"{v:.3f}" for v in vals) + " |")
+    lines += ["", "Notes per part in the best composition (mean):", ""]
+    for c, rs in by.items():
+        if rs:
+            per = [statistics.mean(r["notes"][k] for r in rs) for k in range(4)]
+            lines.append(f"- {c}: " + ", ".join(f"{x:.1f}" for x in per))
     (OUT / "summary.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
