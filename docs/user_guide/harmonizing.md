@@ -1,7 +1,8 @@
 # Harmonizing chorales
 
 This page evolves alto, tenor and bass parts for a given soprano: four-part chorale
-harmonization, the problem of Donnelly and Sheppard (2011). It uses two layers:
+harmonization. (Donnelly and Sheppard's 2011 GA, which composes all four parts from a single
+chord, is reproduced separately in {doc}`reproducing_2011`.) It uses two layers:
 
 - {mod}`musicai.fitness` checks a score against chorale-style rules and returns located,
   explainable violations;
@@ -44,7 +45,7 @@ fitness function.
 
 ### How rules combine
 
-`RuleSet(..., aggregate="ratio")` (the default) averages the rule scores, as in the 2011 paper.
+`RuleSet(..., aggregate="ratio")` (the default) averages the rule scores `(n - v) / n`, the per-rule score of the 2011 paper.
 `aggregate="penalty"` uses `1 / (1 + Σ w·v)` instead, so every violation costs the same:
 
 ```python
@@ -130,7 +131,7 @@ Mutations change one gene or one position. Each is a small immutable object call
 | `RandomPitch` | any scale tone in range |
 | `Step` | a scale step up or down |
 | `Leap` | a third, fourth, fifth, sixth or octave within the scale |
-| `Repeat` | copy the previous note (the 2011 "repeat note") |
+| `Repeat` | copy the previous note |
 | `ChordTone` | another tone of the chord sounding there |
 | `Swap` | exchange two adjacent voices at one position (not in the default set) |
 | `Reharmonize` | re-voice one position as a diatonic triad holding the melody note |
@@ -144,7 +145,8 @@ crossings among the lower voices.
 {class}`~musicai.evo.GeneticAlgorithm` is a generational GA with tournament selection,
 elitism, a fitness cache and self-adaptive operator rates. Each individual carries its own
 probabilities of choosing each mutation, inherited and perturbed log-normally, as the
-operator probabilities evolved alongside the music in the 2011 paper. It needs no
+operator probabilities evolved alongside the music in the 2011 paper (with a different
+perturbation; see {doc}`reproducing_2011`). It needs no
 dependencies and is reproducible from a seed:
 
 ```python
@@ -187,32 +189,31 @@ from musicai.evo import deap as adapter
 best, fitness, log = adapter.run(genome, chorale_rules(), population=100, generations=300, seed=0)
 ```
 
-## Reproducing the 2011 GA
+## Harmonizing ten chorales
 
-`experiments/reproduce_2011/run.py` is the acceptance test for this milestone. It takes the
+`experiments/chorale_harmonizer/run.py` takes the
 sopranos of ten chorales (BWV 269, 347, 153.1, 86.6, 267, 281, 17.7, 40.8, 248.12-2 and 38.6;
 26 to 82 notes), evolves alto, tenor and bass, and scores each result next to Bach's own
 harmonization. Two configurations run three seeds each, with a population of 100 for up to 300
 generations, stopping early at zero violations:
 
-- **2011**: as close to Donnelly and Sheppard (2011) as a fixed soprano allows: a first
-  generation of tonic-triad chords, cut-and-glue crossover at any note, self-adaptive operator
-  rates, and the averaged `(n - v) / n` rule fitness;
+- **ratio**: a first generation of tonic-triad chords, crossover at any note, and the
+  averaged `(n - v) / n` rule fitness;
 - **penalty**: the same GA with `aggregate="penalty"`, harmonic initialization and crossover
   at bar lines.
 
 | | Violations per chorale | Runs with none | Mean generations | Mean time |
 |---|---|---|---|---|
 | Bach | 15.2 | 0 of 10 | | |
-| 2011 | 0.8 | 19 of 30 | 198 | 14 min |
+| ratio | 0.8 | 19 of 30 | 198 | 14 min |
 | penalty | 1.2 | 10 of 30 | 241 | 16 min |
 
 Both configurations break far fewer rules than Bach. That is expected: Bach crosses and
 overlaps voices, spaces them widely and leaves chords incomplete when the line calls for it,
 and the rules count each of those as a violation. The evolved harmonizations do not sound like
-Bach: they satisfy the rules, which is what the 2011 GA set out to do. The remaining violations
-fall mostly where the two aggregates predict. Under `"ratio"` they are overlaps and spacing, rules with
-hundreds of opportunities; under `"penalty"` they are the opening chord, the final cadence and
+Bach: they satisfy the rules, which is all the rules ask. The remaining violations fall
+mostly where the two aggregates predict. Under `"ratio"` they are overlaps and spacing, rules
+with hundreds of opportunities; under `"penalty"` they are the opening chord, the final cadence and
 the phrase endings, rules with one or two opportunities each.
 
 Here is the opening of BWV 269 as Bach wrote it, and as evolved (penalty configuration, seed 0,
@@ -235,7 +236,7 @@ milestone M4 is meant to supply that preference.
 Self-adaptation also tells something about the operators. Averaged over the final
 populations, the rates were:
 
-| Operator | 2011 | penalty |
+| Operator | ratio | penalty |
 |---|---|---|
 | random-pitch | 0.09 | 0.08 |
 | step | 0.07 | 0.13 |
@@ -250,15 +251,6 @@ repeats, and rose from 1/6 to about 0.4. An earlier run that included `Swap`, wh
 usually undoes, gave it about 70% of the rate mass, which is why it is no longer in the default
 set. Reharmonize, the one operator that changes a whole chord at once, is the only other
 operator to gain.
-
-```{note}
-The full text of the 2011 paper was not at hand while this was written. The setup follows a
-published summary of it: four parallel parts, tonic-chord initialization, eleven mutation
-operators applied to a random part, cut-and-glue crossover, fifteen rules scored
-`(n - v) / n` and weighted, and operator probabilities that evolve with the music. The 2011 GA
-also evolved the soprano and the rhythm, which `FixedRhythmVoices` holds fixed; the rules here
-are eighteen of MusicAI's own, not the original fifteen.
-```
 
 `results/summary.md` has the per-chorale and per-rule tables, and `results/scores/` the evolved
 harmonizations as MusicXML.

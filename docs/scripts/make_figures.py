@@ -1,20 +1,95 @@
-"""Regenerate the static score figures used in the user guide.
+"""Regenerate the static figures used in the user guide.
 
-Run from the repository root with the ``io`` and ``render`` extras installed::
+Run from the repository root with the ``io`` and ``render`` extras and matplotlib
+installed::
 
-    python docs/scripts/make_figures.py
+    python docs/scripts/make_figures.py            # everything
+    python docs/scripts/make_figures.py 2011       # only the 2011 reproduction
 """
 
+import sys
 from pathlib import Path
 
 from musicai.evo import FixedRhythmVoices, GAConfig, GeneticAlgorithm
+from musicai.evo.donnelly2011 import OPERATORS, Config, run
 from musicai.fitness import chorale_rules
+from musicai.fitness.donnelly2011 import donnelly2011_rules
 from musicai.io import load_chorale
 
 STATIC = Path(__file__).resolve().parents[1] / "_static"
 
 
+# Categorical slots 1-4 of the default chart palette (validated together), the ink and
+# grid colors, and the chart surface.
+SERIES = ("#2a78d6", "#eb6834", "#1baf7a", "#eda100")
+INK, MUTED, GRID, SURFACE = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
+
+
+def _axes(ax, title: str, ylabel: str) -> None:
+    ax.set_facecolor(SURFACE)
+    ax.set_title(title, loc="left", color=INK, fontsize=11)
+    ax.set_xlabel("Generation", color=MUTED)
+    ax.set_ylabel(ylabel, color=MUTED)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.tick_params(colors=MUTED, length=0)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(GRID)
+
+
+def _label(ax, x: float, y: float, text: str, color: str) -> None:
+    ax.plot([x], [y], "o", color=color, markersize=6)
+    ax.annotate(text, (x, y), xytext=(6, 0), textcoords="offset points", va="center",
+                color=INK, fontsize=9)  # fmt: skip
+
+
+def reproduction_2011() -> None:
+    """Write a run of the 2011 GA (seed 0, empty rules score 0) as two charts and a score."""
+    import matplotlib as mpl  # noqa: PLC0415
+
+    mpl.use("svg")
+    import matplotlib.pyplot as plt  # noqa: PLC0415
+    from matplotlib.ticker import MaxNLocator  # noqa: PLC0415
+
+    mpl.rcParams["svg.fonttype"] = "none"
+    result = run(Config(), fitness=donnelly2011_rules(empty=0), seed=0)
+    gens = [g.generation for g in result.history]
+    fig, (left, right) = plt.subplots(1, 2, figsize=(10, 3.6), facecolor=SURFACE)
+    _axes(left, "Fitness (out of 3)", "Fitness")
+    for k, (name, values) in enumerate(
+        (("best", [g.best for g in result.history]), ("mean", [g.mean for g in result.history]))
+    ):
+        left.plot(gens, values, color=SERIES[k], linewidth=2, label=name)
+        _label(left, gens[-1], values[-1], f"{name} {values[-1]:.2f}", SERIES[k])
+    left.set_xlim(0, gens[-1] * 1.25)
+    _axes(right, "Operator probability (population mean)", "Probability")
+    for k, op in enumerate(OPERATORS):
+        values = [g.operators[k] for g in result.history]
+        right.plot(gens, values, color=SERIES[k], linewidth=2, label=op)
+    right.set_ylim(0, 1)
+    right.set_xlim(0, gens[-1])
+    left.legend(frameon=False, fontsize=8, loc="lower right", labelcolor=INK)
+    right.legend(frameon=False, fontsize=8, loc="upper right", ncols=2, labelcolor=INK)
+    for ax in (left, right):
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    fig.tight_layout()
+    fig.savefig(STATIC / "reproduce-2011-run.svg", facecolor=SURFACE)
+    best = result.best.with_metadata(title="Evolved from one chord (2011 GA, seed 0)")
+    svg = best.to_svg(pageWidth=1500)[0]
+    (STATIC / "reproduce-2011-best.svg").write_text(svg, encoding="utf-8")
+    print(f"seed 0: {result.generations} generations, best {result.fitness:.3f}")
+
+
 def main() -> None:
+    """Write every figure, or only those named on the command line."""
+    if sys.argv[1:] == ["2011"]:
+        reproduction_2011()
+        return
+    chorale_figures()
+    reproduction_2011()
+
+
+def chorale_figures() -> None:
     """Write the opening of chorale 1 (BWV 269) as SVG, and an evolved harmonization of it."""
     bach = load_chorale(1)
     opening = bach.bars(0, 4)

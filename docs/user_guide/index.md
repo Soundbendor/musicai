@@ -7,4 +7,5 @@ theory_primer
 scores
 chorales
 harmonizing
+reproducing_2011
 ```

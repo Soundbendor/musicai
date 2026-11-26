@@ -16,9 +16,14 @@
 - M3: the `musicai.fitness` layer: 18 chorale rules (range, leaps, crossing, overlap, spacing,
   parallel and hidden perfects, harmony with non-chord-tone analysis, complete chords, six-four
   chords, leading-tone doubling and resolution, seventh resolution, opening chord, final cadence,
-  phrase endings) returning located `Violation`s; `RuleSet` with the 2011 ratio or a penalty
-  aggregate; `Report`; `Context`. The `musicai.evo` layer: the `FixedRhythmVoices` genome; seven
+  phrase endings) returning located `Violation`s; `RuleSet` with ratio, penalty or sum
+  aggregates; `Report`; `Context`. The `musicai.evo` layer: the `FixedRhythmVoices` genome; seven
   mutations, `OnePoint` and `VoiceExchange` crossover, `Repair`; a dependency-free
   `GeneticAlgorithm` with self-adaptive operator rates; a DEAP adapter (extra `evo`).
   `VoiceRange` and the `SATB` ranges in `musicai.score`. `load_chorale` reads modal keys from the
   final bass note.
+  A reproduction of Donnelly and Sheppard (2011), which grows four parts from one chord:
+  `musicai.fitness.donnelly2011` (its fifteen rules, scored out of 3) and
+  `musicai.evo.donnelly2011` (the `FreeParts` genome, eleven mutation rules, crossover,
+  duplication, inversion and the paper's GA); `RuleSet(empty=...)` sets the score of a rule
+  with nothing to check.
