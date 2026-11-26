@@ -113,3 +113,9 @@ strict = true
 files = ["src/musicai", "tests"]
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+
+[[tool.mypy.overrides]]
+# Optional backends: typed as Any in musicai.io, and not installed in the lint job.
+module = ["music21", "music21.*", "verovio"]
+ignore_missing_imports = true
+follow_imports = "skip"
