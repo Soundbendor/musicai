@@ -1,0 +1,23 @@
+# MusicAI decisions log
+
+Newest last. Each entry: date, decision, reason. [PROPOSAL.md](PROPOSAL.md) is updated to match.
+
+| # | Date | Decision | Reason |
+|---|---|---|---|
+| 1 | 2026-11-25 | **Start from scratch.** Nothing is reused from the 2021–24 `Soundbendor/musicai` code (the notation model, MusicXML parser or viewer). The old repo is kept read-only in `reference/musicai-2023/` only to learn from its mistakes. | New vision, and clean authorship and licensing. |
+| 2 | 2026-11-25 | **Niche: genetic algorithms and genetic programming** over a theory-level representation. Tokens, HMMs and embeddings are fitness and export backends, not the core. | No reusable music-aware EC toolkit exists, and it fits the lab (EvoMUSART). |
+| 3 | 2026-11-25 | **Audience:** lab projects first, then public release, with numpy/pandas-grade docs. | Requested by PI. |
+| 4 | 2026-11-25 | **Notation-level, not MIDI-level:** spelled pitches, chord spellings, meter. | Some tasks (chorales) need them. |
+| 5 | 2026-11-25 | **Representation close to theory and scores**, with dunder-method arithmetic and rich Enums. Compact numpy forms are exports only. | PI's design. It sets MusicAI apart from music21 and suits evolution. |
+| 6 | 2026-11-25 | **Point/vector (affine) typing** in time and pitch: Offset/Duration, Pitch/Interval, PitchClass/PCInterval, ScaleDegree/Steps. | Separates meaningful from meaningless arithmetic in a principled way. |
+| 7 | 2026-11-25 | **`Pitch + int` is a `TypeError`.** Use `transpose(interval)`, `transpose(semitones, spelling=...)` or `transpose_diatonic(steps, key)`. | Removes the ambiguity between semitones and steps. Spelling stays explicit. |
+| 8 | 2026-11-25 | **No enharmonic equality:** `Cs4 != Db4`. Use `is_enharmonic()` / `.midi` for sound. Ordering is (midi, diatonic number), consistent with `==`. | Spelling is the identity of a notated pitch. |
+| 9 | 2026-11-25 | **`Voice * k` scales durations** (augmentation or diminution). Repetition is `.repeat(n)`. `+` concatenates and `\|` stacks in parallel. | Consistent with `Duration * k`. List-style repetition makes `v * 1.5` meaningless. |
+| 10 | 2026-11-25 | **Fully immutable, hashable objects** (values and containers), with builders for construction. | Free GA copying with structural sharing, safe fitness caching, deduplication. |
+| 11 | 2026-11-25 | **Name stays MusicAI** (`musicai` is free on PyPI, checked 2026-11-25). | The old version was never released. |
+| 12 | 2026-11-25 | **Demo: Bach chorale four-part harmonization.** | Builds on donnelly2011evolving. The corpus is in music21. |
+| 13 | 2026-11-25 | **Who builds it:** M0–M1 (repo, docs skeleton, the `theory` algebra) are built here first. M2–M4 (score, I/O, evo, fitness) then go to student projects or a thesis, against the fixed M1 spec and tests. | The core algebra needs one consistent design hand, and later layers split well into student-sized pieces. |
+| 14 | 2026-11-25 | **No microtonal accidentals in v1** (triple flat … triple sharp, 12-TET). `Accidental.alter` and a pitch's chromatic value are exact `Fraction`s from the start, so microtones can be added later without an API break. | Keeps v1 small without ruling out non-Western or microtonal work. |
+| 15 | 2026-11-25 | **Repository:** the old repo is renamed `Soundbendor/musicai-2023` and archived (private). The rewrite lives at `Soundbendor/musicai` (private until release), with this folder as its root and `reference/` git-ignored. | Frees the name, and keeps the old history available read-only. |
+| 16 | 2026-11-25 | **License: BSD 3-Clause**, "The MusicAI Developers". | Same as numpy, pandas and scipy, the norm in scientific Python. |
+| 17 | 2026-11-25 | **Duration units: whole notes** (`QUARTER == Duration(1, 4)`). music21 quarter lengths are converted in the `io` adapters. | Values match note names (quarter = 1/4, eighth = 1/8), so the arithmetic reads like theory. |
