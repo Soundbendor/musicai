@@ -149,10 +149,10 @@ temperaments are irrational. Exact ratios come from `ratio()` for rational tunin
 ### 3.3 Transposition (one name, three meanings)
 
 ```python
-p.transpose(M3)                          # chromatic by spelled interval (same as p + M3)
-p.transpose(4, spelling=key.Eb_major)    # by semitones, spelled to fit a key
-p.transpose(4, spelling=Spelling.SHARPS) # by semitones with a fixed spelling policy
-p.transpose_diatonic(2, key=key.G_major) # by scale steps within a key
+p.transpose(M3)  # chromatic by spelled interval (same as p + M3)
+p.transpose(4, spelling=key.Eb_major)  # by semitones, spelled to fit a key
+p.transpose(4, spelling=Spelling.SHARPS)  # by semitones with a fixed spelling policy
+p.transpose_diatonic(2, key=key.G_major)  # by scale steps within a key
 ```
 
 Every pitched object (`Note`, `Chord`, `Voice`, `Part`, `Score`) has the same `transpose` and
