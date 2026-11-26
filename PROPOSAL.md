@@ -95,17 +95,35 @@ existing packages.
   - further sets (for example arrow or comma accidentals for 72-EDO, Arabic maqam or Turkish
     makam notation) as extra Enum groups that share the same `alter` interface.
 
-  Consequences, which are proposals still to be confirmed:
-  - A pitch's chromatic component, `Interval.semitones` and `Pitch.semitones` are `Fraction`s, so
-    `C4 + (half-sharp unison)` is exact.
-  - `Quality` gains **neutral** (n3 = 3½ semitones, between m3 and M3) and quarter-tone augmented
-    and diminished variants, so microtonal intervals stay spelled.
+  Consequences (decisions 20–23):
+  - A pitch's chromatic component, `Interval.semitones` and `Pitch.semitones` are exact
+    `Fraction`s, so `C4 + (half-sharp unison)` is exact. Ordering uses (semitones, diatonic number).
+  - `Quality` gains **neutral** (n2, n3, n6, n7; for example n3 = 3½ semitones, between m3 and M3)
+    and quarter-tone augmented and diminished variants, so microtonal intervals stay spelled.
   - `.midi` stays an `int` (nearest key), with `.cents_deviation` beside it for pitch-bend export.
     The exact value is `.semitones`.
   - `PitchClass`/`PCSet` (Z12 set theory) are defined for 12-TET only, and microtonal pitches raise
     an error unless mapped explicitly.
-  - `Pitch.frequency(tuning=...)` takes a `Tuning` (12-TET default, n-EDO, just ratios), so
-    microtonal pitches sound correctly.
+
+### 3.2a Tuning (decision 24)
+
+Pitch spelling is notation, and frequency is a **`Tuning`**: `pitch.frequency(tuning=...)`, with
+12-TET at A4 = 440 Hz as the default. `Tuning` is a small protocol (`frequency(pitch) → float`,
+plus `ratio(pitch, ref) → Fraction` where the tuning is rational), so several systems sit behind
+one interface:
+
+| Tuning | Notes |
+|---|---|
+| `EqualTemperament(divisions=12, ref=A4@440)` | The default. Any n-EDO (19, 24, 31, 53, 72…). Microtonal accidentals map to EDO steps. |
+| `RegularTemperament(fifth=…)` | Built from the line of fifths, so spelling matters (C♯ ≠ D♭). Presets: Pythagorean, ¼-, ⅓- and ⅙-comma meantone. |
+| `WellTemperament(table)` | Presets: Werckmeister III, Kirnberger III, Vallotti, Young. Relevant to Bach performance practice. |
+| `JustIntonation(key, ratios=5-limit)` | Key-relative ratio table, with exact `Fraction` ratios. Adaptive JI is a later extension. |
+| `ScalaTuning(scl, kbm)` | Imports Scala `.scl`/`.kbm` files, the community standard with thousands of tunings. |
+
+Spelled pitches are what let regular and well temperaments work properly, an advantage over
+MIDI-level tools. Where a tuning cannot place a microtonal accidental (for example a quarter tone
+in meantone), it raises unless the tuning defines a mapping. Frequency is a `float` because equal
+temperaments are irrational. Exact ratios come from `ratio()` for rational tunings.
   Octave is a plain integer (scientific pitch notation, C4 is middle C), not an Enum.
 - **`Pitch`**: `Step`, `Accidental` and octave, stored internally as the pair
   (diatonic number, chromatic number).
