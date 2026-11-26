@@ -13,7 +13,7 @@ def test_version_is_pep440() -> None:
 
 
 def test_theory_imports() -> None:
-    assert musicai.theory.__all__ == []
+    assert "Duration" in musicai.theory.__all__
 
 
 @given(st.fractions(), st.fractions())
