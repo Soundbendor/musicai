@@ -89,6 +89,9 @@ ignore = [
     "PLR2004", # magic numbers are normal in music theory (7 steps, 12 semitones)
     "D105",    # dunder methods follow Python's documented protocols (as in numpy and pandas)
     "D107",    # numpydoc documents constructor parameters on the class
+    "RUF001",  # musical typography: ♯ ♭ 𝄪 – are intentional in strings,
+    "RUF002",  # docstrings
+    "RUF003",  # and comments
 ]
 
 [tool.ruff.lint.pydocstyle]

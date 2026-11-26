@@ -1,0 +1,599 @@
+"""Spelled chords, Roman numerals and cadence types.
+
+>>> from musicai.theory import Chord, Key, RomanNumeral
+>>> c = Chord("G3 B3 D4 F4")
+>>> c.root, c.quality, c.figure
+(PitchName('G'), <ChordQuality.DOMINANT_SEVENTH: 'dominant-seventh'>, '7')
+>>> RomanNumeral.analyze(c, Key("C major"))
+RomanNumeral('V7')
+>>> Key("c minor").chord("viio7")
+Chord('B3 D4 F4 Ab4')
+"""
+
+from __future__ import annotations
+
+import enum
+import re
+from collections.abc import Iterable, Iterator
+from fractions import Fraction
+from typing import TYPE_CHECKING
+
+from musicai.theory._immutable import Immutable
+from musicai.theory.interval import Interval
+from musicai.theory.key import Key, Mode, ScaleDegree
+from musicai.theory.pitch import Pitch, PitchName
+
+if TYPE_CHECKING:
+    from musicai.theory.pitchclass import PCSet
+
+__all__ = ["Cadence", "Chord", "ChordQuality", "RomanNumeral"]
+
+
+class ChordQuality(enum.Enum):
+    """Tertian chord qualities: triads and seventh chords.
+
+    Attributes
+    ----------
+    intervals : tuple of Interval
+        Intervals of the chord tones above the root, in stacking order.
+    symbol : str
+        Lead-sheet suffix (``""``, ``"m"``, ``"°"``, ``"+"``, ``"7"``, ``"maj7"``, ...).
+
+    Examples
+    --------
+    >>> ChordQuality.HALF_DIMINISHED_SEVENTH.intervals
+    (Interval('P1'), Interval('m3'), Interval('d5'), Interval('m7'))
+    >>> ChordQuality.MINOR.is_seventh
+    False
+    """
+
+    _value_: str
+    intervals: tuple[Interval, ...]
+    symbol: str
+
+    MAJOR = ("major", ("P1", "M3", "P5"), "")
+    MINOR = ("minor", ("P1", "m3", "P5"), "m")
+    DIMINISHED = ("diminished", ("P1", "m3", "d5"), "°")
+    AUGMENTED = ("augmented", ("P1", "M3", "A5"), "+")
+    DOMINANT_SEVENTH = ("dominant-seventh", ("P1", "M3", "P5", "m7"), "7")
+    MAJOR_SEVENTH = ("major-seventh", ("P1", "M3", "P5", "M7"), "maj7")
+    MINOR_SEVENTH = ("minor-seventh", ("P1", "m3", "P5", "m7"), "m7")
+    HALF_DIMINISHED_SEVENTH = ("half-diminished-seventh", ("P1", "m3", "d5", "m7"), "ø7")
+    DIMINISHED_SEVENTH = ("diminished-seventh", ("P1", "m3", "d5", "d7"), "°7")
+    MINOR_MAJOR_SEVENTH = ("minor-major-seventh", ("P1", "m3", "P5", "M7"), "m(maj7)")
+    AUGMENTED_MAJOR_SEVENTH = ("augmented-major-seventh", ("P1", "M3", "A5", "M7"), "+maj7")
+
+    def __new__(cls, name: str, intervals: tuple[str, ...], symbol: str) -> ChordQuality:  # noqa: D102
+        obj = object.__new__(cls)
+        obj._value_ = name
+        obj.intervals = tuple(Interval(i) for i in intervals)
+        obj.symbol = symbol
+        return obj
+
+    @property
+    def is_seventh(self) -> bool:
+        """Whether this is a seventh chord."""
+        return len(self.intervals) == 4
+
+
+_BY_INTERVALS = {frozenset(q.intervals): q for q in ChordQuality}
+#: Chords commonly written without their fifth (the fifth is the most often omitted tone).
+_OMITTABLE_FIFTH = (
+    ChordQuality.MAJOR,
+    ChordQuality.MINOR,
+    ChordQuality.DOMINANT_SEVENTH,
+    ChordQuality.MAJOR_SEVENTH,
+    ChordQuality.MINOR_SEVENTH,
+)
+_BY_INTERVALS_NO_FIFTH = {
+    frozenset(i for i in q.intervals if i.steps != 4): q for q in _OMITTABLE_FIFTH
+}
+
+_TRIAD_FIGURES = ("", "6", "64")
+_SEVENTH_FIGURES = ("7", "65", "43", "42")
+
+
+def _identify(names: tuple[PitchName, ...]) -> tuple[PitchName, ChordQuality] | None:
+    for table in (_BY_INTERVALS, _BY_INTERVALS_NO_FIFTH):
+        for root in names:
+            q = table.get(frozenset(n - root for n in names))
+            if q is not None:
+                return root, q
+    return None
+
+
+class Chord(Immutable):
+    """A set of simultaneous spelled pitches, with tertian analysis.
+
+    Pitches are kept sorted from the bass up. :attr:`root`, :attr:`quality`,
+    :attr:`inversion` and :attr:`figure` describe the chord when it is a tertian triad or
+    seventh chord (complete, or missing its fifth), and are ``None`` otherwise.
+
+    Parameters
+    ----------
+    pitches : iterable of Pitch or str
+        The pitches, or one string of space-separated pitch names.
+
+    See Also
+    --------
+    RomanNumeral : Chords as functions in a key.
+
+    Examples
+    --------
+    >>> c = Chord("E4 G4 C5")
+    >>> c.root, c.quality.name, c.inversion, c.figure
+    (PitchName('C'), 'MAJOR', 1, '6')
+    >>> Chord("C4 E4 Bb4").quality            # seventh chord without its fifth
+    <ChordQuality.DOMINANT_SEVENTH: 'dominant-seventh'>
+    >>> Chord("C4 E4 G4") + Interval("M2")
+    Chord('D4 F#4 A4')
+    """
+
+    __slots__ = ("_analysis", "_pitches")
+    _pitches: tuple[Pitch, ...]
+    _analysis: tuple[PitchName, ChordQuality] | None
+
+    def __init__(self, pitches: Iterable[Pitch | str] | str) -> None:
+        items = pitches.split() if isinstance(pitches, str) else pitches
+        ps = tuple(sorted(p if isinstance(p, Pitch) else Pitch(p) for p in items))
+        if not ps:
+            msg = "a chord needs at least one pitch"
+            raise ValueError(msg)
+        self._set("_pitches", ps)
+        self._set("_analysis", _identify(self.pitch_names))
+
+    @classmethod
+    def from_root(
+        cls, root: Pitch, quality: ChordQuality, inversion: int = 0, *, octave: int | None = None
+    ) -> Chord:
+        """Build a chord in close position from its root, quality and inversion.
+
+        Parameters
+        ----------
+        root : Pitch
+            The root (its octave places the chord unless ``octave`` is given).
+        quality : ChordQuality
+            The quality.
+        inversion : int, default 0
+            0 for root position, 1 for first inversion, and so on.
+        octave : int, optional
+            Octave of the bass note. The default puts the bass in the root's octave.
+
+        Returns
+        -------
+        Chord
+            The chord, stacked upward from the bass.
+
+        Raises
+        ------
+        ValueError
+            If ``inversion`` is out of range for the quality.
+
+        Examples
+        --------
+        >>> Chord.from_root(Pitch("G3"), ChordQuality.DOMINANT_SEVENTH, 1)
+        Chord('B3 D4 F4 G4')
+        """
+        n = len(quality.intervals)
+        if not 0 <= inversion < n:
+            msg = f"inversion must be 0 to {n - 1} for a {quality.value} chord, got {inversion}"
+            raise ValueError(msg)
+        names = [root.pitch_name + i for i in quality.intervals]
+        order = names[inversion:] + names[:inversion]
+        bass_octave = root.octave if octave is None else octave
+        out = [order[0].with_octave(bass_octave)]
+        for name in order[1:]:
+            p = name.with_octave(out[-1].octave)
+            while p <= out[-1]:
+                p = name.with_octave(p.octave + 1)
+            out.append(p)
+        return cls(out)
+
+    @property
+    def pitches(self) -> tuple[Pitch, ...]:
+        """The pitches, from the bass up."""
+        return self._pitches
+
+    @property
+    def bass(self) -> Pitch:
+        """The lowest pitch."""
+        return self._pitches[0]
+
+    @property
+    def pitch_names(self) -> tuple[PitchName, ...]:
+        """Distinct spelled pitch names, in order of first appearance from the bass up."""
+        return tuple(dict.fromkeys(p.pitch_name for p in self._pitches))
+
+    @property
+    def pitch_class_set(self) -> PCSet:
+        """The 12-tone pitch-class set."""
+        from musicai.theory.pitchclass import PCSet  # noqa: PLC0415
+
+        return PCSet(self._pitches)
+
+    @property
+    def root(self) -> PitchName | None:
+        """The root of a tertian triad or seventh chord, or ``None``."""
+        return self._analysis[0] if self._analysis else None
+
+    @property
+    def quality(self) -> ChordQuality | None:
+        """The tertian quality, or ``None``."""
+        return self._analysis[1] if self._analysis else None
+
+    @property
+    def inversion(self) -> int | None:
+        """0 for root position, 1 for first inversion, ...; ``None`` if not tertian."""
+        if self._analysis is None:
+            return None
+        return (self.bass.pitch_name - self._analysis[0]).steps // 2
+
+    @property
+    def figure(self) -> str | None:
+        """Figured-bass inversion symbol: ``""``, ``"6"``, ``"64"``, ``"7"``, ``"65"``, ...."""
+        if self._analysis is None:
+            return None
+        inv = self.inversion
+        if inv is None:  # pragma: no cover - analysis implies an inversion
+            return None
+        return (_SEVENTH_FIGURES if self._analysis[1].is_seventh else _TRIAD_FIGURES)[inv]
+
+    @property
+    def is_complete(self) -> bool:
+        """Whether every tone of the tertian quality is present."""
+        q = self.quality
+        return q is not None and len(self.pitch_names) == len(q.intervals)
+
+    def __contains__(self, item: object) -> bool:
+        if isinstance(item, Pitch):
+            return item in self._pitches
+        if isinstance(item, PitchName):
+            return item in self.pitch_names
+        return False
+
+    def __iter__(self) -> Iterator[Pitch]:
+        return iter(self._pitches)
+
+    def __len__(self) -> int:
+        return len(self._pitches)
+
+    def __add__(self, other: Interval) -> Chord:
+        if isinstance(other, Interval):
+            return Chord(p + other for p in self._pitches)
+        return NotImplemented
+
+    def __sub__(self, other: Interval) -> Chord:
+        if isinstance(other, Interval):
+            return Chord(p - other for p in self._pitches)
+        return NotImplemented
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, Chord):
+            return self._pitches == other._pitches
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash((Chord, self._pitches))
+
+    def __repr__(self) -> str:
+        return f"Chord({' '.join(str(p) for p in self._pitches)!r})"
+
+    def __reduce__(self) -> tuple[type[Chord], tuple[tuple[Pitch, ...]]]:
+        return (Chord, (self._pitches,))
+
+
+_NUMERALS = ("I", "II", "III", "IV", "V", "VI", "VII")
+_RN_RE = re.compile(
+    r"^(?P<acc>bb|b|##|#)?(?P<num>[IViv]+)(?P<sym>o|ø|/o|\+|M)?(?P<fig>7|65|43|42|2|64|6)?"
+    r"(?:/(?P<sec>.+))?$"
+)
+_ACC_ALTER = {"": 0, "b": -1, "bb": -2, "#": 1, "##": 2}
+
+
+class RomanNumeral(Immutable):
+    """A Roman-numeral chord function, independent of any particular key.
+
+    The numeral's case gives the triad quality (upper major, lower minor), ``o`` diminished,
+    ``ø`` (or ``/o``) half-diminished, ``+`` augmented, and ``M`` a major seventh. Figures
+    give the inversion (``6``, ``64`` for triads; ``7``, ``65``, ``43``, ``42`` or ``2`` for
+    seventh chords). An accidental prefix alters the root (``bVI``), and ``/X`` makes it
+    secondary (``V7/V``).
+
+    In minor keys the root comes from the natural minor scale, except that a diminished or
+    half-diminished chord on the seventh degree uses the raised leading tone (``viio7`` in C
+    minor is built on B).
+
+    Parameters
+    ----------
+    figure : str
+        The numeral, such as ``"V65"``, ``"viio7"``, ``"bVI"`` or ``"V7/V"``.
+
+    Raises
+    ------
+    ValueError
+        If the numeral cannot be parsed.
+
+    Examples
+    --------
+    >>> rn = RomanNumeral("V65/V")
+    >>> rn.chord(Key("C major"))
+    Chord('F#3 A3 C4 D4')
+    >>> RomanNumeral("bVI").root(Key("C major"))
+    PitchName('Ab')
+    >>> RomanNumeral("iv6").quality, RomanNumeral("iv6").inversion
+    (<ChordQuality.MINOR: 'minor'>, 1)
+    """
+
+    __slots__ = ("_alter", "_degree", "_figure", "_inversion", "_quality", "_secondary")
+    _figure: str
+    _degree: int
+    _alter: int
+    _quality: ChordQuality
+    _inversion: int
+    _secondary: RomanNumeral | None
+
+    def __init__(self, figure: str) -> None:
+        m = _RN_RE.match(figure.strip())
+        if m is None or m["num"].upper() not in _NUMERALS:
+            msg = f"cannot parse Roman numeral {figure!r}"
+            raise ValueError(msg)
+        num, sym, fig = m["num"], m["sym"] or "", m["fig"] or ""
+        upper = num.isupper()
+        if num not in {n if upper else n.lower() for n in _NUMERALS}:
+            msg = f"mixed-case numeral in {figure!r}"
+            raise ValueError(msg)
+        fig = "42" if fig == "2" else fig
+        seventh = fig in _SEVENTH_FIGURES or sym in {"ø", "/o", "M"}
+        quality = _numeral_quality(upper, sym, seventh, figure)
+        figures = _SEVENTH_FIGURES if seventh else _TRIAD_FIGURES
+        if fig == "" and seventh:
+            fig = "7"
+        if fig not in figures:
+            msg = f"figure {fig!r} does not fit a {quality.value} chord in {figure!r}"
+            raise ValueError(msg)
+        self._set("_figure", figure.strip())
+        self._set("_degree", _NUMERALS.index(num.upper()) + 1)
+        self._set("_alter", _ACC_ALTER[m["acc"] or ""])
+        self._set("_quality", quality)
+        self._set("_inversion", figures.index(fig))
+        self._set("_secondary", RomanNumeral(m["sec"]) if m["sec"] else None)
+
+    @classmethod
+    def analyze(cls, chord: Chord, key: Key) -> RomanNumeral | None:
+        """Name a chord's function in a key (no secondary functions).
+
+        Parameters
+        ----------
+        chord : Chord
+            The chord.
+        key : Key
+            The key.
+
+        Returns
+        -------
+        RomanNumeral or None
+            The numeral, or ``None`` if the chord is not a supported tertian chord.
+
+        Examples
+        --------
+        >>> RomanNumeral.analyze(Chord("D4 F4 A4 C5"), Key("C major"))
+        RomanNumeral('ii7')
+        >>> RomanNumeral.analyze(Chord("B3 D4 F4 Ab4"), Key("c minor"))
+        RomanNumeral('viio7')
+        """
+        if chord.root is None or chord.quality is None or chord.inversion is None:
+            return None
+        q = chord.quality
+        spec = _QUALITY_SPELLING.get(q)
+        if spec is None:
+            return None
+        upper, sym = spec
+        deg = key.degree_of(chord.root)
+        alter = deg.alter
+        if key.mode is Mode.MINOR and deg.number == 7 and alter == 1 and sym in {"o", "ø"}:
+            alter = Fraction(0)
+        if alter.denominator != 1 or abs(alter) > 2:
+            return None
+        acc = {0: "", -1: "b", -2: "bb", 1: "#", 2: "##"}[int(alter)]
+        num = _NUMERALS[deg.number - 1]
+        num = num if upper else num.lower()
+        figures = _SEVENTH_FIGURES if q.is_seventh else _TRIAD_FIGURES
+        fig = figures[chord.inversion]
+        return cls(f"{acc}{num}{sym}{fig}")
+
+    @property
+    def figure(self) -> str:
+        """The numeral as written."""
+        return self._figure
+
+    @property
+    def degree(self) -> ScaleDegree:
+        """The root's scale degree, with any accidental prefix as its alteration."""
+        return ScaleDegree(self._degree, self._alter)
+
+    @property
+    def quality(self) -> ChordQuality:
+        """The chord quality."""
+        return self._quality
+
+    @property
+    def inversion(self) -> int:
+        """0 for root position, 1 for first inversion, ...."""
+        return self._inversion
+
+    @property
+    def secondary(self) -> RomanNumeral | None:
+        """The tonicized function after ``/``, or ``None``."""
+        return self._secondary
+
+    def local_key(self, key: Key) -> Key:
+        """Return the key this numeral is read in (the tonicized key if secondary).
+
+        Parameters
+        ----------
+        key : Key
+            The home key.
+
+        Returns
+        -------
+        Key
+            ``key`` itself, or the key of the secondary target.
+
+        Examples
+        --------
+        >>> RomanNumeral("V7/ii").local_key(Key("C major"))
+        Key('D minor')
+        """
+        if self._secondary is None:
+            return key
+        target = self._secondary
+        major = target.quality in {ChordQuality.MAJOR, ChordQuality.AUGMENTED} or (
+            target.quality.intervals[1] == Interval("M3")
+        )
+        return Key(target.root(key), Mode.MAJOR if major else Mode.MINOR)
+
+    def root(self, key: Key) -> PitchName:
+        """Return the chord's root in a key.
+
+        Parameters
+        ----------
+        key : Key
+            The home key.
+
+        Returns
+        -------
+        PitchName
+            The root.
+
+        Examples
+        --------
+        >>> RomanNumeral("V/V").root(Key("Bb major"))
+        PitchName('C')
+        """
+        k = self.local_key(key)
+        alter = self._alter
+        if (
+            k.mode is Mode.MINOR
+            and self._degree == 7
+            and self._quality
+            in {
+                ChordQuality.DIMINISHED,
+                ChordQuality.DIMINISHED_SEVENTH,
+                ChordQuality.HALF_DIMINISHED_SEVENTH,
+            }
+        ):
+            alter += 1
+        return k.pitch_name_of(ScaleDegree(self._degree, alter))
+
+    def chord(self, key: Key, *, octave: int = 3) -> Chord:
+        """Build the chord in close position in a key.
+
+        Parameters
+        ----------
+        key : Key
+            The home key.
+        octave : int, default 3
+            Octave of the bass note.
+
+        Returns
+        -------
+        Chord
+            The chord, stacked upward from the bass.
+
+        Examples
+        --------
+        >>> RomanNumeral("I64").chord(Key("G major"))
+        Chord('D3 G3 B3')
+        """
+        root = self.root(key).with_octave(octave)
+        return Chord.from_root(root, self._quality, self._inversion, octave=octave)
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, RomanNumeral):
+            return self._figure == other._figure
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash((RomanNumeral, self._figure))
+
+    def __repr__(self) -> str:
+        return f"RomanNumeral({self._figure!r})"
+
+    def __str__(self) -> str:
+        return self._figure
+
+    def __reduce__(self) -> tuple[type[RomanNumeral], tuple[str]]:
+        return (RomanNumeral, (self._figure,))
+
+
+_QUALITY_SPELLING: dict[ChordQuality, tuple[bool, str]] = {
+    ChordQuality.MAJOR: (True, ""),
+    ChordQuality.MINOR: (False, ""),
+    ChordQuality.DIMINISHED: (False, "o"),
+    ChordQuality.AUGMENTED: (True, "+"),
+    ChordQuality.DOMINANT_SEVENTH: (True, ""),
+    ChordQuality.MINOR_SEVENTH: (False, ""),
+    ChordQuality.MAJOR_SEVENTH: (True, "M"),
+    ChordQuality.MINOR_MAJOR_SEVENTH: (False, "M"),
+    ChordQuality.HALF_DIMINISHED_SEVENTH: (False, "ø"),
+    ChordQuality.DIMINISHED_SEVENTH: (False, "o"),
+}
+
+
+_SEVENTH_BY_SYMBOL = {
+    ("o", True): ChordQuality.DIMINISHED_SEVENTH,
+    ("o", False): ChordQuality.DIMINISHED_SEVENTH,
+    ("ø", False): ChordQuality.HALF_DIMINISHED_SEVENTH,
+    ("/o", False): ChordQuality.HALF_DIMINISHED_SEVENTH,
+    ("M", True): ChordQuality.MAJOR_SEVENTH,
+    ("M", False): ChordQuality.MINOR_MAJOR_SEVENTH,
+    ("", True): ChordQuality.DOMINANT_SEVENTH,
+    ("", False): ChordQuality.MINOR_SEVENTH,
+}
+_TRIAD_BY_SYMBOL = {"o": ChordQuality.DIMINISHED, "+": ChordQuality.AUGMENTED}
+
+
+def _numeral_quality(upper: bool, sym: str, seventh: bool, figure: str) -> ChordQuality:
+    if not seventh:
+        default = ChordQuality.MAJOR if upper else ChordQuality.MINOR
+        return _TRIAD_BY_SYMBOL.get(sym, default)
+    try:
+        return _SEVENTH_BY_SYMBOL[(sym, upper)]
+    except KeyError:
+        msg = f"unsupported seventh-chord numeral {figure!r}"
+        raise ValueError(msg) from None
+
+
+class Cadence(enum.Enum):
+    """Common-practice cadence types.
+
+    Each member's value is its usual abbreviation.
+
+    Attributes
+    ----------
+    description : str
+        A one-line definition.
+
+    Examples
+    --------
+    >>> Cadence.PERFECT_AUTHENTIC.value
+    'PAC'
+    >>> Cadence("HC").description
+    'ends on V'
+    """
+
+    _value_: str
+    description: str
+
+    PERFECT_AUTHENTIC = ("PAC", "V(7)–I in root position, tonic in the soprano")
+    IMPERFECT_AUTHENTIC = ("IAC", "V(7)–I without the conditions of a perfect authentic cadence")
+    HALF = ("HC", "ends on V")
+    PHRYGIAN_HALF = ("PHC", "iv6–V in minor, the bass falling by half step")
+    DECEPTIVE = ("DC", "V(7)–vi (or another substitute for I)")
+    PLAGAL = ("PC", "IV–I")
+
+    def __new__(cls, abbreviation: str, description: str) -> Cadence:  # noqa: D102
+        obj = object.__new__(cls)
+        obj._value_ = abbreviation
+        obj.description = description
+        return obj
