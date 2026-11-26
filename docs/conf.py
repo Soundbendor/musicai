@@ -1,6 +1,9 @@
 """Sphinx configuration for the MusicAI documentation."""
 
+import enum
+
 import musicai
+import musicai.theory
 
 project = "MusicAI"
 author = "The MusicAI Developers"
@@ -20,14 +23,31 @@ extensions = [
 
 source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
 exclude_patterns = ["_build"]
+templates_path = ["_templates"]
 nitpicky = True
 
 autosummary_generate = True
 autodoc_typehints = "none"  # numpydoc renders types from the docstrings
 numpydoc_show_class_members = False
 numpydoc_xref_param_type = True
+numpydoc_xref_ignore = {"of", "or", "optional", "default", "to", "shape"}
+numpydoc_xref_aliases = {
+    "Fraction": "fractions.Fraction",
+    "mapping": "collections.abc.Mapping",
+    "sequence": "collections.abc.Sequence",
+    "iterable": "collections.abc.Iterable",
+}
 # "all" plus names = run all checks except those named
-numpydoc_validation_checks = {"all", "GL01", "SA01", "ES01"}
+# EX01 is replaced by tests/test_docstrings.py, which requires Examples on classes, methods
+# and functions but not on simple properties.
+numpydoc_validation_checks = {"all", "GL01", "SA01", "ES01", "EX01"}
+# Enum members are documented as attributes; their constructor values are not parameters.
+numpydoc_validation_exclude = {
+    rf"\.{name}$"
+    for name in musicai.theory.__all__
+    if isinstance(getattr(musicai.theory, name), type)
+    and issubclass(getattr(musicai.theory, name), enum.Enum)
+}
 
 myst_enable_extensions = ["colon_fence", "deflist", "dollarmath"]
 myst_heading_anchors = 3

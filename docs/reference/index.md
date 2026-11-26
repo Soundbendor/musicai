@@ -1,11 +1,9 @@
 # API reference
 
-```{eval-rst}
-.. currentmodule:: musicai
+Everything below is importable from {mod}`musicai.theory`.
 
-.. autosummary::
-   :toctree: generated
-   :recursive:
+```{toctree}
+:maxdepth: 2
 
-   theory
+theory
 ```

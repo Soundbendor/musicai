@@ -87,6 +87,8 @@ extend-exclude = ["reference"]
 select = ["E", "W", "F", "I", "UP", "B", "SIM", "C4", "PT", "RUF", "D", "N", "PL", "PERF"]
 ignore = [
     "PLR2004", # magic numbers are normal in music theory (7 steps, 12 semitones)
+    "D105",    # dunder methods follow Python's documented protocols (as in numpy and pandas)
+    "D107",    # numpydoc documents constructor parameters on the class
 ]
 
 [tool.ruff.lint.pydocstyle]

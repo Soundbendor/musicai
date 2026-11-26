@@ -1,0 +1,715 @@
+"""Meter: time signatures, metric hierarchy and the bar structure of a timeline.
+
+- :class:`TimeSignature` is what is written at the start of a bar (``3/4``, ``6/8``,
+  ``3+2+2/8``, common and cut time).
+- :class:`Meter` is the metric hierarchy it implies: bar, beat groups, beats and
+  subdivisions. It gives each position a *beat strength* and writes durations
+  meter-aware (:meth:`Meter.spell`).
+- :class:`MeterMap` lays bars out on a score timeline, with an optional pickup bar and meter
+  changes.
+
+>>> from musicai.theory import Meter, Duration
+>>> m = Meter("4/4")
+>>> [m.beat_strength(Duration(k, 8)) for k in range(8)]
+[0, 3, 2, 3, 1, 3, 2, 3]
+>>> [str(v) for v in m.spell(Duration(1, 2), Duration(1, 4))]   # a half note on beat 2
+['q', 'q']
+"""
+
+from __future__ import annotations
+
+import enum
+import itertools
+import re
+from bisect import bisect_right
+from collections.abc import Mapping
+from fractions import Fraction
+
+from musicai.theory._immutable import Immutable
+from musicai.theory.duration import (
+    Duration,
+    NotatedValue,
+    Offset,
+    _candidates,
+    _spell_free,
+)
+
+__all__ = ["Meter", "MeterMap", "TimeSignature", "TimeSymbol"]
+
+_MIN_GRID = Fraction(1, 1024)
+
+
+class TimeSymbol(enum.Enum):
+    """How a time signature is displayed.
+
+    Examples
+    --------
+    >>> TimeSignature.parse("C").symbol
+    <TimeSymbol.COMMON: 'common'>
+    """
+
+    NORMAL = "normal"
+    COMMON = "common"
+    CUT = "cut"
+    SINGLE_NUMBER = "single-number"
+
+
+_TS_RE = re.compile(r"^\s*(?P<num>\d+(?:\s*\+\s*\d+)*)\s*/\s*(?P<den>\d+)\s*$")
+
+
+class TimeSignature(Immutable):
+    """A written time signature.
+
+    Parameters
+    ----------
+    numerator : int or tuple of int
+        Beats per bar, or the parts of an additive numerator (``(3, 2, 2)`` for 3+2+2/8).
+    denominator : int
+        The beat unit as a note-value denominator (4 = quarter). Must be a power of two.
+    symbol : TimeSymbol, default TimeSymbol.NORMAL
+        Display form.
+
+    Raises
+    ------
+    ValueError
+        If a number is not positive or the denominator is not a power of two.
+
+    Examples
+    --------
+    >>> ts = TimeSignature(6, 8)
+    >>> ts.bar_duration
+    Duration(3, 4)
+    >>> ts.is_compound
+    True
+    >>> str(TimeSignature((3, 2, 2), 8))
+    '3+2+2/8'
+    """
+
+    __slots__ = ("_denominator", "_parts", "_symbol")
+    _parts: tuple[int, ...]
+    _denominator: int
+    _symbol: TimeSymbol
+
+    def __init__(
+        self,
+        numerator: int | tuple[int, ...],
+        denominator: int,
+        symbol: TimeSymbol = TimeSymbol.NORMAL,
+    ) -> None:
+        parts = (numerator,) if isinstance(numerator, int) else tuple(numerator)
+        if not parts or any(p <= 0 for p in parts):
+            msg = f"numerator parts must be positive, got {numerator!r}"
+            raise ValueError(msg)
+        if denominator <= 0 or denominator & (denominator - 1):
+            msg = f"denominator must be a positive power of two, got {denominator}"
+            raise ValueError(msg)
+        self._set("_parts", parts)
+        self._set("_denominator", denominator)
+        self._set("_symbol", symbol)
+
+    @classmethod
+    def parse(cls, text: str) -> TimeSignature:
+        """Parse ``"3/4"``, ``"3+2+2/8"``, ``"C"`` (common time) or ``"C|"`` (cut time).
+
+        Parameters
+        ----------
+        text : str
+            The time signature.
+
+        Returns
+        -------
+        TimeSignature
+            The parsed signature.
+
+        Raises
+        ------
+        ValueError
+            If the text is not a time signature.
+
+        Examples
+        --------
+        >>> TimeSignature.parse("C|")
+        TimeSignature(2, 2, symbol=TimeSymbol.CUT)
+        """
+        t = text.strip()
+        if t == "C":
+            return cls(4, 4, TimeSymbol.COMMON)
+        if t in {"C|", "¢"}:
+            return cls(2, 2, TimeSymbol.CUT)
+        m = _TS_RE.match(t)
+        if m is None:
+            msg = f"cannot parse time signature {text!r}"
+            raise ValueError(msg)
+        parts = tuple(int(p) for p in m["num"].split("+"))
+        return cls(parts[0] if len(parts) == 1 else parts, int(m["den"]))
+
+    @property
+    def numerator(self) -> int:
+        """Total beats per bar (the sum of an additive numerator)."""
+        return sum(self._parts)
+
+    @property
+    def parts(self) -> tuple[int, ...]:
+        """The numerator's additive parts (a 1-tuple for an ordinary signature)."""
+        return self._parts
+
+    @property
+    def denominator(self) -> int:
+        """The beat unit as a note-value denominator."""
+        return self._denominator
+
+    @property
+    def symbol(self) -> TimeSymbol:
+        """Display form."""
+        return self._symbol
+
+    @property
+    def is_additive(self) -> bool:
+        """Whether the numerator has several parts (3+2+2/8)."""
+        return len(self._parts) > 1
+
+    @property
+    def is_compound(self) -> bool:
+        """Whether beats divide in three (6/8, 9/8, 12/8, 6/4, ...)."""
+        n = self.numerator
+        return not self.is_additive and n % 3 == 0 and n > 3
+
+    @property
+    def bar_duration(self) -> Duration:
+        """Length of a full bar."""
+        return Duration(self.numerator, self._denominator)
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, TimeSignature):
+            return NotImplemented
+        return (self._parts, self._denominator, self._symbol) == (
+            other._parts,
+            other._denominator,
+            other._symbol,
+        )
+
+    def __hash__(self) -> int:
+        return hash((TimeSignature, self._parts, self._denominator, self._symbol))
+
+    def __repr__(self) -> str:
+        num = self._parts[0] if len(self._parts) == 1 else self._parts
+        sym = (
+            "" if self._symbol is TimeSymbol.NORMAL else f", symbol=TimeSymbol.{self._symbol.name}"
+        )
+        return f"TimeSignature({num}, {self._denominator}{sym})"
+
+    def __str__(self) -> str:
+        return "+".join(map(str, self._parts)) + f"/{self._denominator}"
+
+    def __reduce__(
+        self,
+    ) -> tuple[type[TimeSignature], tuple[int | tuple[int, ...], int, TimeSymbol]]:
+        num = self._parts[0] if len(self._parts) == 1 else self._parts
+        return (TimeSignature, (num, self._denominator, self._symbol))
+
+
+def _default_groups(n_beats: int) -> tuple[int, ...]:
+    if n_beats <= 3:
+        return (n_beats,)
+    if n_beats % 2 == 0:
+        return (2,) * (n_beats // 2)
+    return (3,) + (2,) * ((n_beats - 3) // 2)
+
+
+class Meter(Immutable):
+    """The metric hierarchy of a time signature.
+
+    Levels, strongest first:
+
+    0. the downbeat;
+    1. the starts of beat *groups* (the half bar in 4/4 and 12/8, each part of 3+2+2/8), when
+       the bar has more than one group of several beats;
+    2. the beats (quarters in 4/4, dotted quarters in 6/8);
+    3. and below: beat divisions (halves of a simple beat, thirds of a compound beat), then
+       repeated halving.
+
+    The first level whose grid contains a position is its :meth:`beat_strength` (0 strongest).
+
+    Parameters
+    ----------
+    time_signature : TimeSignature or str
+        The time signature, or text for :meth:`TimeSignature.parse`.
+    groups : tuple of int, optional
+        Beats per group, overriding the default grouping (for example ``(2, 3)`` for 5/4
+        felt as 2+3). The default is pairs for an even number of beats over three, ``3+2+...``
+        for an odd number, and one group otherwise. Additive signatures group by their parts.
+
+    Raises
+    ------
+    ValueError
+        If ``groups`` does not add up to the number of beats.
+
+    Examples
+    --------
+    >>> m = Meter("6/8")
+    >>> m.beat_duration
+    Duration(3, 8)
+    >>> [m.beat_strength(Duration(k, 8)) for k in range(6)]
+    [0, 2, 2, 1, 2, 2]
+    >>> Meter("3+2+2/8").group_starts
+    (Duration(0, 1), Duration(3, 8), Duration(5, 8))
+    """
+
+    __slots__ = ("_beat", "_group_starts", "_levels", "_ts")
+    _ts: TimeSignature
+    _beat: Duration
+    _group_starts: tuple[Duration, ...]
+    _levels: tuple[tuple[Fraction, frozenset[Fraction] | Fraction], ...]
+
+    def __init__(
+        self,
+        time_signature: TimeSignature | str,
+        groups: tuple[int, ...] | None = None,
+    ) -> None:
+        ts = (
+            time_signature
+            if isinstance(time_signature, TimeSignature)
+            else TimeSignature.parse(time_signature)
+        )
+        unit = Fraction(1, ts.denominator)
+        if ts.is_additive:
+            beat = unit
+            beat_groups = ts.parts if groups is None else groups
+            n_beats = ts.numerator
+        else:
+            beat = 3 * unit if ts.is_compound else unit
+            n_beats = ts.numerator // 3 if ts.is_compound else ts.numerator
+            beat_groups = _default_groups(n_beats) if groups is None else groups
+        if sum(beat_groups) != n_beats or any(g <= 0 for g in beat_groups):
+            msg = f"groups {beat_groups} do not add up to {n_beats} beats"
+            raise ValueError(msg)
+        starts: list[Fraction] = []
+        acc = Fraction(0)
+        for g in beat_groups:
+            starts.append(acc)
+            acc += g * beat
+        levels: list[tuple[Fraction, frozenset[Fraction] | Fraction]] = [
+            (Fraction(0), frozenset({Fraction(0)}))
+        ]
+        if len(beat_groups) > 1 and any(g > 1 for g in beat_groups):
+            levels.append((Fraction(0), frozenset(starts)))
+        levels.append((Fraction(0), beat))
+        sub = beat / 3 if ts.is_compound else beat / 2
+        while sub >= _MIN_GRID:
+            levels.append((Fraction(0), sub))
+            sub /= 2
+        self._set("_ts", ts)
+        self._set("_beat", Duration(beat))
+        self._set("_group_starts", tuple(Duration(s) for s in starts))
+        self._set("_levels", tuple(levels))
+
+    @property
+    def time_signature(self) -> TimeSignature:
+        """The time signature."""
+        return self._ts
+
+    @property
+    def bar_duration(self) -> Duration:
+        """Length of a full bar."""
+        return self._ts.bar_duration
+
+    @property
+    def beat_duration(self) -> Duration:
+        """Length of one beat (a dotted value in compound meters)."""
+        return self._beat
+
+    @property
+    def beats_per_bar(self) -> int:
+        """Number of beats in a full bar."""
+        return int(self.bar_duration / self._beat)
+
+    @property
+    def group_starts(self) -> tuple[Duration, ...]:
+        """Positions where beat groups start."""
+        return self._group_starts
+
+    @property
+    def is_compound(self) -> bool:
+        """Whether beats divide in three."""
+        return self._ts.is_compound
+
+    def _check_position(self, position: Duration) -> Fraction:
+        p = position.value
+        if not 0 <= p < self.bar_duration.value:
+            msg = f"position {p} is outside the bar [0, {self.bar_duration.value})"
+            raise ValueError(msg)
+        return p
+
+    def beat_strength(self, position: Duration) -> int:
+        """Return the metric level of a position in the bar (0 is the downbeat).
+
+        Positions off every grid (for example inside a tuplet) get ``len(levels)``, weaker
+        than any grid position.
+
+        Parameters
+        ----------
+        position : Duration
+            Position from the start of the bar.
+
+        Returns
+        -------
+        int
+            The metric level; smaller is stronger.
+
+        Raises
+        ------
+        ValueError
+            If the position is outside the bar.
+
+        Examples
+        --------
+        >>> m = Meter("3/4")
+        >>> [m.beat_strength(Duration(k, 4)) for k in range(3)]
+        [0, 1, 1]
+        """
+        p = self._check_position(position)
+        for level, (_, grid) in enumerate(self._levels):
+            if isinstance(grid, frozenset):
+                if p in grid:
+                    return level
+            elif p % grid == 0:
+                return level
+        return len(self._levels)
+
+    def is_beat(self, position: Duration) -> bool:
+        """Whether a position falls on a beat.
+
+        Parameters
+        ----------
+        position : Duration
+            Position from the start of the bar.
+
+        Returns
+        -------
+        bool
+            ``True`` on a beat.
+
+        Examples
+        --------
+        >>> Meter("6/8").is_beat(Duration(3, 8))
+        True
+        """
+        return self._check_position(position) % self._beat.value == 0
+
+    def _boundaries(self) -> list[Fraction]:
+        # The first level below the bar: group starts if present, otherwise beats.
+        if len(self._levels) > 1 and isinstance(self._levels[1][1], frozenset):
+            return sorted(self._levels[1][1])
+        beat = self._beat.value
+        n = int(self.bar_duration.value / beat)
+        return [k * beat for k in range(n)]
+
+    def spell(
+        self, duration: Duration, offset: Duration, *, max_dots: int = 2
+    ) -> tuple[NotatedValue, ...]:
+        """Write a duration that starts at ``offset`` in the bar, meter-aware.
+
+        Rules, applied piece by piece:
+
+        - a note never crosses a bar line (it is split and tied into the next bar);
+        - a note that starts *off* a level-1 boundary (group start, or beat when there are no
+          groups) is split at the next such boundary, so the half bar in 4/4 and each beat in
+          6/8 stay visible;
+        - each piece is the largest value that fits and is *aligned*: its undotted value
+          divides the distance from the last boundary, and a dotted value is aligned to twice
+          its undotted value;
+        - pieces that need tuplets fall back to :meth:`Duration.spell` without a meter.
+
+        These are basic engraving rules. Beaming and finer conventions belong to renderers.
+
+        Parameters
+        ----------
+        duration : Duration
+            The length to write (positive).
+        offset : Duration
+            Where it starts, from the start of the bar.
+        max_dots : int, default 2
+            Maximum dots on any one value.
+
+        Returns
+        -------
+        tuple of NotatedValue
+            Values to tie together, in order. They may continue into following bars.
+
+        Raises
+        ------
+        ValueError
+            If ``duration`` is not positive or ``offset`` is outside the bar.
+
+        Examples
+        --------
+        >>> m = Meter("4/4")
+        >>> [str(v) for v in m.spell(Duration(3, 8), Duration(1, 8))]
+        ['e', 'q']
+        >>> [str(v) for v in m.spell(Duration(3, 4), Duration(0))]
+        ['h.']
+        >>> [str(v) for v in Meter("6/8").spell(Duration(1, 4), Duration(1, 4))]
+        ['e', 'e']
+        """
+        if duration.value <= 0:
+            msg = f"only positive durations can be written, got {duration.value}"
+            raise ValueError(msg)
+        pos = self._check_position(offset)
+        bar = self.bar_duration.value
+        bounds = self._boundaries()
+        cands = _candidates(max_dots)
+        remaining = duration.value
+        out: list[NotatedValue] = []
+        while remaining > 0:
+            i = bisect_right(bounds, pos) - 1
+            seg_start = bounds[i]
+            on_boundary = pos == seg_start
+            seg_end = bar if on_boundary or i + 1 == len(bounds) else bounds[i + 1]
+            piece = min(remaining, seg_end - pos)
+            rel = pos - seg_start
+            chosen = None
+            if Duration(piece).is_dyadic and Duration(rel).is_dyadic:
+                for size, t, d in cands:
+                    align = t.value * (2 if d else 1)
+                    if size <= piece and rel % align == 0:
+                        chosen = (size, NotatedValue(t, d))
+                        break
+            if chosen is None:
+                out.extend(_spell_free(piece, max_dots))
+                step = piece
+            else:
+                step = chosen[0]
+                out.append(chosen[1])
+            pos += step
+            remaining -= step
+            if pos >= bar:
+                pos -= bar
+        return tuple(out)
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Meter):
+            return NotImplemented
+        return self._ts == other._ts and self._group_starts == other._group_starts
+
+    def __hash__(self) -> int:
+        return hash((Meter, self._ts, self._group_starts))
+
+    def __repr__(self) -> str:
+        return f"Meter({str(self._ts)!r})"
+
+    def __str__(self) -> str:
+        return str(self._ts)
+
+    def __reduce__(self) -> tuple[type[Meter], tuple[TimeSignature, tuple[int, ...]]]:
+        beat = self._beat.value
+        bar = self.bar_duration.value
+        starts = [s.value for s in self._group_starts] + [bar]
+        groups = tuple(int((b - a) / beat) for a, b in itertools.pairwise(starts))
+        return (Meter, (self._ts, groups))
+
+
+class MeterMap(Immutable):
+    """Bars on a score timeline: a meter, an optional pickup and meter changes.
+
+    Bars are numbered from 1 for the first full bar. A pickup (anacrusis) is bar 0, and its
+    notes sit at the *end* of a notional full bar.
+
+    Parameters
+    ----------
+    meter : Meter or str
+        The opening meter.
+    pickup : Duration, optional
+        Length of the pickup bar, shorter than a full bar.
+    changes : mapping of int to Meter or str, optional
+        Meter changes, keyed by the bar number where each new meter starts (2 or later).
+
+    Raises
+    ------
+    ValueError
+        If the pickup is not shorter than a bar or a change is placed before bar 2.
+
+    Examples
+    --------
+    >>> mm = MeterMap("3/4", pickup=Duration(1, 4))
+    >>> mm.locate(Offset(0))          # the pickup beat is beat 3 of bar 0
+    (0, Duration(1, 2))
+    >>> mm.locate(Offset(1, 4))
+    (1, Duration(0, 1))
+    >>> mm.bar_start(2)
+    Offset(1, 1)
+    >>> mm.beat_strength(Offset(1, 4))
+    0
+    """
+
+    __slots__ = ("_meters", "_pickup", "_starts")
+    _pickup: Duration
+    _meters: tuple[tuple[int, Meter], ...]
+    _starts: tuple[Fraction, ...]
+
+    def __init__(
+        self,
+        meter: Meter | str,
+        *,
+        pickup: Duration | None = None,
+        changes: Mapping[int, Meter | str] | None = None,
+    ) -> None:
+        first = meter if isinstance(meter, Meter) else Meter(meter)
+        p = pickup if pickup is not None else Duration(0)
+        if not Duration(0) <= p < first.bar_duration:
+            msg = f"pickup {p} must be shorter than a bar of {first.time_signature}"
+            raise ValueError(msg)
+        entries: list[tuple[int, Meter]] = [(1, first)]
+        for bar, m in sorted((changes or {}).items()):
+            if bar < 2:
+                msg = f"meter changes start at bar 2 or later, got bar {bar}"
+                raise ValueError(msg)
+            entries.append((bar, m if isinstance(m, Meter) else Meter(m)))
+        starts: list[Fraction] = []
+        pos = p.value
+        prev_bar = 1
+        for k, (bar, _) in enumerate(entries):
+            if k:
+                pos += (bar - prev_bar) * entries[k - 1][1].bar_duration.value
+            starts.append(pos)
+            prev_bar = bar
+        self._set("_pickup", p)
+        self._set("_meters", tuple(entries))
+        self._set("_starts", tuple(starts))
+
+    @property
+    def pickup(self) -> Duration:
+        """Length of the pickup bar (zero if none)."""
+        return self._pickup
+
+    def meter_at(self, bar: int) -> Meter:
+        """Return the meter in force in a bar.
+
+        Parameters
+        ----------
+        bar : int
+            Bar number (0 is the pickup).
+
+        Returns
+        -------
+        Meter
+            The meter of that bar.
+
+        Examples
+        --------
+        >>> MeterMap("4/4", changes={3: "3/4"}).meter_at(3)
+        Meter('3/4')
+        """
+        k = max(0, bisect_right([b for b, _ in self._meters], bar) - 1)
+        return self._meters[k][1]
+
+    def bar_start(self, bar: int) -> Offset:
+        """Return where a bar starts on the timeline.
+
+        Parameters
+        ----------
+        bar : int
+            Bar number (0 is the pickup and starts at offset 0).
+
+        Returns
+        -------
+        Offset
+            The bar's start.
+
+        Raises
+        ------
+        ValueError
+            If ``bar`` is negative.
+
+        Examples
+        --------
+        >>> MeterMap("4/4", changes={3: "3/4"}).bar_start(4)
+        Offset(11, 4)
+        """
+        if bar < 0:
+            msg = f"bar numbers are non-negative, got {bar}"
+            raise ValueError(msg)
+        if bar == 0:
+            return Offset(0)
+        k = bisect_right([b for b, _ in self._meters], bar) - 1
+        b0, m = self._meters[k]
+        return Offset(self._starts[k] + (bar - b0) * m.bar_duration.value)
+
+    def locate(self, offset: Offset) -> tuple[int, Duration]:
+        """Return the bar number and position within the bar of an offset.
+
+        Parameters
+        ----------
+        offset : Offset
+            A timeline position (non-negative).
+
+        Returns
+        -------
+        tuple of (int, Duration)
+            Bar number and position from the bar's notional start. In the pickup bar the
+            position is measured from the start of a full bar, so the pickup's last note
+            lands just before the downbeat.
+
+        Raises
+        ------
+        ValueError
+            If the offset is negative.
+
+        Examples
+        --------
+        >>> MeterMap("6/8").locate(Offset(7, 8))
+        (2, Duration(1, 8))
+        """
+        o = offset.value
+        if o < 0:
+            msg = f"offset must be non-negative, got {o}"
+            raise ValueError(msg)
+        if o < self._pickup.value:
+            first = self._meters[0][1]
+            return 0, Duration(first.bar_duration.value - self._pickup.value + o)
+        k = bisect_right(list(self._starts), o) - 1
+        b0, m = self._meters[k]
+        n, pos = divmod(o - self._starts[k], m.bar_duration.value)
+        return b0 + int(n), Duration(pos)
+
+    def beat_strength(self, offset: Offset) -> int:
+        """Return the metric level of a timeline position (0 is a downbeat).
+
+        Parameters
+        ----------
+        offset : Offset
+            A timeline position.
+
+        Returns
+        -------
+        int
+            The metric level; smaller is stronger.
+
+        Examples
+        --------
+        >>> mm = MeterMap("3/4")
+        >>> mm.beat_strength(Offset(3, 4)), mm.beat_strength(Offset(1))
+        (0, 1)
+        """
+        bar, pos = self.locate(offset)
+        return self.meter_at(bar).beat_strength(pos)
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, MeterMap):
+            return NotImplemented
+        return (self._pickup, self._meters) == (other._pickup, other._meters)
+
+    def __hash__(self) -> int:
+        return hash((MeterMap, self._pickup, self._meters))
+
+    def __repr__(self) -> str:
+        changes = {b: str(m) for b, m in self._meters[1:]}
+        extra = f", pickup={self._pickup!r}" if self._pickup else ""
+        extra += f", changes={changes!r}" if changes else ""
+        return f"MeterMap({str(self._meters[0][1])!r}{extra})"
+
+    def __reduce__(self) -> tuple[object, ...]:
+        return (_rebuild_metermap, (self._meters[0][1], self._pickup, dict(self._meters[1:])))
+
+
+def _rebuild_metermap(meter: Meter, pickup: Duration, changes: dict[int, Meter]) -> MeterMap:
+    return MeterMap(meter, pickup=pickup, changes=changes)
