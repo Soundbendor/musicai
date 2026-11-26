@@ -9,11 +9,13 @@ import inspect
 
 import pytest
 
+import musicai.evo
+import musicai.fitness
 import musicai.io
 import musicai.score
 import musicai.theory
 
-MODULES = [musicai.theory, musicai.score, musicai.io]
+MODULES = [musicai.theory, musicai.score, musicai.io, musicai.fitness, musicai.evo]
 PUBLIC = [getattr(m, n) for m in MODULES for n in m.__all__]
 CLASSES = [o for o in PUBLIC if inspect.isclass(o)]
 

@@ -28,12 +28,13 @@ classifiers = [
     "Typing :: Typed",
 ]
 
-# Runtime extras (io, render, evo, fitness) are added in the milestone that implements them,
-# so that every declared bound is tested.
+# Runtime extras are added in the milestone that implements them, so that every declared
+# bound is tested. musicai.fitness needs none (statistical and learned models come in M4).
 [project.optional-dependencies]
 io = ["music21>=9.5"]
 render = ["verovio>=4.3"]
-all = ["musicai[io,render]"]
+evo = ["deap>=1.4"]
+all = ["musicai[io,render,evo]"]
 test = ["pytest>=8", "hypothesis>=6.100", "pytest-cov>=5", "pytest-xdist>=3"]
 lint = ["ruff>=0.6", "mypy>=1.11"]
 docs = [
@@ -43,7 +44,7 @@ docs = [
     "myst-parser>=4",
     "sphinx-copybutton>=0.5",
 ]
-dev = ["musicai[test,lint,docs,io,render]"]
+dev = ["musicai[test,lint,docs,io,render,evo]"]
 
 [project.urls]
 Source = "https://github.com/Soundbendor/musicai"
@@ -105,6 +106,7 @@ convention = "numpy"
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D", "PLR"]
 "docs/**" = ["D"]
+"experiments/**" = ["D"]
 
 # ---------------------------------------------------------------- types
 [tool.mypy]
@@ -115,7 +117,8 @@ warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 
 [[tool.mypy.overrides]]
-# Optional backends: typed as Any in musicai.io, and not installed in the lint job.
-module = ["music21", "music21.*", "verovio"]
+# Optional backends: typed as Any in musicai.io and musicai.evo.deap, and not installed in
+# the lint job.
+module = ["music21", "music21.*", "verovio", "deap", "deap.*"]
 ignore_missing_imports = true
 follow_imports = "skip"

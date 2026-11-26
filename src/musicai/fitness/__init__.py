@@ -1,0 +1,73 @@
+"""Fitness for evolved music: located, explainable rule checks (milestone M3).
+
+A :class:`Rule` counts the places it could be broken and returns located
+:class:`Violation` objects; its score is ``(n - v) / n`` (Donnelly and Sheppard 2011). A
+:class:`RuleSet` weights rules into one fitness in ``[0, 1]`` and is itself callable on a
+score, so it plugs straight into a genetic algorithm. :func:`chorale_rules` gives the
+default four-part chorale rules.
+
+For example:
+
+>>> from musicai.score import Score, Voice
+>>> from musicai.fitness import chorale_rules
+>>> s = Score(Voice("G4h A4h") | Voice("C4h D4h") | Voice("E3h F3h") | Voice("C3h D3h"),
+...           key="C major")
+>>> report = chorale_rules().evaluate(s)
+>>> [v.message for v in report["parallel-perfects"]]
+['parallel fifths between voices 0 and 1', 'parallel fifths between voices 0 and 3', \
+'parallel octaves between voices 1 and 3']
+"""
+
+from musicai.fitness.context import Context, Function, MelodicMotion
+from musicai.fitness.core import Report, Rule, RuleResult, RuleSet, Violation
+from musicai.fitness.rules import (
+    AugmentedLeap,
+    CompleteChord,
+    FinalCadence,
+    Harmony,
+    HiddenPerfects,
+    LeadingToneDoubling,
+    LeadingToneResolution,
+    LeapRecovery,
+    LeapSize,
+    OpeningChord,
+    ParallelPerfects,
+    PhraseEnding,
+    SeventhResolution,
+    SixFour,
+    Spacing,
+    VoiceCrossing,
+    VoiceOverlap,
+    VoiceRanges,
+    chorale_rules,
+)
+
+__all__ = [
+    "AugmentedLeap",
+    "CompleteChord",
+    "Context",
+    "FinalCadence",
+    "Function",
+    "Harmony",
+    "HiddenPerfects",
+    "LeadingToneDoubling",
+    "LeadingToneResolution",
+    "LeapRecovery",
+    "LeapSize",
+    "MelodicMotion",
+    "OpeningChord",
+    "ParallelPerfects",
+    "PhraseEnding",
+    "Report",
+    "Rule",
+    "RuleResult",
+    "RuleSet",
+    "SeventhResolution",
+    "SixFour",
+    "Spacing",
+    "Violation",
+    "VoiceCrossing",
+    "VoiceOverlap",
+    "VoiceRanges",
+    "chorale_rules",
+]

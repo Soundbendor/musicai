@@ -6,4 +6,5 @@
 theory_primer
 scores
 chorales
+harmonizing
 ```

@@ -182,7 +182,7 @@ def _key_from_signature(fifths: int, final_bass: Pitch | None) -> Key:
     return Key.from_signature(fifths)
 
 
-def _key_map(m21score: Any, final_bass: Pitch | None) -> KeyMap | None:
+def _key_map(m21score: Any, final_bass: Pitch | None, *, modal: bool = False) -> KeyMap | None:
     music21 = _require()
     m21parts = _parts_of(m21score)
     first_part = m21parts[0]
@@ -202,10 +202,15 @@ def _key_map(m21score: Any, final_bass: Pitch | None) -> KeyMap | None:
             keys[-1] = (off, k)
         else:
             keys.append((off, k))
+    if modal and final_bass is not None and keys[-1][1].tonic != final_bass.pitch_name:
+        # Modal chorales are often labeled with their signature's major or minor key.
+        final_key = _key_from_signature(keys[-1][1].signature, final_bass)
+        if final_key.tonic == final_bass.pitch_name:
+            keys[-1] = (keys[-1][0], final_key)
     return KeyMap(keys[0][1], changes={Offset(o): k for o, k in keys[1:] if o > 0})
 
 
-def from_music21(m21score: Any, *, title: str | None = None) -> Score:
+def from_music21(m21score: Any, *, title: str | None = None, modal: bool = False) -> Score:
     """Convert a music21 score (or a single part) to a :class:`~musicai.score.Score`.
 
     Parameters
@@ -214,6 +219,11 @@ def from_music21(m21score: Any, *, title: str | None = None) -> Score:
         The music21 object.
     title : str, optional
         A title to use when the score's metadata has none.
+    modal : bool, default False
+        If the piece's final bass note is not the tonic of the closing key, replace that key
+        by the mode with the same signature whose tonic is the final (Dorian, Phrygian and
+        so on), when there is one. Modal chorales are often labeled with their signature's
+        major or minor key.
 
     Returns
     -------
@@ -264,7 +274,7 @@ def from_music21(m21score: Any, *, title: str | None = None) -> Score:
         elif "movementName" in meta:
             meta["title"] = meta["movementName"]
     meter = _meter_map(m21parts[0])
-    return Score(parts, meter=meter, key=_key_map(m21score, final_bass), metadata=meta)
+    return Score(parts, meter=meter, key=_key_map(m21score, final_bass, modal=modal), metadata=meta)
 
 
 def to_music21(score: Score) -> Any:
@@ -331,7 +341,9 @@ def load_chorale(name: str | int) -> Score:
     Returns
     -------
     Score
-        The chorale. Its ``metadata["source"]`` records the corpus name.
+        The chorale. Its ``metadata["source"]`` records the corpus name. Modes are read
+        from the final bass note (``modal=True`` in :func:`from_music21`), so a Phrygian
+        chorale filed as A minor gets ``Key('E phrygian')``.
 
     Raises
     ------
@@ -354,7 +366,7 @@ def load_chorale(name: str | int) -> Score:
     else:
         corpus_name = name if "/" in name else f"bach/{name}"
     m21 = music21.corpus.parse(corpus_name)
-    score = from_music21(m21, title=corpus_name.split("/")[-1])
+    score = from_music21(m21, title=corpus_name.split("/")[-1], modal=True)
     return score.with_metadata(source=corpus_name)
 
 

@@ -38,6 +38,26 @@ Parts and scores
    Score
    ScoreBuilder
 
+Voice ranges
+------------
+
+.. autosummary::
+   :toctree: generated
+
+   VoiceRange
+
+.. data:: SOPRANO
+.. data:: ALTO
+.. data:: TENOR
+.. data:: BASS
+
+   Chorale ranges (C4–A5, G3–D5, C3–A4 and D2–D4), textbook limits widened where Bach's
+   chorales go beyond them.
+
+.. data:: SATB
+
+   ``(SOPRANO, ALTO, TENOR, BASS)``.
+
 Derived views
 -------------
 

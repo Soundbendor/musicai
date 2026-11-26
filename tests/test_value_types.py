@@ -18,6 +18,7 @@ from musicai.score import (
     Rest,
     Score,
     Voice,
+    VoiceRange,
 )
 from musicai.theory import (
     Chord,
@@ -83,6 +84,7 @@ SAMPLES = [
     Score(["C4w"]).measures()[0],
     Score(["C4w"]).measures()[0].voices[0][0],
     Score(["C4w", "E4w"]).verticalities()[0],
+    VoiceRange("G3", "D5", name="alto"),
 ]
 PICKLE_ONLY_EQ = [
     EqualTemperament(31),
