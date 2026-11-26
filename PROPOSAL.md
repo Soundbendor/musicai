@@ -1,6 +1,6 @@
 # MusicAI: a music-theoretic algebra for evolutionary computation
 
-Status: design proposal, drafted 2026-11-25. M0–M2 are implemented (theory, score, io). Decisions live in
+Status: design proposal, drafted 2026-11-25. M0–M3 are implemented (theory, score, io, fitness, evo). Decisions live in
 [DECISIONS.md](DECISIONS.md), and this file reflects them.
 
 ## 1. Vision
@@ -207,7 +207,7 @@ attributes, and each is documented with a table in the docs.
 - **Genome protocol**: `encode(score) → genotype`, `decode(genotype) → Score`, plus metadata about
   which operators apply. Planned genomes:
   - `FixedRhythmVoices`: alto, tenor and bass pitches on the soprano's rhythm (the chorale
-    baseline).
+    baseline; implemented in M3, decision 54).
   - `ProgressionVoicing`: a Roman-numeral progression plus a voicing choice per chord (search the
     harmony, then the voices).
   - `EventList`: variable-length events for melody generation.
@@ -215,27 +215,35 @@ attributes, and each is documented with a table in the docs.
 - **Music-aware variation operators**:
   - Mutation: step within the key, leap by a consonant interval, swap chord inversion, re-voice
     (move an inner voice to another chord tone), change the Roman numeral but keep the bass.
-  - Crossover: cut at cadences, at barlines, or at strong beats only.
-  - Repair: clamp to `VoiceRange`, fix spacing over an octave, uncross voices.
+    M3 has random pitch, step, leap, repeat, chord tone, swap (not in the default set) and
+    reharmonize (decision 55).
+  - Crossover: cut at cadences, at barlines, or at strong beats only (M3: any note, beat, bar
+    or phrase end, plus whole-voice exchange).
+  - Repair: clamp to `VoiceRange`, fix spacing over an octave, uncross voices (M3: ranges and
+    voice order; spacing is left to fitness).
 - **Typed GP primitive set**: generated from the type-annotated algebra (`Voice → Voice`,
   `(Voice, Interval) → Voice`, `(Voice, Fraction) → Voice`, …). The music algebra *is* the GP
   function set, so typed GP never builds an ill-typed program.
 - **Adapters (optional extras)**: DEAP (GA and typed GP), pymoo (multi-objective, NSGA-II/III) and
   pyribs (MAP-Elites and other quality-diversity methods). MusicAI supplies the genome, operators
-  and evaluators, and the engines run the loop.
+  and evaluators, and the engines run the loop. A small built-in GA with self-adaptive operator
+  rates runs without any engine (decision 56).
 
 ## 6. Layer 4: `musicai.fitness`
 
 - **Rules (chorale style)**: parallel and hidden 5ths/8ves, voice crossing and overlap, spacing,
   range, doubling (for example the leading tone), leading-tone and seventh resolution, cadence type
   at fermatas, and melodic leaps. Each rule returns located, typed `Violation`s (which voices, which
-  beat, how severe), so fitness is explainable and can be shown on the rendered score.
+  beat, how severe), so fitness is explainable and can be shown on the rendered score. M3 has 18
+  such rules, with non-chord-tone analysis and scopes calibrated on all of Bach's chorales
+  (decisions 50–53).
 - **Statistics**: n-gram and HMM models over viewpoint sequences (scale degree, interval, Roman
   numeral, bass motion) trained on the chorale corpus, in the spirit of multiple viewpoints. These
   give log-likelihood fitness and also baselines.
 - **Learned models (optional extras)**: transformer likelihood via MidiTok tokens, and embedding
   distance or novelty via CLaMP 3.
-- **Composition**: weighted sums, lexicographic ordering, or multi-objective vectors for pymoo.
+- **Composition**: weighted sums (M3: the 2011 mean of `(n − v)/n` or a violation-count
+  penalty), lexicographic ordering, or multi-objective vectors for pymoo (`Report.scores`).
   Fitness descriptors double as MAP-Elites behaviour descriptors.
 
 ## 7. Layer 5: `musicai.io` (borrowed)
@@ -304,7 +312,7 @@ All milestones are built here, with no fixed timeline and no student project att
 | M0 | Repo, `pyproject`, CI, docs skeleton, Hypothesis setup | Empty package builds, docs publish |
 | M1 | `theory`: Duration/Offset/NotatedValue/spell, Pitch/Interval/PitchClass, Key/Scale/Chord/RomanNumeral, Enums | Laws pass property tests, theory primer written (**done 2026-11-25**) |
 | M2 | `score`: events, Voice algebra, Part/Score, MeterMap, verticalities, builders; `io`: music21 chorale import, MusicXML export, Verovio render | All chorales round-trip (**done 2026-11-26**: 371/371) |
-| M3 | `evo` + rule fitness: FixedRhythmVoices, operators, repair, DEAP adapter | 2011 GA reproduced on chorale sopranos |
+| M3 | `evo` + rule fitness: FixedRhythmVoices, operators, repair, DEAP adapter | 2011 GA reproduced on chorale sopranos (**done 2026-11-26**: 10 chorales, 0.8 violations per chorale against Bach's 15.2; see `experiments/reproduce_2011`) |
 | M4 | Statistical fitness, pymoo and pyribs adapters, ProgressionVoicing, GP primitives | Demo gallery and comparison table |
 | M5 | Release: API review, PyPI `musicai`, docs site, JOSS and EvoMUSART submissions | v1.0 |
 

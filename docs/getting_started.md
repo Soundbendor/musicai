@@ -17,9 +17,10 @@ backends that MusicAI borrows rather than rebuilds:
 |---|---|---|
 | `io` | music21 | importing scores and the Bach chorale corpus |
 | `render` | Verovio | engraving scores as SVG |
-| `all` | both | |
+| `evo` | DEAP | running MusicAI genomes and operators on DEAP |
+| `all` | all three | |
 
-MusicXML export is built in and needs no extra.
+MusicXML export, the chorale rules and the built-in genetic algorithm need no extra.
 
 ## A first look
 

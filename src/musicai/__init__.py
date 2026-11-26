@@ -12,6 +12,9 @@ Layers implemented so far:
   verticalities.
 - :mod:`musicai.io`: MusicXML export, music21 import (including the Bach chorales) and Verovio
   rendering.
+- :mod:`musicai.fitness`: located, explainable chorale rules combined into a fitness.
+- :mod:`musicai.evo`: genomes, music-aware variation operators, repair, a genetic algorithm and
+  a DEAP adapter.
 
 Examples
 --------

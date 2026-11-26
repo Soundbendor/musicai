@@ -1,0 +1,887 @@
+"""Chorale-style voice-leading and harmony rules.
+
+Every rule counts its *opportunities* (the places it could be broken) and returns the
+located :class:`~musicai.fitness.Violation` objects it finds, so each rule's score is
+``(n - v) / n`` as in Donnelly and Sheppard (2011). Voices are numbered from the top
+(0 is the soprano in a four-part chorale).
+"""
+
+from __future__ import annotations
+
+import itertools
+from collections.abc import Iterator
+from dataclasses import dataclass
+from typing import override
+
+from musicai.fitness.context import Context, Function
+from musicai.fitness.core import Rule, RuleResult, RuleSet
+from musicai.score.ranges import SATB, VoiceRange
+from musicai.theory.chord import Chord, ChordQuality
+from musicai.theory.interval import Interval, Quality
+from musicai.theory.pitch import Pitch
+
+__all__ = [
+    "AugmentedLeap",
+    "CompleteChord",
+    "FinalCadence",
+    "Harmony",
+    "HiddenPerfects",
+    "LeadingToneDoubling",
+    "LeadingToneResolution",
+    "LeapRecovery",
+    "LeapSize",
+    "OpeningChord",
+    "ParallelPerfects",
+    "PhraseEnding",
+    "SeventhResolution",
+    "SixFour",
+    "Spacing",
+    "VoiceCrossing",
+    "VoiceOverlap",
+    "VoiceRanges",
+    "chorale_rules",
+]
+
+_AUGMENTED = frozenset(
+    {
+        Quality.SEMIAUGMENTED,
+        Quality.AUGMENTED,
+        Quality.SESQUIAUGMENTED,
+        Quality.DOUBLY_AUGMENTED,
+        Quality.TRIPLY_AUGMENTED,
+    }
+)
+_DIMINISHED = frozenset(
+    {
+        Quality.SEMIDIMINISHED,
+        Quality.DIMINISHED,
+        Quality.SESQUIDIMINISHED,
+        Quality.DOUBLY_DIMINISHED,
+        Quality.TRIPLY_DIMINISHED,
+    }
+)
+_M2 = Interval("m2")
+_P5 = Interval("P5")
+_P8 = Interval("P8")
+_TRIADS = frozenset({ChordQuality.MAJOR, ChordQuality.MINOR})
+_DOMINANT_QUALITIES = frozenset({ChordQuality.MAJOR, ChordQuality.DOMINANT_SEVENTH})
+
+
+def _perfect_class(upper: Pitch, lower: Pitch) -> str | None:
+    """Return ``"fifth"`` or ``"octave"`` for a perfect fifth or octave (or unison), else None.
+
+    Works on diatonic and chromatic numbers directly (no :class:`Interval` objects), since
+    it runs for every voice pair at every verticality.
+    """
+    steps = upper.diatonic_number - lower.diatonic_number
+    semis = upper.semitones - lower.semitones
+    if steps < 0:
+        steps, semis = -steps, -semis
+    octaves, simple = divmod(steps, 7)
+    semis -= 12 * octaves
+    if simple == 0 and semis == 0:
+        return "octave"
+    if simple == 4 and semis == 7:
+        return "fifth"
+    return None
+
+
+def _consecutive(ctx: Context) -> Iterator[int]:
+    """Yield ``i`` for each pair of consecutive verticalities ``(i - 1, i)``."""
+    return iter(range(1, len(ctx.verticalities)))
+
+
+# ---------------------------------------------------------------- melodic rules
+@dataclass(frozen=True)
+class VoiceRanges(Rule):
+    """Each voice stays within its range.
+
+    Parameters
+    ----------
+    ranges : tuple of VoiceRange, default SATB
+        One range per voice, top to bottom. A score with a different number of voices is
+        not checked.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> s = Score(Voice("C6q") | Voice("C4q") | Voice("C3q") | Voice("C3q"))
+    >>> [v.message for v in VoiceRanges()(s)]
+    ['C6 above the soprano range (C4–A5)']
+    """
+
+    ranges: tuple[VoiceRange, ...] = SATB
+    name = "range"
+    description = "Each voice stays within its range."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        if len(ctx.voices) != len(self.ranges):
+            return self._result(0, ())
+        n, found = 0, []
+        for k, (voice, rng) in enumerate(zip(ctx.voices, self.ranges, strict=True)):
+            label = rng.name or f"voice {k}"
+            for off, e in voice.timed():
+                for p in e.pitches:
+                    n += 1
+                    if p not in rng:
+                        side = "above" if p.semitones > rng.high.semitones else "below"
+                        msg = f"{p} {side} the {label} range ({rng.low}–{rng.high})"
+                        found.append(self._violation(off, (k,), msg))
+        return self._result(n, found)
+
+
+@dataclass(frozen=True)
+class LeapSize(Rule):
+    """No melodic leap is larger than a given interval.
+
+    Parameters
+    ----------
+    largest : Interval, optional
+        The largest leap allowed (default an octave). Donnelly and Sheppard (2011)
+        allowed up to a ninth.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> [v.message for v in LeapSize()(Score([Voice("C4q D5q C4q")]))]
+    ['leap of a M9', 'leap of a -M9']
+    """
+
+    largest: Interval = _P8
+    name = "leap-size"
+    description = "No melodic leap is larger than an octave."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        for motions in ctx.motions:
+            for m in motions:
+                n += 1
+                if abs(m.interval) > self.largest:
+                    found.append(self._violation(m.offset, (m.voice,), f"leap of a {m.interval}"))
+        return self._result(n, found)
+
+
+@dataclass(frozen=True)
+class AugmentedLeap(Rule):
+    """No melodic augmented intervals (an augmented unison, a chromatic semitone, is allowed).
+
+    Parameters
+    ----------
+    diminished : bool, default False
+        Also forbid diminished intervals (other than the diminished octave).
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> [v.message for v in AugmentedLeap()(Score([Voice("F4q B4q Ab4q B4q")]))]
+    ['augmented leap A4', 'augmented leap A2', 'augmented leap A2']
+    """
+
+    diminished: bool = False
+    name = "augmented-leap"
+    description = "No melodic augmented intervals."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        for motions in ctx.motions:
+            for m in motions:
+                n += 1
+                a = abs(m.interval)
+                if a.number == 1:
+                    continue
+                if a.quality in _AUGMENTED:
+                    found.append(self._violation(m.offset, (m.voice,), f"augmented leap {a}"))
+                elif self.diminished and a.quality in _DIMINISHED and a.number != 8:
+                    found.append(self._violation(m.offset, (m.voice,), f"diminished leap {a}"))
+        return self._result(n, found)
+
+
+@dataclass(frozen=True)
+class LeapRecovery(Rule):
+    """A leap larger than a given interval is followed by motion in the opposite direction.
+
+    Parameters
+    ----------
+    threshold : Interval, optional
+        Leaps larger than this must be recovered (default a fifth, so sixths and larger).
+    octaves : bool, default False
+        Whether octave leaps must be recovered too (bass lines often leap an octave and
+        continue).
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> [v.message for v in LeapRecovery()(Score([Voice("C4q A4q B4q")]))]
+    ['leap of a M6 not recovered']
+    >>> len(LeapRecovery()(Score([Voice("C4q A4q G4q")])))
+    0
+    """
+
+    threshold: Interval = _P5
+    octaves: bool = False
+    name = "leap-recovery"
+    description = "Leaps larger than a fifth change direction afterwards."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        for motions in ctx.motions:
+            for a, b in itertools.pairwise(motions):
+                size = abs(a.interval)
+                if size <= self.threshold:
+                    continue
+                if not self.octaves and size.steps % 7 == 0:
+                    continue
+                if b.offset - a.offset != a.second.duration:
+                    continue  # a rest in between
+                n += 1
+                if b.interval.direction != -a.interval.direction:
+                    msg = f"leap of a {a.interval} not recovered"
+                    found.append(self._violation(a.offset, (a.voice,), msg))
+        return self._result(n, found)
+
+
+# ---------------------------------------------------------------- voice relations
+@dataclass(frozen=True)
+class VoiceCrossing(Rule):
+    """An upper voice never sounds below the voice beneath it.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> [v.message for v in VoiceCrossing()(Score(Voice("C4q E4q") | Voice("D4q C4q")))]
+    ['voices 0 and 1 cross']
+    """
+
+    name = "voice-crossing"
+    description = "Upper voices stay above lower ones."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        for v, row in zip(ctx.verticalities, ctx.pitches, strict=True):
+            for k in range(len(row) - 1):
+                a, b = row[k], row[k + 1]
+                if a is None or b is None:
+                    continue
+                n += 1
+                if a.semitones < b.semitones:
+                    found.append(
+                        self._violation(v.offset, (k, k + 1), f"voices {k} and {k + 1} cross")
+                    )
+        return self._result(n, found)
+
+
+@dataclass(frozen=True)
+class VoiceOverlap(Rule):
+    """No voice moves past the previous note of an adjacent voice.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> [v.message for v in VoiceOverlap()(Score(Voice("E4q G4q") | Voice("C4q D4q")))]
+    []
+    >>> [v.message for v in VoiceOverlap()(Score(Voice("E4q C4q") | Voice("D4q B3q")))]
+    ['voice 0 moves below the previous note of voice 1']
+    """
+
+    name = "voice-overlap"
+    description = "No voice moves past an adjacent voice's previous note."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        vs, ps = ctx.verticalities, ctx.pitches
+        for i in _consecutive(ctx):
+            prev, cur, att = ps[i - 1], ps[i], vs[i].attacks
+            for k in range(len(cur) - 1):
+                up, lo = cur[k], cur[k + 1]
+                up0, lo0 = prev[k], prev[k + 1]
+                if None in (up, lo, up0, lo0) or not (att[k] or att[k + 1]):
+                    continue
+                assert up is not None
+                assert lo is not None
+                assert up0 is not None
+                assert lo0 is not None
+                n += 1
+                if att[k] and up.semitones < lo0.semitones:
+                    msg = f"voice {k} moves below the previous note of voice {k + 1}"
+                    found.append(self._violation(vs[i].offset, (k, k + 1), msg))
+                elif att[k + 1] and lo.semitones > up0.semitones:
+                    msg = f"voice {k + 1} moves above the previous note of voice {k}"
+                    found.append(self._violation(vs[i].offset, (k, k + 1), msg))
+        return self._result(n, found)
+
+
+@dataclass(frozen=True)
+class Spacing(Rule):
+    """Adjacent upper voices are at most an octave apart.
+
+    Parameters
+    ----------
+    upper : Interval, optional
+        The widest gap between adjacent voices above the bass (default an octave).
+    bass : Interval or None, default None
+        The widest gap between the bass and the voice above it (``None``: no limit).
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> [v.message for v in Spacing()(Score(Voice("A5q") | Voice("C5q") | Voice("C3q")))]
+    []
+    >>> [v.message for v in Spacing()(Score(Voice("E5q") | Voice("C4q") | Voice("C3q")))]
+    ['voices 0 and 1 are a M10 apart']
+    """
+
+    upper: Interval = _P8
+    bass: Interval | None = None
+    name = "spacing"
+    description = "Adjacent upper voices are within an octave."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        for v, row in zip(ctx.verticalities, ctx.pitches, strict=True):
+            last = len(row) - 2
+            for k in range(len(row) - 1):
+                limit = self.bass if k == last else self.upper
+                a, b = row[k], row[k + 1]
+                if limit is None or a is None or b is None:
+                    continue
+                n += 1
+                gap = a - b
+                if gap > limit:
+                    msg = f"voices {k} and {k + 1} are a {gap} apart"
+                    found.append(self._violation(v.offset, (k, k + 1), msg))
+        return self._result(n, found)
+
+
+@dataclass(frozen=True)
+class ParallelPerfects(Rule):
+    """No two voices move from a perfect fifth or octave to another of the same kind.
+
+    Unisons count as octaves, compound intervals as simple ones, and contrary motion
+    (antiparallels) is included. Only pairs in which both voices move are checked.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> [v.message for v in ParallelPerfects()(Score(Voice("G4q A4q") | Voice("C4q D4q")))]
+    ['parallel fifths between voices 0 and 1']
+    >>> len(ParallelPerfects()(Score(Voice("G4q A4q") | Voice("C4q F4q"))))
+    0
+    """
+
+    name = "parallel-perfects"
+    description = "No parallel (or antiparallel) fifths and octaves."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        ps, vs = ctx.pitches, ctx.verticalities
+        for i in _consecutive(ctx):
+            for a, b in ctx.pairs():
+                a0, b0, a1, b1 = ps[i - 1][a], ps[i - 1][b], ps[i][a], ps[i][b]
+                if a0 is None or b0 is None or a1 is None or b1 is None:
+                    continue
+                if a0 == a1 or b0 == b1:
+                    continue
+                n += 1
+                kind = _perfect_class(a1, b1)
+                if kind is not None and kind == _perfect_class(a0, b0):
+                    msg = f"parallel {kind}s between voices {a} and {b}"
+                    found.append(self._violation(vs[i].offset, (a, b), msg))
+        return self._result(n, found)
+
+
+@dataclass(frozen=True)
+class HiddenPerfects(Rule):
+    """The outer voices do not reach a fifth or octave by similar motion with a soprano leap.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> s = Score(Voice("E4q C5q") | Voice("C4q E4q") | Voice("C3q C4q"))
+    >>> [v.message for v in HiddenPerfects()(s)]
+    ['hidden octave between the outer voices']
+    """
+
+    name = "hidden-perfects"
+    description = "No hidden fifths or octaves in the outer voices."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        if len(ctx.voices) < 2:
+            return self._result(0, ())
+        top, bot = 0, len(ctx.voices) - 1
+        ps, vs = ctx.pitches, ctx.verticalities
+        for i in _consecutive(ctx):
+            a0, b0, a1, b1 = ps[i - 1][top], ps[i - 1][bot], ps[i][top], ps[i][bot]
+            if a0 is None or b0 is None or a1 is None or b1 is None:
+                continue
+            up, down = a1 - a0, b1 - b0
+            if up.direction == 0 or up.direction != down.direction:
+                continue
+            n += 1
+            kind = _perfect_class(a1, b1)
+            if kind is None or kind == _perfect_class(a0, b0) or abs(up.steps) < 2:
+                continue
+            msg = f"hidden {kind} between the outer voices"
+            found.append(self._violation(vs[i].offset, (top, bot), msg))
+        return self._result(n, found)
+
+
+# ---------------------------------------------------------------- harmony
+@dataclass(frozen=True)
+class Harmony(Rule):
+    """Every full sonority is a triad or seventh chord, once non-chord tones are set aside.
+
+    Passing and neighbor tones, suspensions and anticipations are recognized by how they
+    are approached and left (see :attr:`Context.harmonies`), so Bach's figuration passes
+    while arbitrary dissonance does not.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> s = Score(Voice("C5q B4e A4e G4h") | Voice("E4q D4q B3h") | Voice("C3q G3q G2h"),
+    ...           meter="2/2")
+    >>> len(Harmony()(s))
+    0
+    >>> [v.message for v in Harmony()(Score(Voice("C5q") | Voice("D4q") | Voice("C3q")))]
+    ['C3 D4 C5 is not a chord']
+    """
+
+    name = "harmony"
+    description = "Sonorities are triads or sevenths, apart from non-chord tones."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        for i, (v, chord) in enumerate(zip(ctx.verticalities, ctx.chords, strict=True)):
+            if not ctx.full[i] or chord is None:
+                continue
+            n += 1
+            if ctx.harmonies[i] is None:
+                names = " ".join(str(p) for p in chord.pitches)
+                found.append(self._violation(v.offset, (), f"{names} is not a chord"))
+        return self._result(n, found)
+
+
+@dataclass(frozen=True)
+class LeadingToneDoubling(Rule):
+    """The leading tone is not doubled in a dominant chord.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> s = Score(Voice("B4q") | Voice("G4q") | Voice("B3q") | Voice("G2q"), key="C major")
+    >>> [v.message for v in LeadingToneDoubling()(s)]
+    ['leading tone B doubled']
+    """
+
+    name = "leading-tone-doubling"
+    description = "The leading tone of a dominant chord is not doubled."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        for i, row in enumerate(ctx.pitches):
+            if not ctx.full[i] or ctx.functions[i] is not Function.DOMINANT:
+                continue
+            lt = ctx.leading_tone(i)
+            holders = tuple(k for k, p in enumerate(row) if p is not None and p.pitch_name == lt)
+            if not holders:
+                continue
+            n += 1
+            if len(holders) > 1:
+                found.append(
+                    self._violation(
+                        ctx.verticalities[i].offset, holders, f"leading tone {lt} doubled"
+                    )
+                )
+        return self._result(n, found)
+
+
+@dataclass(frozen=True)
+class LeadingToneResolution(Rule):
+    """In a dominant-to-tonic progression the leading tone rises to the tonic.
+
+    Parameters
+    ----------
+    voices : {"outer", "all"}, default "outer"
+        Which voices must resolve. Inner voices conventionally may fall to the fifth.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> s = Score(Voice("B4q G4q") | Voice("D4q E4q") | Voice("G3q C4q") | Voice("G2q C3q"),
+    ...           key="C major")
+    >>> [v.message for v in LeadingToneResolution()(s)]
+    ['leading tone B does not rise to C']
+    """
+
+    voices: str = "outer"
+    name = "leading-tone-resolution"
+    description = "In V–I the leading tone (in an outer voice) rises to the tonic."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        if self.voices not in ("outer", "all"):
+            msg = f"voices must be 'outer' or 'all', got {self.voices!r}"
+            raise ValueError(msg)
+        n, found = 0, []
+        count = len(ctx.voices)
+        check = range(count) if self.voices == "all" else sorted({0, count - 1})
+        fn, ps = ctx.functions, ctx.pitches
+        for i in _consecutive(ctx):
+            if fn[i - 1] is not Function.DOMINANT or fn[i] is not Function.TONIC:
+                continue
+            lt = ctx.leading_tone(i - 1)
+            for k in check:
+                p0, p1 = ps[i - 1][k], ps[i][k]
+                if p0 is None or p1 is None or p0.pitch_name != lt:
+                    continue
+                n += 1
+                if p1 - p0 != _M2:
+                    tonic = ctx.keys[i - 1].tonic
+                    msg = f"leading tone {lt} does not rise to {tonic}"
+                    found.append(self._violation(ctx.verticalities[i].offset, (k,), msg))
+        return self._result(n, found)
+
+
+@dataclass(frozen=True)
+class SeventhResolution(Rule):
+    """The seventh of a seventh chord moves down by step when the harmony changes.
+
+    Only seventh chords that begin on a beat are checked: off the beat, sevenths are
+    usually passing formations. A seventh held as a common tone into the next harmony is
+    not checked.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> s = Score(Voice("F4q E4q") | Voice("B3q C4q") | Voice("G2q C3q"), key="C major")
+    >>> len(SeventhResolution()(s))
+    0
+    >>> s = Score(Voice("F4q G4q") | Voice("B3q C4q") | Voice("G2q C3q"), key="C major")
+    >>> [v.message for v in SeventhResolution()(s)]
+    ['seventh F4 moves to G4 instead of down by step']
+    """
+
+    name = "seventh-resolution"
+    description = "Chordal sevenths resolve down by step."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        ps, hs = ctx.pitches, ctx.harmonies
+        for i, chord in enumerate(hs):
+            if chord is None or chord.quality is None or not chord.quality.is_seventh:
+                continue
+            if not ctx.on_beat[i] or (i > 0 and _same_harmony(hs[i - 1], chord)):
+                continue
+            assert chord.root is not None
+            seventh = chord.root + chord.quality.intervals[3]
+            change = next(
+                (j for j in range(i + 1, len(hs)) if not _same_harmony(hs[j], chord)), None
+            )
+            if change is None:
+                continue
+            for k, p in enumerate(ps[i]):
+                if p is None or p.pitch_name != seventh or k in ctx.nonchord[i]:
+                    continue
+                nxt = ps[change][k]
+                if nxt is None or nxt == p:
+                    continue  # a rest, or a common tone held into the next harmony
+                n += 1
+                if (nxt - p).steps != -1:
+                    msg = f"seventh {p} moves to {nxt} instead of down by step"
+                    found.append(self._violation(ctx.verticalities[i].offset, (k,), msg))
+        return self._result(n, found)
+
+
+def _same_harmony(a: Chord | None, b: Chord) -> bool:
+    return a is not None and a.root == b.root and a.quality == b.quality
+
+
+@dataclass(frozen=True)
+class CompleteChord(Rule):
+    """Every full sonority on a beat sounds at least three different pitch names.
+
+    A triad may omit its fifth (three roots and a third), but four voices sounding only
+    two pitch names (a bare third, or an open fifth whose third is missing) count against
+    it. Non-chord tones count as names. The final chord is exempt.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> s = Score(Voice("E5q C5q^") | Voice("C5q G4q^") | Voice("E4q E4q^") | Voice("C3q C3q^"))
+    >>> [v.message for v in CompleteChord()(s)]
+    ['only 2 pitch names: C E']
+    """
+
+    name = "complete-chord"
+    description = "Sonorities on the beat have at least three pitch names."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        last = ctx.last_full
+        for i, row in enumerate(ctx.pitches):
+            if not ctx.full[i] or not ctx.on_beat[i] or i == last or ctx.harmonies[i] is None:
+                continue
+            n += 1
+            names = {p.pitch_name for p in row if p is not None}
+            if len(names) < 3:
+                listed = " ".join(sorted(str(x) for x in names))
+                msg = f"only {len(names)} pitch names: {listed}"
+                found.append(self._violation(ctx.verticalities[i].offset, (), msg))
+        return self._result(n, found)
+
+
+@dataclass(frozen=True)
+class SixFour(Rule):
+    """Second-inversion triads are cadential, pedal or passing.
+
+    Only six-fours on a beat are checked (off the beat they are passing formations). A
+    cadential six-four keeps its bass (in any octave) into a major triad or dominant
+    seventh on that bass; a pedal six-four has the same bass before and after; a passing
+    six-four has a bass that steps through it in one direction.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> cadential = Score(Voice("E5q D5q C5h^") | Voice("C5q B4q G4h^")
+    ...                   | Voice("G4q G4q E4h^") | Voice("G3q G3q C3h^"), key="C major")
+    >>> len(SixFour()(cadential))
+    0
+    >>> leapt = Score(Voice("A4q C5q B4h^") | Voice("F4q E4q D4h^")
+    ...               | Voice("C4q G3q G3h^") | Voice("F3q G2q B2h^"), key="C major")
+    >>> [v.message for v in SixFour()(leapt)]
+    ['unprepared six-four (C major)']
+    """
+
+    name = "six-four"
+    description = "Six-four chords are cadential, pedal or passing."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        ps, hs, bass = ctx.pitches, ctx.harmonies, len(ctx.voices) - 1
+        for i, chord in enumerate(hs):
+            if chord is None or chord.quality not in _TRIADS or not ctx.full[i]:
+                continue
+            raw = ctx.chords[i]
+            if raw is None or raw.quality is None or raw.inversion != 2:
+                continue
+            if not ctx.on_beat[i] or (i > 0 and _same_harmony(hs[i - 1], chord)):
+                continue
+            n += 1
+            b = ps[i][bass]
+            before = ps[i - 1][bass] if i > 0 else None
+            j = next((j for j in range(i + 1, len(hs)) if not _same_harmony(hs[j], chord)), None)
+            after = ps[j][bass] if j is not None else None
+            if b is None or after is None or j is None:
+                continue
+            nxt = hs[j]
+            cadential = (
+                after.pitch_name == b.pitch_name
+                and nxt is not None
+                and nxt.root == b.pitch_name
+                and nxt.quality in _DOMINANT_QUALITIES
+            )
+            pedal = before is not None and before.pitch_name == b.pitch_name == after.pitch_name
+            passing = (
+                before is not None
+                and abs((b - before).steps) == 1
+                and (after - b).steps == (b - before).steps
+            )
+            if not (cadential or pedal or passing):
+                msg = f"unprepared six-four ({_name(ctx, i)})"
+                found.append(self._violation(ctx.verticalities[i].offset, (bass,), msg))
+        return self._result(n, found)
+
+
+# ---------------------------------------------------------------- form
+@dataclass(frozen=True)
+class OpeningChord(Rule):
+    """The first full sonority is the tonic triad.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> s = Score(Voice("D5q") | Voice("G4q") | Voice("B3q") | Voice("G2q"), key="C major")
+    >>> [v.message for v in OpeningChord()(s)]
+    ['opens on G major, not the tonic']
+    """
+
+    name = "opening-chord"
+    description = "The piece opens on the tonic triad."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        first = next((i for i, f in enumerate(ctx.full) if f), None)
+        if first is None:
+            return self._result(0, ())
+        if ctx.functions[first] is Function.TONIC:
+            return self._result(1, ())
+        msg = f"opens on {_name(ctx, first)}, not the tonic"
+        return self._result(1, [self._violation(ctx.verticalities[first].offset, (), msg)])
+
+
+@dataclass(frozen=True)
+class FinalCadence(Rule):
+    """The piece ends on a root-position tonic triad, approached from the dominant.
+
+    Two opportunities: the final chord, and the chord before it (a dominant, or a
+    subdominant for a plagal cadence).
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> s = Score(Voice("D5q C5q") | Voice("G4q G4q") | Voice("B3q E4q") | Voice("G2q C3q"),
+    ...           key="C major")
+    >>> FinalCadence()(s).score
+    1.0
+    >>> s = Score(Voice("D5q C5q") | Voice("G4q G4q") | Voice("B3q E4q") | Voice("G2q E3q"),
+    ...           key="C major")
+    >>> [v.message for v in FinalCadence()(s)]
+    ['ends on C major in inversion 1, not a root-position tonic']
+    """
+
+    name = "final-cadence"
+    description = "The piece ends with V–I (or IV–I) on a root-position tonic."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        last = ctx.last_full
+        if last is None:
+            return self._result(0, ())
+        found = []
+        chord = ctx.harmonies[last] or ctx.chords[last]
+        assert chord is not None
+        off = ctx.verticalities[last].offset
+        if ctx.functions[last] is not Function.TONIC or chord.inversion != 0:
+            inv = "" if chord.inversion in (0, None) else f" in inversion {chord.inversion}"
+            msg = f"ends on {_name(ctx, last)}{inv}, not a root-position tonic"
+            found.append(self._violation(off, (), msg))
+        before = next(
+            (
+                i
+                for i in range(last - 1, -1, -1)
+                if ctx.full[i] and _differs(ctx.harmonies[i], chord)
+            ),
+            None,
+        )
+        if before is None:
+            return self._result(1, found)
+        if ctx.functions[before] not in (Function.DOMINANT, Function.SUBDOMINANT):
+            msg = f"the final chord is approached from {_name(ctx, before)}"
+            found.append(self._violation(ctx.verticalities[before].offset, (), msg))
+        return self._result(2, found)
+
+
+@dataclass(frozen=True)
+class PhraseEnding(Rule):
+    """Each phrase (a fermata before the last) ends on a root-position major or minor triad.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> s = Score(Voice("D5h^ C5h^") | Voice("B4h G4h") | Voice("G3h E4h") | Voice("G2h C3h"))
+    >>> PhraseEnding()(s).score
+    1.0
+    """
+
+    name = "phrase-ending"
+    description = "Phrases end on root-position triads."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        last = ctx.last_full
+        for i in ctx.fermatas:
+            if i == last or not ctx.full[i]:
+                continue
+            n += 1
+            chord = ctx.chords[i]
+            assert chord is not None
+            if chord.quality not in _TRIADS or chord.inversion != 0:
+                msg = f"phrase ends on {_name(ctx, i)}"
+                found.append(self._violation(ctx.verticalities[i].offset, (), msg))
+        return self._result(n, found)
+
+
+def _differs(a: Chord | None, b: Chord) -> bool:
+    if a is None:
+        return True
+    return (a.root, a.quality) != (b.root, b.quality) or a.root is None
+
+
+def _name(ctx: Context, i: int) -> str:
+    chord = ctx.harmonies[i] or ctx.chords[i]
+    if chord is None or chord.root is None or chord.quality is None:
+        return "an unrecognized sonority"
+    return f"{chord.root} {chord.quality.value.replace('-', ' ')}"
+
+
+def chorale_rules(aggregate: str = "ratio", **weights: float) -> RuleSet:
+    """Return the default chorale rule set, all rules weighted 1 unless given.
+
+    Parameters
+    ----------
+    aggregate : {"ratio", "penalty"}, default "ratio"
+        How rules combine (see :class:`RuleSet`).
+    **weights : float
+        Weights by rule name with ``-`` written as ``_`` (``parallel_perfects=3``).
+
+    Returns
+    -------
+    RuleSet
+        Eighteen rules: range, leap size, augmented leaps, leap recovery, crossing,
+        overlap, spacing, parallel and hidden perfects, harmony, complete chords, six-four
+        chords, leading-tone doubling and resolution, seventh resolution, opening chord,
+        final cadence and phrase endings.
+
+    Raises
+    ------
+    KeyError
+        If a weight names no rule.
+
+    Examples
+    --------
+    >>> rules = chorale_rules(parallel_perfects=3)
+    >>> len(rules), rules.weights[rules.rules.index(ParallelPerfects())]
+    (18, 3.0)
+    """
+    rules: list[Rule] = [
+        VoiceRanges(),
+        LeapSize(),
+        AugmentedLeap(),
+        LeapRecovery(),
+        VoiceCrossing(),
+        VoiceOverlap(),
+        Spacing(),
+        ParallelPerfects(),
+        HiddenPerfects(),
+        Harmony(),
+        CompleteChord(),
+        SixFour(),
+        LeadingToneDoubling(),
+        LeadingToneResolution(),
+        SeventhResolution(),
+        OpeningChord(),
+        FinalCadence(),
+        PhraseEnding(),
+    ]
+    names = {r.name.replace("-", "_") for r in rules}
+    unknown = set(weights) - names
+    if unknown:
+        raise KeyError(", ".join(sorted(unknown)))
+    return RuleSet(
+        [(r, weights.get(r.name.replace("-", "_"), 1.0)) for r in rules], aggregate=aggregate
+    )

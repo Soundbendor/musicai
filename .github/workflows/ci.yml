@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install -e ".[test,io,render]"
+      - run: pip install -e ".[test,io,render,evo]"
       - run: pytest -n auto --cov --cov-report=term-missing
 
   docs:

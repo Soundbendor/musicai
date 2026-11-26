@@ -3,6 +3,8 @@
 import enum
 
 import musicai
+import musicai.evo
+import musicai.fitness
 import musicai.score
 import musicai.theory
 
@@ -35,6 +37,8 @@ numpydoc_xref_ignore = {"of", "or", "optional", "default", "to", "shape"}
 numpydoc_xref_aliases = {
     **{name: f"musicai.theory.{name}" for name in musicai.theory.__all__},
     **{name: f"musicai.score.{name}" for name in musicai.score.__all__},
+    **{name: f"musicai.fitness.{name}" for name in musicai.fitness.__all__},
+    **{name: f"musicai.evo.{name}" for name in musicai.evo.__all__},
     "Path": "pathlib.Path",
     "Fraction": "fractions.Fraction",
     "mapping": "collections.abc.Mapping",
@@ -49,14 +53,22 @@ numpydoc_validation_checks = {"all", "GL01", "SA01", "ES01", "EX01"}
 # has constructor parameters to document.
 numpydoc_validation_exclude = {
     rf"\.{name}$"
-    for module in (musicai.theory, musicai.score)
+    for module in (musicai.theory, musicai.score, musicai.fitness, musicai.evo)
     for name in module.__all__
     if isinstance(obj := getattr(module, name), type)
     and (issubclass(obj, enum.Enum) or getattr(obj, "_is_protocol", False))
+} | {
+    # Rule and operator identifiers are class constants described on the base class, and
+    # each rule's check() inherits the documentation of Rule.check.
+    r"\.(name|description)$",
+    r"^musicai\.fitness\.(?!Rule\.)\w+\.check$",
+    # Dataclass fields are documented in the class's Parameters section.
+    r"^musicai\.(fitness|evo)\.(Violation|RuleResult|MelodicMotion|Report|GAConfig|Result"
+    r"|GenerationStats|Individual)\.\w+$",
 }
 
-# music21 has no intersphinx inventory, so its types are named but not linked.
-nitpick_ignore_regex = [("py:(class|obj)", r"music21\..*")]
+# music21 and DEAP have no intersphinx inventory, so their types are named but not linked.
+nitpick_ignore_regex = [("py:(class|obj)", r"(music21|deap)\..*")]
 
 myst_enable_extensions = ["colon_fence", "deflist", "dollarmath"]
 myst_heading_anchors = 3

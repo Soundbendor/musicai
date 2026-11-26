@@ -20,12 +20,18 @@ For example:
 
 from musicai.score.events import Articulation, ChordEvent, Event, Note, Rest
 from musicai.score.notation import Measure, NotatedEvent, Tie
+from musicai.score.ranges import ALTO, BASS, SATB, SOPRANO, TENOR, VoiceRange
 from musicai.score.score import Part, Score, ScoreBuilder
 from musicai.score.texture import Texture
 from musicai.score.verticality import Verticality
 from musicai.score.voice import Voice, VoiceBuilder
 
 __all__ = [
+    "ALTO",
+    "BASS",
+    "SATB",
+    "SOPRANO",
+    "TENOR",
     "Articulation",
     "ChordEvent",
     "Event",
@@ -41,4 +47,5 @@ __all__ = [
     "Verticality",
     "Voice",
     "VoiceBuilder",
+    "VoiceRange",
 ]

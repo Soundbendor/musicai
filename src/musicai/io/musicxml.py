@@ -66,7 +66,7 @@ def _clef(part: Part) -> tuple[str, int, int]:
     mid = median(pitches)
     if mid >= 62:  # above middle C: treble
         return ("G", 2, 0)
-    if mid >= 52:  # tenor range: treble an octave down
+    if mid >= 55:  # tenor range (median G3 or higher): treble an octave down
         return ("G", 2, -1)
     return ("F", 4, 0)
 
