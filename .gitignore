@@ -12,3 +12,7 @@ docs/_build/
 .mypy_cache/
 .ruff_cache/
 .DS_Store
+
+docs/reference/generated/
+.coverage
+coverage.xml
