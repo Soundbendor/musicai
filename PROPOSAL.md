@@ -88,9 +88,24 @@ existing packages.
 ### 3.2 Pitch
 
 - **`Step`** (Enum C–B, with diatonic index 0–6 and pitch class), **`Accidental`** (Enum
-  triple-flat … triple-sharp, 12-TET in v1). `alter` and a pitch's chromatic component are exact
-  `Fraction`s from the start, so microtonal members (quarter tones, for example) can be added later
-  without an API break (decision 14).
+  triple-flat … triple-sharp **plus microtonal members**, decision 19). Every member's `alter` is an
+  exact `Fraction` of a semitone:
+  - quarter tones: half-flat (−1/2), sesquiflat (−3/2), half-sharp (+1/2), sesquisharp (+3/2),
+    with Stein–Zimmermann SMuFL glyphs;
+  - further sets (for example arrow or comma accidentals for 72-EDO, Arabic maqam or Turkish
+    makam notation) as extra Enum groups that share the same `alter` interface.
+
+  Consequences, which are proposals still to be confirmed:
+  - A pitch's chromatic component, `Interval.semitones` and `Pitch.semitones` are `Fraction`s, so
+    `C4 + (half-sharp unison)` is exact.
+  - `Quality` gains **neutral** (n3 = 3½ semitones, between m3 and M3) and quarter-tone augmented
+    and diminished variants, so microtonal intervals stay spelled.
+  - `.midi` stays an `int` (nearest key), with `.cents_deviation` beside it for pitch-bend export.
+    The exact value is `.semitones`.
+  - `PitchClass`/`PCSet` (Z12 set theory) are defined for 12-TET only, and microtonal pitches raise
+    an error unless mapped explicitly.
+  - `Pitch.frequency(tuning=...)` takes a `Tuning` (12-TET default, n-EDO, just ratios), so
+    microtonal pitches sound correctly.
   Octave is a plain integer (scientific pitch notation, C4 is middle C), not an Enum.
 - **`Pitch`**: `Step`, `Accidental` and octave, stored internally as the pair
   (diatonic number, chromatic number).
@@ -263,7 +278,7 @@ The old repo is kept read-only for reference at `reference/musicai-2023/`.
 
 ## 11. Milestones
 
-M0–M1 are built here first, and M2–M4 then go to students against the fixed M1 spec (decision 13).
+All milestones are built here, with no fixed timeline and no student project attached (decision 18). A student could later take a self-contained layer such as `fitness` or a demo.
 
 | | Scope | Done when |
 |---|---|---|
