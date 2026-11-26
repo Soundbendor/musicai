@@ -27,3 +27,45 @@ dyadic_positive_durations = st.builds(
     lambda n, k: Duration(n, 2**k), st.integers(1, 512), st.integers(0, 7)
 )
 offsets = fractions.map(Offset)
+
+# ------------------------------------------------------------------ pitch space
+from musicai.theory import (  # noqa: E402
+    Accidental,
+    Interval,
+    Pitch,
+    PitchName,
+    Quality,
+    Step,
+)
+
+_PERFECT_NUMBERS = {1, 4, 5}
+
+steps = st.sampled_from(list(Step))
+accidentals = st.sampled_from(list(Accidental))
+whole_accidentals = st.sampled_from([a for a in Accidental if not a.is_microtonal])
+pitches = st.builds(Pitch, steps, st.integers(0, 8), accidentals)
+whole_pitches = st.builds(Pitch, steps, st.integers(0, 8), whole_accidentals)
+pitch_names = st.builds(PitchName, steps, accidentals)
+
+
+@st.composite
+def named_intervals(draw: st.DrawFn, max_number: int = 15) -> Interval:
+    """Intervals that have a quality name (any quality valid for the drawn number)."""
+    number = draw(st.integers(1, max_number))
+    simple = (number - 1) % 7 + 1
+    perfect = simple in _PERFECT_NUMBERS
+    valid = [
+        q
+        for q in Quality
+        if (q.perfect_deviation if perfect else q.imperfect_deviation) is not None
+    ]
+    q = draw(st.sampled_from(valid))
+    sign = draw(st.sampled_from([1, -1])) if number > 1 else 1
+    return Interval(q, sign * number)
+
+
+intervals = st.builds(
+    Interval.from_steps,
+    st.integers(-21, 21),
+    st.builds(Fraction, st.integers(-80, 80), st.sampled_from([1, 2])),
+)

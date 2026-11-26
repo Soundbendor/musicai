@@ -75,6 +75,11 @@ def as_fraction(value: object, denominator: object = 1, *, what: str = "value") 
     )
 
 
+def is_int(value: object) -> bool:
+    """Return whether ``value`` is an int (not a bool)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def is_exact(value: object) -> bool:
     """Return whether ``value`` is an exact rational scalar (an int or Fraction, not a bool)."""
     return isinstance(value, int | Fraction) and not isinstance(value, bool)

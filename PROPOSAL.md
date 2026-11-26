@@ -87,64 +87,62 @@ existing packages.
 
 ### 3.2 Pitch
 
-- **`Step`** (Enum C–B, with diatonic index 0–6 and pitch class), **`Accidental`** (Enum
-  triple-flat … triple-sharp **plus microtonal members**, decision 19). Every member's `alter` is an
-  exact `Fraction` of a semitone:
-  - quarter tones: half-flat (−1/2), sesquiflat (−3/2), half-sharp (+1/2), sesquisharp (+3/2),
-    with Stein–Zimmermann SMuFL glyphs;
-  - further sets (for example arrow or comma accidentals for 72-EDO, Arabic maqam or Turkish
-    makam notation) as extra Enum groups that share the same `alter` interface.
-
-  Consequences (decisions 20–23):
-  - A pitch's chromatic component, `Interval.semitones` and `Pitch.semitones` are exact
-    `Fraction`s, so `C4 + (half-sharp unison)` is exact. Ordering uses (semitones, diatonic number).
-  - `Quality` gains **neutral** (n2, n3, n6, n7; for example n3 = 3½ semitones, between m3 and M3)
-    and quarter-tone augmented and diminished variants, so microtonal intervals stay spelled.
-  - `.midi` stays an `int` (nearest key), with `.cents_deviation` beside it for pitch-bend export.
-    The exact value is `.semitones`.
-  - `PitchClass`/`PCSet` (Z12 set theory) are defined for 12-TET only, and microtonal pitches raise
-    an error unless mapped explicitly.
+- **`Step`** (Enum C–B, with diatonic index 0–6, natural semitones and line-of-fifths position).
+  Steps form a cycle of seven: `Step + int → Step`, `Step − Step → int`. Octave is a plain integer
+  (scientific pitch notation, C4 is middle C), not an Enum.
+- **`Accidental`** (Enum): triple flat … triple sharp **plus quarter tones** (decision 19): half
+  flat, sesquiflat, half sharp and sesquisharp, in Stein–Zimmermann notation. Every member's value
+  is its exact `Fraction` alteration, with ASCII text (decision 29), a Unicode symbol, the MusicXML
+  name and the SMuFL glyph name. Further sets (72-EDO arrows, maqam, makam) can be added as extra
+  members with the same interface.
+- **`Pitch`**: stored as the pair (diatonic number, exact semitones as a `Fraction`).
+  - `Pitch + Interval → Pitch` and `Pitch − Pitch → Interval`, with spelling preserved
+    (`C4 + d4 == Fb4`). `Interval + Pitch` works too.
+  - `Pitch + int` is a `TypeError` whose message points to `transpose` (3.3).
+  - **Equality is spelled identity**: `C#4 != Db4`. Sounding comparison uses `p.is_enharmonic(q)`
+    or `.semitones`.
+  - **Ordering** is a total order consistent with `==`: by (semitones, diatonic number), so
+    `B#3 < C4 < C#4 < Db4`.
+  - `.semitones` is exact, `.midi` is the nearest key (an `int`) and `.cents_deviation` is the
+    rest, for pitch-bend export (decisions 20 and 22). `.pitch_class` raises for microtonal pitches
+    (decision 23). `.respell(step)`, `.frequency(tuning)` and `Pitch.from_midi(n, spelling)` are
+    available.
+- **`Interval`**: the pair (diatonic steps, exact semitones), with quality and number derived
+  (M3, d5, A4, P12, descending `-P5`).
+  - Addition is componentwise and therefore exact: `M3 + m3 == P5`, `n3 + n3 == P5`,
+    `M2 * 3 == A4`. Any pair is allowed; only `.quality` and `.name` fail for unnameable ones.
+  - `-i` is the descending interval and `~i` the inversion (`~M3 == m6`, `~A8 == d1`). `.simple`,
+    `.is_compound`, `.is_consonant(perfect_fourth=False)`, `.is_perfect_consonance()`,
+    `.is_enharmonic()` and `.cents` are available.
+  - **`Quality`** (Enum): P, M, m, A, d, AA, dd, AAA, ddd, plus the quarter-tone qualities neutral
+    (n), semi-augmented and semi-diminished (sA, sd), and sesqui-augmented and sesqui-diminished
+    (SA, Sd) (decisions 21 and 28).
+- **`PitchName`**: a spelled pitch without an octave, such as F#. `PitchName + Interval`,
+  `PitchName − PitchName` (ascending, within an octave), `.fifths`, `PitchName.from_fifths(f)` and
+  `.with_octave(o)`.
+- **`PitchClass`** / **`PCInterval`**: Z12 for set theory (12-TET only). T_n, I_n and M_k are
+  the methods `transpose`, `invert` and `multiply` rather than operators, because a pitch class is
+  a point (decision 32). **`PCSet`** has set operators, normal and prime forms (Rahn by default,
+  Forte as an option; decision 33), the interval vector and the complement.
 
 ### 3.2a Tuning (decision 24)
 
 Pitch spelling is notation, and frequency is a **`Tuning`**: `pitch.frequency(tuning=...)`, with
-12-TET at A4 = 440 Hz as the default. `Tuning` is a small protocol (`frequency(pitch) → float`,
-plus `ratio(pitch, ref) → Fraction` where the tuning is rational), so several systems sit behind
-one interface:
+12-TET at A4 = 440 Hz as the default (`TWELVE_TET`). `Tuning` is a small protocol
+(`frequency(pitch) → float`), so several systems sit behind one interface:
 
 | Tuning | Notes |
 |---|---|
-| `EqualTemperament(divisions=12, ref=A4@440)` | The default. Any n-EDO (19, 24, 31, 53, 72…). Microtonal accidentals map to EDO steps. |
-| `RegularTemperament(fifth=…)` | Built from the line of fifths, so spelling matters (C♯ ≠ D♭). Presets: Pythagorean, ¼-, ⅓- and ⅙-comma meantone. |
-| `WellTemperament(table)` | Presets: Werckmeister III, Kirnberger III, Vallotti, Young. Relevant to Bach performance practice. |
-| `JustIntonation(key, ratios=5-limit)` | Key-relative ratio table, with exact `Fraction` ratios. Adaptive JI is a later extension. |
-| `ScalaTuning(scl, kbm)` | Imports Scala `.scl`/`.kbm` files, the community standard with thousands of tunings. |
+| `EqualTemperament(divisions=12)` | The default. Any n-EDO (19, 24, 31, 53, 72…), mapped through the EDO's best fifth, so 19- and 31-EDO keep C♯ and D♭ apart. `strict=True` rejects pitches between steps. |
+| `RegularTemperament(fifth_cents= or fifth_ratio=)` | Built from the line of fifths, so spelling matters (C♯ ≠ D♭). Presets: `pythagorean()` (exact `ratio()`), `meantone(comma=1/4, 1/3, 1/6, ...)`. |
+| `WellTemperament(table)` | `from_fifths(tempering)` plus presets Werckmeister III, Kirnberger III, Vallotti and Young, computed from their comma fractions. Relevant to Bach performance practice. |
+| `JustIntonation(tonic)` | 5-limit ratios from the *spelled* interval to the tonic, exact `ratio()`, with per-interval overrides. Adaptive JI is a later extension. |
+| `ScalaTuning(scl, kbm)` | Scala `.scl` and `.kbm` files, the community standard with thousands of tunings. |
 
-Spelled pitches are what let regular and well temperaments work properly, an advantage over
-MIDI-level tools. Where a tuning cannot place a microtonal accidental (for example a quarter tone
-in meantone), it raises unless the tuning defines a mapping. Frequency is a `float` because equal
-temperaments are irrational. Exact ratios come from `ratio()` for rational tunings.
-  Octave is a plain integer (scientific pitch notation, C4 is middle C), not an Enum.
-- **`Pitch`**: `Step`, `Accidental` and octave, stored internally as the pair
-  (diatonic number, chromatic number).
-  - `Pitch + Interval → Pitch` and `Pitch − Pitch → Interval`, with spelling preserved
-    (`C4 + d4 == Fb4`).
-  - `Pitch + int` is a `TypeError`. Use `transpose` (3.3).
-  - **Equality is spelled identity**: `Cs4 != Db4`. Sounding comparison uses `p.is_enharmonic(q)`
-    or `.midi`.
-  - **Ordering** is a total order consistent with `==`: sort by (midi, diatonic number), so
-    `Bs3 < C4` and both sort below `Cs4`. To sort by sound only, use `key=attrgetter("midi")`.
-  - Properties: `.midi`, `.frequency(tuning=A440)`, `.pitch_class`, `.name`. Enharmonic respelling
-    is available through `.respell(...)`.
-- **`Interval`**: a pair (diatonic steps, semitones), with quality and number derived (M3, d5,
-  A4, P8, compound and descending forms).
-  - Addition is componentwise and therefore exact: `M3 + m3 == P5` and `M2 * 3 == A4`.
-  - `-i` is the descending interval and `~i` is the inversion (`~M3 == m6`). `.simple`,
-    `.octaves`, `.is_consonant()` and `.semitones` are available.
-  - **`Quality`** (Enum): P, M, m, A, d, AA, dd.
-- **`PitchName`**: a spelled pitch class (step and accidental, no octave), such as F#.
-- **`PitchClass`** / **`PCInterval`**: Z12 for set theory, with T_n, I_n and multiplication
-  (`PitchClass(0) * 7`), plus `PCSet` with prime form and interval vector.
+Spelled pitches are what let regular temperaments and just intonation work properly, an advantage
+over MIDI-level tools. Quarter-tone accidentals take half of the tuning's chromatic semitone in
+equal and regular temperaments; well temperaments and Scala tunings (12-key systems) raise for
+microtonal pitches (decision 34). Frequency is a `float` because equal temperaments are irrational.
 
 ### 3.3 Transposition (one name, three meanings)
 
@@ -163,7 +161,8 @@ Every pitched object (`Note`, `Chord`, `Voice`, `Part`, `Score`) has the same `t
 - **`Mode`** (Enum: major, minor (natural, harmonic and melodic as `Scale` variants) and the church
   modes). **`Key`** is a tonic `PitchName` plus a `Mode`, with its signature, scale, `degree(n)` and
   `degree_of(pitch)`.
-- **`ScaleDegree`** (a point) and **`Steps`** (a vector, Z7) cover diatonic arithmetic within a key.
+- **`ScaleDegree`** (a point: degree 1–7 with an optional alteration such as ♭6) and plain `int` steps (the
+  vector, mod 7) cover diatonic arithmetic within a key.
 - **`Chord`**: a spelled set of pitches with a root, quality (Enum), inversion and figured bass.
   **`RomanNumeral`** is a chord function relative to a `Key`, and `key.chord("V65")` builds a
   spelled `Chord`. **`Cadence`** (Enum): PAC, IAC, HC, DC, PC.
@@ -301,7 +300,7 @@ All milestones are built here, with no fixed timeline and no student project att
 | | Scope | Done when |
 |---|---|---|
 | M0 | Repo, `pyproject`, CI, docs skeleton, Hypothesis setup | Empty package builds, docs publish |
-| M1 | `theory`: Duration/Offset/NotatedValue/spell, Pitch/Interval/PitchClass, Key/Scale/Chord/RomanNumeral, Enums | Laws pass property tests, theory primer written |
+| M1 | `theory`: Duration/Offset/NotatedValue/spell, Pitch/Interval/PitchClass, Key/Scale/Chord/RomanNumeral, Enums | Laws pass property tests, theory primer written (**done 2026-11-25**) |
 | M2 | `score`: events, Voice algebra, Part/Score, MeterMap, verticalities, builders; `io`: music21 chorale import, MusicXML export, Verovio render | All chorales round-trip |
 | M3 | `evo` + rule fitness: FixedRhythmVoices, operators, repair, DEAP adapter | 2011 GA reproduced on chorale sopranos |
 | M4 | Statistical fitness, pymoo and pyribs adapters, ProgressionVoicing, GP primitives | Demo gallery and comparison table |
