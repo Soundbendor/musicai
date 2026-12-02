@@ -77,6 +77,14 @@ class TestRun:
             assert sol.score.voices[0] == MELODY
             assert genome.decode(sol.genotype) == sol.score
 
+    def test_front_has_distinct_scores(self) -> None:
+        # Holds and repeated numerals give several genotypes per score; the population and
+        # the front are deduplicated by score, so the front holds one entry per harmonization.
+        genome = ProgressionVoicing(MELODY + MELODY, key="C major")
+        front = run(genome, OBJECTIVES, population=30, generations=10, seed=1)
+        scores = [s.score for s in front]
+        assert len(set(scores)) == len(scores)  # 12 entries, 11 scores before the fix
+
     def test_reproducible(self) -> None:
         genome = ProgressionVoicing(MELODY, key="C major")
         a = run(genome, OBJECTIVES, population=12, generations=4, seed=5)

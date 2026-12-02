@@ -287,6 +287,20 @@ def run(
     draw = getattr(genome, init)
     rng = random.Random(seed)
     cache: dict[Any, tuple[float, ...]] = {}
+    scores: dict[Any, Score] = {}
+
+    def decode(g: Any) -> Score:
+        found = scores.get(g)
+        if found is None:
+            found = scores[g] = genome.decode(g)
+        return found
+
+    def same_score(x: Any) -> int:
+        # Hash by the decoded score, not the genotype: several ProgressionVoicing genotypes
+        # (a hold, or the same numeral repeated) decode to one score, and NSGA-II would
+        # otherwise fill its population with copies of one harmonization. pymoo 0.6 also
+        # applies this function to its own result, an int.
+        return hash(decode(x.X[0])) if hasattr(x, "X") else int(x)
 
     def fix(g: Any) -> Any:
         return g if repair is None else repair(genome, g, rng)
@@ -294,7 +308,7 @@ def run(
     def evaluate(g: Any) -> tuple[float, ...]:
         found = cache.get(g)
         if found is None:
-            score = genome.decode(g)
+            score = decode(g)
             found = tuple(float(f(score)) for f in funcs)
             cache[g] = found
         return found
@@ -335,18 +349,19 @@ def run(
         "sampling": _Sampling(),
         "crossover": _Crossover(),
         "mutation": _Mutation(),
-        "eliminate_duplicates": HashDuplicateElimination(func=_genotype_hash),
+        "eliminate_duplicates": HashDuplicateElimination(func=same_score),
     }
     alg = _algorithm(algorithm, population, len(names), common)
     res = minimize(
         _Problem(), alg, ("n_gen", generations), seed=seed, verbose=verbose, copy_algorithm=False
     )
-    seen: dict[Any, Solution] = {}
+    seen: dict[Score, Solution] = {}
     for ind in res.opt:
         g = ind.X[0]
-        if g not in seen:
+        score = decode(g)
+        if score not in seen:  # one solution per distinct score
             f = evaluate(g)
-            seen[g] = Solution(genome.decode(g), g, dict(zip(names, f, strict=True)))
+            seen[score] = Solution(score, g, dict(zip(names, f, strict=True)))
     sols = sorted(seen.values(), key=lambda s: tuple(s.objectives[n] for n in names))
     return Front(tuple(sols), names, generations, len(cache))
 
@@ -366,11 +381,6 @@ def _algorithm(name: str, population: int, n_obj: int, common: dict[str, Any]) -
         return NSGA3(ref_dirs=dirs, pop_size=population, **common)
     msg = f"algorithm must be 'nsga2' or 'nsga3', got {name!r}"
     raise ValueError(msg)
-
-
-def _genotype_hash(x: Any) -> int:
-    """Hash an individual by its genotype (pymoo 0.6 applies this to its own result too)."""
-    return hash(x.X[0]) if hasattr(x, "X") else int(x)
 
 
 def _partitions(n_obj: int, population: int) -> int:
