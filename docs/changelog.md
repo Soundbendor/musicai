@@ -49,6 +49,13 @@
   Typed genetic programming (`musicai.evo.gp`): primitives typed from function annotations,
   `motif_primitives` (concatenation, diatonic shift and inversion, retrograde, augmentation,
   halves), a dependency-free `GeneticProgramming` loop and `to_deap` export.
+  The pymoo adapter deduplicates its population and front by decoded score, not genotype.
+- Audit (1,208 bug-hunt tests in `tests/audit/`, findings in `AUDIT.md`). Changes: a
+  `ChordEvent` needs at least two pitches; `Scale` and `Key` reject unspellable tonics when
+  constructed; `JustIntonation` accepts a pitch string; `str` and `repr` of scale degrees and
+  events no longer raise past the named accidentals and durations; the augmented-leap rule
+  handles intervals with no quality name; the music21 importer keeps chords after rests that
+  music21 stretches, imports one-note chords as notes, and snaps rescaled float durations.
 - Python 3.12 is supported.
 - Faster: exact numbers convert to `Fraction` without revalidation (evaluating a rule set is
   about a third faster).
