@@ -1,0 +1,173 @@
+"""Pareto fronts of rule violations against style surprisal (NSGA-II, both genomes).
+
+For each of the ten test chorales of ``experiments/style_fitness``, NSGA-II evolves the
+lower voices with two objectives, both minimized: the number of chorale-rule violations
+(``violations(chorale_rules())``) and the mean surprisal, in bits per token, of the five
+viewpoints of the style model fitted there (``surprisal(style)``). Each chorale is run
+with ``FixedRhythmVoices`` and with ``ProgressionVoicing``, two seeds each, population 100
+for 300 generations (the GA budget of the other experiments).
+
+``summarize`` reads the fronts off at fixed numbers of violations: the lowest surprisal
+reached with at most 0, 2, 5 and 15 violations, next to Bach's own harmonization and the
+weighted-sum GA runs of ``experiments/style_fitness``.
+
+Usage::
+
+    python experiments/pareto/run.py --task 0          # 0-39
+    python experiments/pareto/run.py summarize
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import time
+from pathlib import Path
+
+from musicai.evo import FixedRhythmVoices, ProgressionVoicing
+from musicai.evo.pymoo import run, surprisal, violations
+from musicai.fitness import StyleModel, chorale_rules
+from musicai.io import load_chorale, to_musicxml
+
+HERE = Path(__file__).parent
+OUT = HERE / "results"
+STYLE = HERE.parent / "style_fitness" / "results"
+TEST = [
+    "bach/bwv153.1",
+    "bach/bwv17.7",
+    "bach/bwv248.12-2",
+    "bach/bwv267",
+    "bach/bwv269",
+    "bach/bwv281",
+    "bach/bwv347",
+    "bach/bwv38.6",
+    "bach/bwv40.8",
+    "bach/bwv86.6",
+]
+GENOMES = {"fixed": FixedRhythmVoices, "progression": ProgressionVoicing}
+SEEDS = 2
+LEVELS = (0, 2, 5, 15)
+
+
+def tasks():
+    return [(n, g, s) for n in TEST for g in GENOMES for s in range(SEEDS)]
+
+
+def one(task, population, generations):
+    name, kind, seed = tasks()[task]
+    style = StyleModel.load(STYLE / "style_model.json")
+    genome = GENOMES[kind](load_chorale(name))
+    objectives = {"violations": violations(chorale_rules()), "bits": surprisal(style)}
+    t = time.time()
+    front = run(
+        genome,
+        objectives,
+        population=population,
+        generations=generations,
+        init="tonic",
+        seed=seed,
+    )
+    row = {
+        "chorale": name,
+        "genome": kind,
+        "seed": seed,
+        "seconds": round(time.time() - t, 1),
+        "evaluations": front.evaluations,
+        "front": front.table(),
+    }
+    (OUT / "runs").mkdir(parents=True, exist_ok=True)
+    (OUT / "runs" / f"{task:02d}.json").write_text(json.dumps(row))
+    if seed == 0:
+        (OUT / "scores").mkdir(exist_ok=True)
+        stem = f"{name.split('/')[-1]}_{kind}"
+        to_musicxml(front[0].score, OUT / "scores" / f"{stem}_fewest.musicxml")
+        to_musicxml(front[-1].score, OUT / "scores" / f"{stem}_likeliest.musicxml")
+    print(json.dumps({k: v for k, v in row.items() if k != "front"}), len(front), flush=True)
+
+
+def best_at(front, level):
+    bits = [b for v, b in front if v <= level]
+    return min(bits) if bits else math.nan
+
+
+def _mean(xs):
+    xs = [x for x in xs if not math.isnan(x)]
+    return sum(xs) / len(xs) if xs else math.nan
+
+
+def summarize():
+    style = StyleModel.load(STYLE / "style_model.json")
+    labels = list(style.thresholds)
+    fit = json.loads((STYLE / "fit.json").read_text())
+    runs = [json.loads(p.read_text()) for p in sorted((OUT / "runs").glob("*.json"))]
+    weighted = [json.loads(p.read_text()) for p in sorted((STYLE / "runs").glob("*.json"))]
+
+    def mean_bits(row):
+        return _mean([row["xent"][k] for k in labels])
+
+    lines = [
+        "# Pareto fronts: rule violations against style surprisal",
+        "",
+        "NSGA-II, population 100, 300 generations, two seeds per chorale and genome. "
+        "*Bits* is the mean over the five viewpoints of bits per token under the style model "
+        "(lower is more Bach-like). Each cell is the lowest bits reached with at most that "
+        "many chorale-rule violations, averaged over the ten test chorales and the seeds "
+        "(chorales whose front never gets that low in violations are left out of the mean, "
+        "and counted in brackets).",
+        "",
+        "| Genome | Front size | "
+        + " | ".join(f"≤ {v} violations" for v in LEVELS)
+        + " | Fewest violations |",
+        "|---|---|" + "---|" * len(LEVELS) + "---|",
+    ]
+    for kind in GENOMES:
+        rows = [r for r in runs if r["genome"] == kind]
+        if not rows:
+            continue
+        cells = []
+        for level in LEVELS:
+            vals = [best_at(r["front"], level) for r in rows]
+            missing = sum(math.isnan(v) for v in vals)
+            cell = f"{_mean(vals):.2f}"
+            cells.append(cell + (f" [{missing}]" if missing else ""))
+        fewest = _mean([min(v for v, _ in r["front"]) for r in rows])
+        size = _mean([len(r["front"]) for r in rows])
+        lines.append(f"| {kind} | {size:.1f} | " + " | ".join(cells) + f" | {fewest:.1f} |")
+    lines += [
+        "",
+        "For comparison (single-objective runs and Bach, from `experiments/style_fitness`):",
+        "",
+        "| Source | Violations | Bits |",
+        "|---|---|---|",
+        f"| Bach | {_mean([b['violations'] for b in fit['bach']]):.1f} | "
+        f"{_mean([mean_bits(b) for b in fit['bach']]):.2f} |",
+    ]
+    for config in ("rules", "style", "prog-rules", "prog-style"):
+        rows = [r for r in weighted if r["config"] == config]
+        if rows:
+            lines.append(
+                f"| GA: {config} | {_mean([r['violations'] for r in rows]):.1f} | "
+                f"{_mean([mean_bits(r) for r in rows]):.2f} |"
+            )
+    secs = {k: _mean([r["seconds"] for r in runs if r["genome"] == k]) for k in GENOMES}
+    lines += ["", "Mean seconds per run: " + ", ".join(f"{k} {v:.0f}" for k, v in secs.items())]
+    (OUT / "summary.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("phase", nargs="?", default="run", choices=["run", "summarize"])
+    ap.add_argument("--task", type=int)
+    ap.add_argument("--population", type=int, default=100)
+    ap.add_argument("--generations", type=int, default=300)
+    args = ap.parse_args()
+    if args.phase == "summarize":
+        summarize()
+    else:
+        one(args.task, args.population, args.generations)
+
+
+if __name__ == "__main__":
+    main()

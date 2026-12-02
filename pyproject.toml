@@ -35,7 +35,8 @@ classifiers = [
 io = ["music21>=9.5"]
 render = ["verovio>=4.3"]
 evo = ["deap>=1.4"]
-all = ["musicai[io,render,evo]"]
+moo = ["pymoo>=0.6.2"]
+all = ["musicai[io,render,evo,moo]"]
 test = ["pytest>=8", "hypothesis>=6.100", "pytest-cov>=5", "pytest-xdist>=3"]
 lint = ["ruff>=0.6", "mypy>=1.11"]
 docs = [
@@ -45,7 +46,7 @@ docs = [
     "myst-parser>=4",
     "sphinx-copybutton>=0.5",
 ]
-dev = ["musicai[test,lint,docs,io,render,evo]"]
+dev = ["musicai[test,lint,docs,io,render,evo,moo]"]
 
 [project.urls]
 Source = "https://github.com/Soundbendor/musicai"
@@ -118,8 +119,8 @@ warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 
 [[tool.mypy.overrides]]
-# Optional backends: typed as Any in musicai.io and musicai.evo.deap, and not installed in
+# Optional backends: typed as Any in musicai.io, musicai.evo.deap and musicai.evo.pymoo, and not installed in
 # the lint job.
-module = ["music21", "music21.*", "verovio", "deap", "deap.*"]
+module = ["music21", "music21.*", "verovio", "deap", "deap.*", "pymoo", "pymoo.*", "numpy"]
 ignore_missing_imports = true
 follow_imports = "skip"

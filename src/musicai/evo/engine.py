@@ -36,6 +36,44 @@ class _Crossover(Protocol):
     def __call__(self, genome: Any, a: Any, b: Any, rng: random.Random, /) -> tuple[Any, Any]: ...
 
 
+def _operators(
+    genome: FixedRhythmVoices | ProgressionVoicing,
+    mutations: Sequence[_Mutation] | None,
+    crossover: _Crossover | None,
+    repair: _Operator | str | None,
+) -> tuple[tuple[_Mutation, ...], _Crossover, _Operator | None]:
+    """Fill in a genome's default operators (shared by the GA and the pymoo adapter)."""
+    progression = isinstance(genome, ProgressionVoicing)
+    ops: tuple[_Mutation, ...]
+    if mutations is not None:
+        ops = tuple(mutations)
+    elif progression:
+        ops = progression_mutations()
+    else:
+        ops = default_mutations()
+    if not ops:
+        msg = "give at least one mutation operator"
+        raise ValueError(msg)
+    cx: _Crossover
+    if crossover is not None:
+        cx = crossover
+    elif progression:
+        cx = ProgressionOnePoint("bar")
+    else:
+        cx = OnePoint("bar")
+    fix: _Operator | None
+    if not isinstance(repair, str):
+        fix = repair
+    elif repair != "default":
+        msg = f"repair must be an operator, None or 'default', got {repair!r}"
+        raise ValueError(msg)
+    elif progression:
+        fix = ProgressionRepair()
+    else:
+        fix = Repair()
+    return ops, cx, fix
+
+
 @dataclass(frozen=True)
 class GAConfig:
     """Settings of :class:`GeneticAlgorithm`.
@@ -230,22 +268,9 @@ class GeneticAlgorithm:
         self.genome = genome
         self.fitness = fitness
         self.config = config or GAConfig()
-        progression = isinstance(genome, ProgressionVoicing)
-        if mutations is None:
-            mutations = progression_mutations() if progression else default_mutations()
-        self.mutations: tuple[_Mutation, ...] = tuple(mutations)
-        if not self.mutations:
-            msg = "give at least one mutation operator"
-            raise ValueError(msg)
-        if crossover is None:
-            crossover = ProgressionOnePoint("bar") if progression else OnePoint("bar")
-        self.crossover: _Crossover = crossover
-        if isinstance(repair, str):
-            if repair != "default":
-                msg = f"repair must be an operator, None or 'default', got {repair!r}"
-                raise ValueError(msg)
-            repair = ProgressionRepair() if progression else Repair()
-        self.repair: _Operator | None = repair
+        self.mutations, self.crossover, self.repair = _operators(
+            genome, mutations, crossover, repair
+        )
         self.rng = random.Random(seed)
         self._cache: dict[Hashable, float] = {}
 
