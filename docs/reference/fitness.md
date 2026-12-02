@@ -74,4 +74,29 @@ Form
    OpeningChord
    FinalCadence
    PhraseEnding
+
+Style models
+------------
+
+.. autosummary::
+   :toctree: generated
+
+   StyleModel
+   NGramModel
+   Likelihood
+   default_viewpoints
+
+Viewpoints
+----------
+
+.. autosummary::
+   :toctree: generated
+
+   Viewpoint
+   Token
+   ScaleDegrees
+   MelodicIntervals
+   Durations
+   RomanNumerals
+   Voicings
 ```
