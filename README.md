@@ -13,7 +13,8 @@ score layer with MusicXML export, music21 import of the Bach chorales and Verovi
 harmonizes chorale melodies (`musicai.fitness`, `musicai.evo`, M3), with a reproduction of
 Donnelly and Sheppard's (2011) GA and a revisited version of it, and (M4) n-gram style
 models, a chords-first genome, multi-objective search through pymoo, MAP-Elites and typed
-genetic programming. Next: the 1.0 release (M5).
+genetic programming. Next: the 1.0 release (M5). Not yet on PyPI; install from a clone with
+`pip install -e .` (extras: `io`, `render`, `evo`, `moo`, `all`).
 
 ```python
 >>> from musicai.score import Voice
@@ -22,6 +23,7 @@ genetic programming. Next: the 1.0 release (M5).
 Texture(['G4q A4q B4h', 'G3w'])
 ```
 
+- Documentation: <https://soundbendor.github.io/musicai/>
 - [PROPOSAL.md](PROPOSAL.md): the design
 - [DECISIONS.md](DECISIONS.md): settled decisions
 
