@@ -113,8 +113,8 @@ def summarize():
         "*Bits* is the mean over the five viewpoints of bits per token under the style model "
         "(lower is more Bach-like). Each cell is the lowest bits reached with at most that "
         "many chorale-rule violations, averaged over the ten test chorales and the seeds "
-        "(chorales whose front never gets that low in violations are left out of the mean, "
-        "and counted in brackets).",
+        "(runs whose front never gets that low in violations are left out of the mean; "
+        "brackets count them, out of 20 runs per genome).",
         "",
         "| Genome | Front size | "
         + " | ".join(f"≤ {v} violations" for v in LEVELS)
