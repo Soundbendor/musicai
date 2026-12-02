@@ -46,6 +46,9 @@
   non-dominated `Solution`s.
   Quality diversity (`musicai.evo.qd`): a dependency-free `MapElites` over either genome, with
   an `Archive` grid and descriptors `harmonic_rhythm`, `motion` and `sevenths`.
+  Typed genetic programming (`musicai.evo.gp`): primitives typed from function annotations,
+  `motif_primitives` (concatenation, diatonic shift and inversion, retrograde, augmentation,
+  halves), a dependency-free `GeneticProgramming` loop and `to_deap` export.
 - Python 3.12 is supported.
 - Faster: exact numbers convert to `Fraction` without revalidation (evaluating a rule set is
   about a third faster).

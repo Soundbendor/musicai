@@ -136,4 +136,25 @@ Quality diversity
    harmonic_rhythm
    motion
    sevenths
+
+Genetic programming
+-------------------
+
+.. automodule:: musicai.evo.gp
+   :no-members:
+
+.. currentmodule:: musicai.evo.gp
+
+.. autosummary::
+   :toctree: generated
+
+   motif_primitives
+   PrimitiveSet
+   Primitive
+   Terminal
+   Tree
+   GeneticProgramming
+   GPConfig
+   GPResult
+   to_deap
 ```

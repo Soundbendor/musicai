@@ -11,6 +11,7 @@ import pytest
 
 import musicai.evo
 import musicai.evo.donnelly2011
+import musicai.evo.gp
 import musicai.evo.pymoo
 import musicai.evo.qd
 import musicai.evo.revisited
@@ -32,6 +33,7 @@ MODULES = [
     musicai.fitness.revisited,
     musicai.evo,
     musicai.evo.donnelly2011,
+    musicai.evo.gp,
     musicai.evo.pymoo,
     musicai.evo.qd,
     musicai.evo.revisited,
