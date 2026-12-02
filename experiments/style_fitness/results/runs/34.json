@@ -1,0 +1,30 @@
+{
+ "chorale": "bach/bwv281",
+ "violations": 5,
+ "style_violations": {
+  "style-scale-degree": 6,
+  "style-melodic-interval": 10,
+  "style-bass-motion": 2,
+  "style-roman-numeral": 0,
+  "style-voicing": 2
+ },
+ "style_scores": {
+  "style-scale-degree": 0.9423076923076923,
+  "style-melodic-interval": 0.8958333333333334,
+  "style-bass-motion": 0.9166666666666666,
+  "style-roman-numeral": 1.0,
+  "style-voicing": 0.9230769230769231
+ },
+ "xent": {
+  "scale-degree": 2.4981318538686064,
+  "melodic-interval": 3.0184513942185305,
+  "bass-motion": 3.38944619254263,
+  "roman-numeral": 5.02202131277954,
+  "voicing": 7.137512997130228
+ },
+ "config": "style",
+ "seed": 1,
+ "seconds": 394.9,
+ "evaluations": 26002,
+ "fitness": 0.9832888301506815
+}

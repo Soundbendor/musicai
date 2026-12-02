@@ -1,0 +1,360 @@
+{
+ "n_train": 321,
+ "errors": {},
+ "orders": {
+  "1": {
+   "cv": {
+    "scale-degree": 3.1895211762680575,
+    "melodic-interval": 3.3089914318983817,
+    "bass-motion": 3.559064881399052,
+    "roman-numeral": 6.429322360768933,
+    "voicing": 6.29760080741372
+   },
+   "test": {
+    "scale-degree": 3.2122695483926957,
+    "melodic-interval": 3.3142081707512516,
+    "bass-motion": 3.5297970661114206,
+    "roman-numeral": 6.304398766401252,
+    "voicing": 6.194794649210339
+   }
+  },
+  "2": {
+   "cv": {
+    "scale-degree": 2.5953253582921145,
+    "melodic-interval": 2.8616462308901767,
+    "bass-motion": 2.88696673549592,
+    "roman-numeral": 4.817265494867651,
+    "voicing": 4.6657177537749845
+   },
+   "test": {
+    "scale-degree": 2.6007739700807595,
+    "melodic-interval": 2.844312760819039,
+    "bass-motion": 2.7890105999860957,
+    "roman-numeral": 4.612860580720472,
+    "voicing": 4.66648576799078
+   }
+  },
+  "3": {
+   "cv": {
+    "scale-degree": 2.4851294025787785,
+    "melodic-interval": 2.731921350732254,
+    "bass-motion": 2.746146508940397,
+    "roman-numeral": 4.6693071733768585,
+    "voicing": 4.475304358776958
+   },
+   "test": {
+    "scale-degree": 2.4863417899514766,
+    "melodic-interval": 2.7047701971058973,
+    "bass-motion": 2.674925686373305,
+    "roman-numeral": 4.4589977551100395,
+    "voicing": 4.49138218627932
+   }
+  },
+  "4": {
+   "cv": {
+    "scale-degree": 2.5024968114885535,
+    "melodic-interval": 2.716399166483455,
+    "bass-motion": 2.7681005290682004,
+    "roman-numeral": 4.800089854624027,
+    "voicing": 4.612796852479977
+   },
+   "test": {
+    "scale-degree": 2.491714916941869,
+    "melodic-interval": 2.670153250932763,
+    "bass-motion": 2.6819830517655516,
+    "roman-numeral": 4.640487136065549,
+    "voicing": 4.673949736550498
+   }
+  },
+  "5": {
+   "cv": {
+    "scale-degree": 2.6088924768394155,
+    "melodic-interval": 2.8114535111851495,
+    "bass-motion": 2.8927409184858406,
+    "roman-numeral": 4.904740703392857,
+    "voicing": 4.728227496995719
+   },
+   "test": {
+    "scale-degree": 2.5928858525777208,
+    "melodic-interval": 2.78924057919412,
+    "bass-motion": 2.8715730500639594,
+    "roman-numeral": 4.76776186170153,
+    "voicing": 4.842895769861422
+   }
+  }
+ },
+ "order": 3,
+ "thresholds": {
+  "scale-degree": 4.65331674838605,
+  "melodic-interval": 4.951241063886768,
+  "bass-motion": 5.348010190653224,
+  "roman-numeral": 9.705074268885447,
+  "voicing": 9.300335041525653
+ },
+ "vocabulary": {
+  "scale-degree": 21,
+  "melodic-interval": 46,
+  "bass-motion": 43,
+  "roman-numeral": 332,
+  "voicing": 300
+ },
+ "tokens": {
+  "scale-degree": 73297,
+  "melodic-interval": 71350,
+  "bass-motion": 19168,
+  "roman-numeral": 21920,
+  "voicing": 26010
+ },
+ "bach": [
+  {
+   "chorale": "bach/bwv153.1",
+   "violations": 10,
+   "style_violations": {
+    "style-scale-degree": 22,
+    "style-melodic-interval": 16,
+    "style-bass-motion": 3,
+    "style-roman-numeral": 8,
+    "style-voicing": 6
+   },
+   "style_scores": {
+    "style-scale-degree": 0.8877551020408163,
+    "style-melodic-interval": 0.9166666666666666,
+    "style-bass-motion": 0.9411764705882353,
+    "style-roman-numeral": 0.8666666666666667,
+    "style-voicing": 0.90625
+   },
+   "xent": {
+    "scale-degree": 2.529070762940736,
+    "melodic-interval": 2.7029629251687584,
+    "bass-motion": 2.290114878660973,
+    "roman-numeral": 5.179063722890119,
+    "voicing": 4.227066347643331
+   }
+  },
+  {
+   "chorale": "bach/bwv17.7",
+   "violations": 19,
+   "style_violations": {
+    "style-scale-degree": 41,
+    "style-melodic-interval": 31,
+    "style-bass-motion": 11,
+    "style-roman-numeral": 10,
+    "style-voicing": 12
+   },
+   "style_scores": {
+    "style-scale-degree": 0.8815028901734104,
+    "style-melodic-interval": 0.9093567251461988,
+    "style-bass-motion": 0.8764044943820225,
+    "style-roman-numeral": 0.900990099009901,
+    "style-voicing": 0.8918918918918919
+   },
+   "xent": {
+    "scale-degree": 2.606040837263781,
+    "melodic-interval": 2.8933629393904443,
+    "bass-motion": 2.9389098686416926,
+    "roman-numeral": 4.321406433073004,
+    "voicing": 4.5006589278214815
+   }
+  },
+  {
+   "chorale": "bach/bwv248.12-2",
+   "violations": 9,
+   "style_violations": {
+    "style-scale-degree": 15,
+    "style-melodic-interval": 21,
+    "style-bass-motion": 5,
+    "style-roman-numeral": 13,
+    "style-voicing": 9
+   },
+   "style_scores": {
+    "style-scale-degree": 0.9364406779661016,
+    "style-melodic-interval": 0.9094827586206896,
+    "style-bass-motion": 0.9193548387096774,
+    "style-roman-numeral": 0.8289473684210527,
+    "style-voicing": 0.8953488372093024
+   },
+   "xent": {
+    "scale-degree": 2.367169581936483,
+    "melodic-interval": 2.6843895039943337,
+    "bass-motion": 2.7835451935154487,
+    "roman-numeral": 4.84617998604854,
+    "voicing": 4.759836781607829
+   }
+  },
+  {
+   "chorale": "bach/bwv267",
+   "violations": 33,
+   "style_violations": {
+    "style-scale-degree": 27,
+    "style-melodic-interval": 31,
+    "style-bass-motion": 3,
+    "style-roman-numeral": 12,
+    "style-voicing": 14
+   },
+   "style_scores": {
+    "style-scale-degree": 0.916923076923077,
+    "style-melodic-interval": 0.9034267912772586,
+    "style-bass-motion": 0.9629629629629629,
+    "style-roman-numeral": 0.8823529411764706,
+    "style-voicing": 0.8861788617886179
+   },
+   "xent": {
+    "scale-degree": 2.401655895177025,
+    "melodic-interval": 2.556731317055185,
+    "bass-motion": 2.489792857904603,
+    "roman-numeral": 4.488053002897985,
+    "voicing": 4.635018249759563
+   }
+  },
+  {
+   "chorale": "bach/bwv269",
+   "violations": 2,
+   "style_violations": {
+    "style-scale-degree": 11,
+    "style-melodic-interval": 11,
+    "style-bass-motion": 4,
+    "style-roman-numeral": 2,
+    "style-voicing": 8
+   },
+   "style_scores": {
+    "style-scale-degree": 0.9511111111111111,
+    "style-melodic-interval": 0.9502262443438914,
+    "style-bass-motion": 0.9322033898305084,
+    "style-roman-numeral": 0.9705882352941176,
+    "style-voicing": 0.9
+   },
+   "xent": {
+    "scale-degree": 2.112866536349737,
+    "melodic-interval": 2.477732706497012,
+    "bass-motion": 2.694762509097056,
+    "roman-numeral": 3.9007222163192563,
+    "voicing": 4.651428897116505
+   }
+  },
+  {
+   "chorale": "bach/bwv281",
+   "violations": 3,
+   "style_violations": {
+    "style-scale-degree": 7,
+    "style-melodic-interval": 11,
+    "style-bass-motion": 4,
+    "style-roman-numeral": 1,
+    "style-voicing": 1
+   },
+   "style_scores": {
+    "style-scale-degree": 0.944,
+    "style-melodic-interval": 0.905982905982906,
+    "style-bass-motion": 0.875,
+    "style-roman-numeral": 0.972972972972973,
+    "style-voicing": 0.975609756097561
+   },
+   "xent": {
+    "scale-degree": 2.402695114010733,
+    "melodic-interval": 2.7374157783344524,
+    "bass-motion": 3.192165483175478,
+    "roman-numeral": 3.2395547423368507,
+    "voicing": 3.394673166612635
+   }
+  },
+  {
+   "chorale": "bach/bwv347",
+   "violations": 19,
+   "style_violations": {
+    "style-scale-degree": 16,
+    "style-melodic-interval": 21,
+    "style-bass-motion": 6,
+    "style-roman-numeral": 7,
+    "style-voicing": 11
+   },
+   "style_scores": {
+    "style-scale-degree": 0.9301310043668122,
+    "style-melodic-interval": 0.9066666666666666,
+    "style-bass-motion": 0.8983050847457628,
+    "style-roman-numeral": 0.8955223880597015,
+    "style-voicing": 0.8607594936708861
+   },
+   "xent": {
+    "scale-degree": 2.2222754468591135,
+    "melodic-interval": 2.600097342592735,
+    "bass-motion": 2.8001500363972966,
+    "roman-numeral": 4.766851174002993,
+    "voicing": 4.8796904621808626
+   }
+  },
+  {
+   "chorale": "bach/bwv38.6",
+   "violations": 9,
+   "style_violations": {
+    "style-scale-degree": 17,
+    "style-melodic-interval": 18,
+    "style-bass-motion": 3,
+    "style-roman-numeral": 7,
+    "style-voicing": 3
+   },
+   "style_scores": {
+    "style-scale-degree": 0.9065934065934066,
+    "style-melodic-interval": 0.898876404494382,
+    "style-bass-motion": 0.9347826086956522,
+    "style-roman-numeral": 0.8653846153846154,
+    "style-voicing": 0.9473684210526315
+   },
+   "xent": {
+    "scale-degree": 2.566218395288611,
+    "melodic-interval": 2.688407241658733,
+    "bass-motion": 2.4614460190605105,
+    "roman-numeral": 5.11898324917568,
+    "voicing": 4.238682650261092
+   }
+  },
+  {
+   "chorale": "bach/bwv40.8",
+   "violations": 33,
+   "style_violations": {
+    "style-scale-degree": 64,
+    "style-melodic-interval": 33,
+    "style-bass-motion": 2,
+    "style-roman-numeral": 6,
+    "style-voicing": 7
+   },
+   "style_scores": {
+    "style-scale-degree": 0.8212290502793296,
+    "style-melodic-interval": 0.9067796610169492,
+    "style-bass-motion": 0.9814814814814815,
+    "style-roman-numeral": 0.9387755102040817,
+    "style-voicing": 0.9435483870967742
+   },
+   "xent": {
+    "scale-degree": 2.82450448075834,
+    "melodic-interval": 2.775833251068458,
+    "bass-motion": 2.305677339871054,
+    "roman-numeral": 4.131880971728865,
+    "voicing": 3.9572483043389206
+   }
+  },
+  {
+   "chorale": "bach/bwv86.6",
+   "violations": 15,
+   "style_violations": {
+    "style-scale-degree": 21,
+    "style-melodic-interval": 22,
+    "style-bass-motion": 8,
+    "style-roman-numeral": 4,
+    "style-voicing": 9
+   },
+   "style_scores": {
+    "style-scale-degree": 0.8870967741935484,
+    "style-melodic-interval": 0.8791208791208791,
+    "style-bass-motion": 0.8333333333333334,
+    "style-roman-numeral": 0.9215686274509803,
+    "style-voicing": 0.8524590163934426
+   },
+   "xent": {
+    "scale-degree": 2.6219115827375155,
+    "melodic-interval": 2.9012565119515545,
+    "bass-motion": 3.278690521028297,
+    "roman-numeral": 4.4295355738891535,
+    "voicing": 5.429966094672563
+   }
+  }
+ ]
+}
