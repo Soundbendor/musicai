@@ -281,7 +281,7 @@ Round trips (import → MusicAI → export) are tested against the chorale corpu
   (`(p + i) - i == p`, associativity and commutativity of `Duration +`, `~~i == i`,
   `(a - b) + b == a` for offsets, `spell(d)` summing to `d`), and corpus round trips. CI runs on
   GitHub Actions.
-- **Engineering**: Python ≥ 3.11, fully type-annotated (mypy/pyright strict on the core), ruff,
+- **Engineering**: Python ≥ 3.12, fully type-annotated (mypy/pyright strict on the core), ruff,
   `pyproject.toml` (hatch), and a stdlib-only core with extras `[io]`, `[render]`, `[evo]`,
   `[fitness]` and `[all]`.
 
