@@ -100,4 +100,21 @@ DEAP adapter
 
    toolbox
    run
+
+Multi-objective adapter
+-----------------------
+
+.. automodule:: musicai.evo.pymoo
+   :no-members:
+
+.. currentmodule:: musicai.evo.pymoo
+
+.. autosummary::
+   :toctree: generated
+
+   run
+   violations
+   surprisal
+   Front
+   Solution
 ```

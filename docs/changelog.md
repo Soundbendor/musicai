@@ -41,6 +41,9 @@
   its operators `ChangeNumeral`, `Revoice`, `Invert`, `SmoothVoicing`, `ProgressionOnePoint`
   and `ProgressionRepair`. `GeneticAlgorithm` runs either genome and picks matching default
   operators; `Individual.genotype` and `Result.genotype` are typed `Any`.
+  A pymoo adapter (`musicai.evo.pymoo`, extra `moo`): NSGA-II or NSGA-III over either genome
+  with MusicAI's operators, objectives `violations` and `surprisal`, returning a `Front` of
+  non-dominated `Solution`s.
 - Python 3.12 is supported.
 - Faster: exact numbers convert to `Fraction` without revalidation (evaluating a rule set is
   about a third faster).
