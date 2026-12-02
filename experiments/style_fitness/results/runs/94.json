@@ -1,0 +1,62 @@
+{
+ "chorale": "bach/bwv281",
+ "violations": 3,
+ "by_rule": {
+  "parallel-perfects": 2,
+  "complete-chord": 1
+ },
+ "style_violations": {
+  "style-scale-degree": 2,
+  "style-melodic-interval": 7,
+  "style-bass-motion": 4,
+  "style-roman-numeral": 0,
+  "style-voicing": 1
+ },
+ "style_scores": {
+  "style-scale-degree": 0.9807692307692307,
+  "style-melodic-interval": 0.9270833333333334,
+  "style-bass-motion": 0.8333333333333334,
+  "style-roman-numeral": 1.0,
+  "style-voicing": 0.9615384615384616
+ },
+ "xent": {
+  "scale-degree": 2.3256335731307702,
+  "melodic-interval": 2.543528477594563,
+  "bass-motion": 3.8209459545220485,
+  "roman-numeral": 5.013581706172771,
+  "voicing": 7.263245384212938
+ },
+ "config": "prog-style",
+ "seed": 1,
+ "seconds": 233.8,
+ "evaluations": 10708,
+ "fitness": 0.9834034745447788,
+ "numerals": [
+  "I",
+  "I",
+  "ii",
+  "I",
+  "=",
+  "I",
+  "I",
+  "=",
+  "I",
+  "=",
+  "I",
+  "ii7",
+  "I",
+  "I",
+  "ii7",
+  "=",
+  "=",
+  "=",
+  "ii7",
+  "I",
+  "iii",
+  "=",
+  "=",
+  "V7",
+  "V7",
+  "I"
+ ]
+}
