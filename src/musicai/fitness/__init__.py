@@ -1,10 +1,11 @@
-"""Fitness for evolved music: located, explainable rule checks (milestone M3).
+"""Fitness for evolved music: located, explainable rule checks and style models.
 
 A :class:`Rule` counts the places it could be broken and returns located
 :class:`Violation` objects; its score is ``(n - v) / n`` (Donnelly and Sheppard 2011). A
 :class:`RuleSet` weights rules into one fitness in ``[0, 1]`` and is itself callable on a
 score, so it plugs straight into a genetic algorithm. :func:`chorale_rules` gives the
-default four-part chorale rules.
+default four-part chorale rules. A :class:`StyleModel` (milestone M4) fits n-gram models of
+musical viewpoints to a corpus and turns them into :class:`Likelihood` rules.
 
 For example:
 
@@ -41,11 +42,25 @@ from musicai.fitness.rules import (
     VoiceRanges,
     chorale_rules,
 )
+from musicai.fitness.stats import (
+    Durations,
+    Likelihood,
+    MelodicIntervals,
+    NGramModel,
+    RomanNumerals,
+    ScaleDegrees,
+    StyleModel,
+    Token,
+    Viewpoint,
+    Voicings,
+    default_viewpoints,
+)
 
 __all__ = [
     "AugmentedLeap",
     "CompleteChord",
     "Context",
+    "Durations",
     "FinalCadence",
     "Function",
     "Harmony",
@@ -54,20 +69,30 @@ __all__ = [
     "LeadingToneResolution",
     "LeapRecovery",
     "LeapSize",
+    "Likelihood",
+    "MelodicIntervals",
     "MelodicMotion",
+    "NGramModel",
     "OpeningChord",
     "ParallelPerfects",
     "PhraseEnding",
     "Report",
+    "RomanNumerals",
     "Rule",
     "RuleResult",
     "RuleSet",
+    "ScaleDegrees",
     "SeventhResolution",
     "SixFour",
     "Spacing",
+    "StyleModel",
+    "Token",
+    "Viewpoint",
     "Violation",
     "VoiceCrossing",
     "VoiceOverlap",
     "VoiceRanges",
+    "Voicings",
     "chorale_rules",
+    "default_viewpoints",
 ]

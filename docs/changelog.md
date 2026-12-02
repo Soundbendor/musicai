@@ -31,6 +31,11 @@
   2011 rules plus voice-leading and form rules (`musicai.fitness.form`: `TargetLength`,
   `EndTogether`, `FinalDownbeat`), a fixed budget, and optional operator credit by
   probability matching.
+- M4 (in progress): style models in `musicai.fitness` (`musicai.fitness.stats`): viewpoints
+  (`ScaleDegrees`, `MelodicIntervals`, `Durations`, `RomanNumerals`, `Voicings`), a
+  Witten-Bell-smoothed `NGramModel`, and `StyleModel`, fitted to a corpus with thresholds
+  calibrated by cross-validation, saved as JSON, and turned into located `Likelihood` rules
+  that mix with the chorale rules in a `RuleSet`. `Rule.name` may now be set per instance.
 - Python 3.12 is supported.
 - Faster: exact numbers convert to `Fraction` without revalidation (evaluating a rule set is
   about a third faster).

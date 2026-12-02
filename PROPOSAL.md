@@ -1,6 +1,6 @@
 # MusicAI: a music-theoretic algebra for evolutionary computation
 
-Status: design proposal, drafted 2026-11-25. M0–M3 are implemented (theory, score, io, fitness, evo). Decisions live in
+Status: design proposal, drafted 2026-11-25. M0–M3 are implemented (theory, score, io, fitness, evo); M4 is in progress. Decisions live in
 [DECISIONS.md](DECISIONS.md), and this file reflects them.
 
 ## 1. Vision
@@ -239,7 +239,11 @@ attributes, and each is documented with a table in the docs.
   (decisions 50–53).
 - **Statistics**: n-gram and HMM models over viewpoint sequences (scale degree, interval, Roman
   numeral, bass motion) trained on the chorale corpus, in the spirit of multiple viewpoints. These
-  give log-likelihood fitness and also baselines.
+  give log-likelihood fitness and also baselines. M4 has n-grams (decisions 63–65): a
+  `StyleModel` of five viewpoints (scale degree, melodic interval, bass motion, Roman numeral,
+  voicing), each an interpolated Witten–Bell trigram model, whose `Likelihood` rules flag events
+  more surprising than 90% of the corpus's own held-out events. HMMs, linked viewpoints and
+  combined predictions are later extensions.
 - **Learned models (optional extras)**: transformer likelihood via MidiTok tokens, and embedding
   distance or novelty via CLaMP 3.
 - **Composition**: weighted sums (M3: the mean of `(n − v)/n`, the 2011 grouped sum, or a

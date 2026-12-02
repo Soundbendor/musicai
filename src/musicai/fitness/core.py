@@ -5,7 +5,6 @@ from __future__ import annotations
 import abc
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
-from typing import ClassVar
 
 from musicai.fitness.context import Context
 from musicai.score.score import Score
@@ -118,10 +117,12 @@ class Rule(abc.ABC):
     0.5
     """
 
-    #: Short kebab-case identifier, used in reports and violations.
-    name: ClassVar[str] = "rule"
+    #: Short kebab-case identifier, used in reports and violations. Subclasses set it on
+    #: the class; a rule built from parameters, such as
+    #: :class:`~musicai.fitness.stats.Likelihood`, may set it per instance.
+    name: str = "rule"
     #: One-line statement of the rule.
-    description: ClassVar[str] = ""
+    description: str = ""
 
     @abc.abstractmethod
     def check(self, ctx: Context) -> RuleResult:
