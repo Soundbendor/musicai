@@ -1,0 +1,931 @@
+"""The ``ProgressionVoicing`` genome: search the harmony, then the voices.
+
+A :class:`ProgressionVoicing` genotype gives every melody note a Roman numeral (or ``"="``,
+which holds the previous chord so a melodic passing tone need not change the harmony) and a
+voicing of that chord in the lower voices. Every voicing uses only tones of its chord, so
+the search moves between harmonizations rather than between arbitrary pitch sets: changing
+a numeral re-voices that chord with smooth voice leading from the one before.
+
+Its operators work on both levels: :class:`ChangeNumeral` (a new chord, re-voiced),
+:class:`Revoice` (one voice to another chord tone), :class:`Invert` (another chord tone in
+the bass), :class:`SmoothVoicing` (re-voice a chord from the one before),
+:class:`ProgressionOnePoint` (crossover) and :class:`ProgressionRepair`.
+
+For example:
+
+>>> from musicai.score import Voice
+>>> genome = ProgressionVoicing(Voice("E5q D5q C5h^"), key="C major")
+>>> genome.numerals(1)
+('ii', 'V', 'viio', 'V7', 'ii7', 'V/V', '=')
+>>> g = genome.tonic(Random(0))
+>>> g[0]
+('I', '=', 'I')
+>>> [str(v) for v in genome.decode(g).voices[1:]]
+['E4q E4q E4h^', 'C4q C4q C4h^', 'G3q G3q C4h^']
+"""
+
+from __future__ import annotations
+
+import abc
+from collections.abc import Sequence
+from dataclasses import dataclass
+from fractions import Fraction
+from random import Random
+from typing import ClassVar, override
+
+from musicai.evo.genome import FixedRhythmVoices, Genotype, _triad_names
+from musicai.evo.operators import Repair
+from musicai.score.ranges import SATB, VoiceRange
+from musicai.score.score import Score
+from musicai.score.voice import Voice
+from musicai.theory.chord import Chord, RomanNumeral
+from musicai.theory.duration import Duration
+from musicai.theory.key import Key
+from musicai.theory.pitch import Pitch, PitchName
+
+__all__ = [
+    "HOLD",
+    "ChangeNumeral",
+    "Invert",
+    "ProgressionGenotype",
+    "ProgressionMutation",
+    "ProgressionOnePoint",
+    "ProgressionRepair",
+    "ProgressionVoicing",
+    "Revoice",
+    "SmoothVoicing",
+    "default_numerals",
+    "progression_mutations",
+]
+
+#: The numeral that holds the previous chord.
+HOLD = "="
+
+#: Genotype of :class:`ProgressionVoicing`: numerals, then one pitch tuple per free voice.
+ProgressionGenotype = tuple[tuple[str, ...], Genotype]
+
+
+def default_numerals(key: Key) -> tuple[str, ...]:
+    """Return the chords a harmonization may use in a key.
+
+    Parameters
+    ----------
+    key : Key
+        The key.
+
+    Returns
+    -------
+    tuple of str
+        The seven diatonic triads (in minor, with the raised leading tone except in III),
+        the diatonic
+        seventh chords on 5 (when it is a dominant seventh) and on 2, and V/V, as Roman
+        numerals in the key.
+
+    Examples
+    --------
+    >>> default_numerals(Key("C major"))
+    ('I', 'ii', 'iii', 'IV', 'V', 'vi', 'viio', 'V7', 'ii7', 'V/V')
+    >>> default_numerals(Key("A minor"))
+    ('i', 'iio', 'III', 'iv', 'V', 'VI', 'viio', 'V7', 'iiø7', 'V/V')
+    """
+    natural = list(key.scale.pitch_names)
+    names = list(natural)
+    if key.mode.name == "MINOR":
+        names[6] = _triad_names(key, 7)[0]
+    out: list[str] = []
+    for d in range(1, 8):
+        scale = natural if d == 3 else names
+        rn = _analyze([scale[(d - 1 + k) % 7] for k in (0, 2, 4)], key)
+        if rn is not None:
+            out.append(rn)
+    for d, want in ((5, "V7"), (2, None)):
+        rn = _analyze([names[(d - 1 + k) % 7] for k in (0, 2, 4, 6)], key)
+        if rn is not None and (want is None or rn == want):
+            out.append(rn)
+    out.append("V/V")
+    return tuple(dict.fromkeys(out))
+
+
+def _analyze(names: Sequence[PitchName], key: Key) -> str | None:
+    pitches = [names[0].with_octave(3)]
+    for n in names[1:]:
+        p = n.with_octave(3)
+        while p.semitones <= pitches[-1].semitones:
+            p = n.with_octave(p.octave + 1)
+        pitches.append(p)
+    chord = Chord(pitches)
+    rn = RomanNumeral.analyze(chord, key)
+    return None if rn is None else str(rn)
+
+
+def _in_range(names: Sequence[PitchName], vrange: VoiceRange) -> tuple[Pitch, ...]:
+    out = [p for n in names for octave in range(0, 9) if (p := n.with_octave(octave)) in vrange]
+    return tuple(sorted(out, key=lambda p: p.semitones))
+
+
+class ProgressionVoicing:
+    """Lower voices as a chord progression plus a voicing of each chord.
+
+    Like :class:`~musicai.evo.FixedRhythmVoices` (which it builds on, see :attr:`base`),
+    the melody is fixed and each free voice has one pitch per melody note. Here each
+    position also carries a Roman numeral, and the free voices hold only tones of that
+    chord. A position may instead hold the previous chord (:data:`HOLD`), repeating its
+    voicing under a melodic non-chord tone.
+
+    At each position the allowed numerals are those of ``numerals`` whose chord contains
+    the melody note (all of them when none does), plus :data:`HOLD` after the first note.
+
+    Parameters
+    ----------
+    template : Score or Voice
+        The melody (see :class:`~musicai.evo.FixedRhythmVoices`).
+    numerals : callable, optional
+        ``numerals(key) -> sequence of str``: the chords a key allows (default
+        :func:`default_numerals`).
+    root : float, default 0.75
+        How often a newly voiced chord puts its root in the bass.
+    ranges : sequence of VoiceRange, default (ALTO, TENOR, BASS)
+        One range per free voice, top to bottom.
+    names : sequence of str, optional
+        Part names for the free voices.
+    meter : str, default "4/4"
+        Meter, used only when ``template`` is a voice.
+    key : Key or str, optional
+        Key, used only when ``template`` is a voice.
+    pickup : Duration, optional
+        Pickup length, used only when ``template`` is a voice.
+
+    Raises
+    ------
+    ValueError
+        As for :class:`~musicai.evo.FixedRhythmVoices`, or if a numeral cannot be read.
+
+    See Also
+    --------
+    progression_mutations : Operators for this genome.
+
+    Examples
+    --------
+    >>> from musicai.score import Voice
+    >>> genome = ProgressionVoicing(Voice("C5h B4h C5w^"), key="C major")
+    >>> g = genome.harmonic(Random(3))
+    >>> g[0]
+    ('IV', 'V', 'vi')
+    >>> genome.encode(genome.decode(g)) == g
+    True
+    """
+
+    def __init__(
+        self,
+        template: Score | Voice,
+        *,
+        numerals: object = None,
+        root: float = 0.75,
+        ranges: Sequence[VoiceRange] = SATB[1:],
+        names: Sequence[str] | None = None,
+        meter: str = "4/4",
+        key: Key | str | None = None,
+        pickup: Duration | None = None,
+    ) -> None:
+        self._base = FixedRhythmVoices(
+            template, ranges=ranges, names=names, meter=meter, key=key, pickup=pickup
+        )
+        vocab = default_numerals if numerals is None else numerals
+        if not callable(vocab):
+            msg = "numerals must be a function from a key to Roman numerals"
+            raise TypeError(msg)
+        self._root = float(root)
+        self._tones: dict[tuple[str, Key], tuple[PitchName, ...]] = {}
+        self._cands: dict[tuple[int, str, Key], tuple[Pitch, ...]] = {}
+        allowed = []
+        for i in range(self.length):
+            k = self.key(i)
+            top = self._base.melody_pitches[i].pitch_name
+            options = tuple(str(n) for n in vocab(k))
+            fit = tuple(n for n in options if top in self.chord_tones(n, i))
+            allowed.append((fit or options) + ((HOLD,) if i else ()))
+        self._allowed = tuple(allowed)
+
+    # ---------------------------------------------------------------- description
+    @property
+    def base(self) -> FixedRhythmVoices:
+        """The pitch-only genome this one decodes through."""
+        return self._base
+
+    @property
+    def length(self) -> int:
+        """The number of melody notes."""
+        return self._base.length
+
+    @property
+    def voices(self) -> int:
+        """The number of free voices."""
+        return self._base.voices
+
+    @property
+    def ranges(self) -> tuple[VoiceRange, ...]:
+        """The free voices' ranges, top to bottom."""
+        return self._base.ranges
+
+    @property
+    def melody_pitches(self) -> tuple[Pitch, ...]:
+        """The melody's pitch at each position."""
+        return self._base.melody_pitches
+
+    def key(self, i: int) -> Key:
+        """Return the key in force at position ``i``.
+
+        Parameters
+        ----------
+        i : int
+            A position.
+
+        Returns
+        -------
+        Key
+            The key.
+
+        Examples
+        --------
+        >>> from musicai.score import Voice
+        >>> ProgressionVoicing(Voice("A4w"), key="a minor").key(0)
+        Key('A minor')
+        """
+        return self._base.key(i)
+
+    def numerals(self, i: int) -> tuple[str, ...]:
+        """Return the numerals allowed at position ``i`` (:data:`HOLD` last, after the first).
+
+        Parameters
+        ----------
+        i : int
+            A position.
+
+        Returns
+        -------
+        tuple of str
+            The numerals.
+
+        Examples
+        --------
+        >>> from musicai.score import Voice
+        >>> ProgressionVoicing(Voice("C5w"), key="C major").numerals(0)
+        ('I', 'IV', 'vi', 'ii7')
+        """
+        return self._allowed[i]
+
+    def chord_tones(self, numeral: str, i: int) -> tuple[PitchName, ...]:
+        """Return the tones of a numeral's chord in the key at position ``i``, root first.
+
+        Parameters
+        ----------
+        numeral : str
+            A Roman numeral (not :data:`HOLD`).
+        i : int
+            A position.
+
+        Returns
+        -------
+        tuple of PitchName
+            The chord tones.
+
+        Examples
+        --------
+        >>> from musicai.score import Voice
+        >>> genome = ProgressionVoicing(Voice("C5w"), key="C major")
+        >>> [str(n) for n in genome.chord_tones("V/V", 0)]
+        ['D', 'F#', 'A']
+        """
+        k = self.key(i)
+        tones = self._tones.get((numeral, k))
+        if tones is None:
+            chord = k.chord(numeral)
+            names = tuple(dict.fromkeys(chord.pitch_names))
+            r = chord.root
+            tones = names if r is None else (r, *(n for n in names if n != r))
+            self._tones[numeral, k] = tones
+        return tones
+
+    def candidates(self, voice: int, i: int, numeral: str) -> tuple[Pitch, ...]:
+        """Return the tones of a chord that a free voice may sing at position ``i``.
+
+        Parameters
+        ----------
+        voice : int
+            A free voice (0 is the voice below the melody).
+        i : int
+            A position.
+        numeral : str
+            A Roman numeral (not :data:`HOLD`).
+
+        Returns
+        -------
+        tuple of Pitch
+            The chord tones in the voice's range, lowest first.
+
+        Examples
+        --------
+        >>> from musicai.score import Voice
+        >>> genome = ProgressionVoicing(Voice("C5w"), key="C major")
+        >>> [str(p) for p in genome.candidates(2, 0, "I")]
+        ['E2', 'G2', 'C3', 'E3', 'G3', 'C4']
+        """
+        k = self.key(i)
+        found = self._cands.get((voice, numeral, k))
+        if found is None:
+            found = _in_range(self.chord_tones(numeral, i), self.ranges[voice])
+            self._cands[voice, numeral, k] = found
+        return found
+
+    def cut_points(self, at: str = "any") -> tuple[int, ...]:
+        """Return the positions where a crossover may cut (see ``FixedRhythmVoices``).
+
+        Parameters
+        ----------
+        at : {"any", "beat", "bar", "phrase"}
+            Which melody notes may start the second part.
+
+        Returns
+        -------
+        tuple of int
+            The positions.
+
+        Examples
+        --------
+        >>> from musicai.score import Voice
+        >>> ProgressionVoicing(Voice("C5h B4h C5w"), key="C major").cut_points()
+        (1, 2)
+        """
+        return self._base.cut_points(at)
+
+    def harmony(self, g: ProgressionGenotype, i: int) -> str:
+        """Return the numeral sounding at position ``i`` (following holds back).
+
+        Parameters
+        ----------
+        g : ProgressionGenotype
+            A genotype.
+        i : int
+            A position.
+
+        Returns
+        -------
+        str
+            A Roman numeral.
+
+        Examples
+        --------
+        >>> from musicai.score import Voice
+        >>> genome = ProgressionVoicing(Voice("E5q D5q C5h"), key="C major")
+        >>> genome.harmony(genome.tonic(Random(0)), 1)
+        'I'
+        """
+        numerals = g[0]
+        while numerals[i] == HOLD and i > 0:
+            i -= 1
+        return numerals[i]
+
+    # ---------------------------------------------------------------- voicing
+    def voice(
+        self, i: int, numeral: str, previous: Sequence[Pitch] | None, rng: Random
+    ) -> tuple[Pitch, ...]:
+        """Return a voicing of a chord, led smoothly from the previous one.
+
+        The bass takes the root (with probability ``root``) or another chord tone, and
+        every other free voice the chord tone nearest its previous pitch (the middle of
+        its range for a first chord), between the bass and the voice above. The root and
+        third (and the seventh of a seventh chord) are then made present by moving a
+        doubled voice (an upper voice if possible, else the bass), keeping the voices in
+        order.
+
+        Parameters
+        ----------
+        i : int
+            The position.
+        numeral : str
+            The chord (not :data:`HOLD`).
+        previous : sequence of Pitch, optional
+            The free voices' pitches at the previous position.
+        rng : random.Random
+            The random source.
+
+        Returns
+        -------
+        tuple of Pitch
+            One pitch per free voice, top to bottom.
+
+        Examples
+        --------
+        >>> from musicai.score import Voice
+        >>> from musicai.theory import Pitch
+        >>> genome = ProgressionVoicing(Voice("C5h B4h"), key="C major")
+        >>> prev = (Pitch("G4"), Pitch("E4"), Pitch("C3"))
+        >>> genome.voice(1, "V", prev, Random(1))
+        (Pitch('G4'), Pitch('D4'), Pitch('G2'))
+        """
+        tones = self.chord_tones(numeral, i)
+        n = self.voices
+        out: list[Pitch] = [self.melody_pitches[i]] * n
+        bass = n - 1
+        want = tones[0] if rng.random() < self._root or len(tones) == 1 else rng.choice(tones[1:])
+        pool = [p for p in self.candidates(bass, i, numeral) if p.pitch_name == want]
+        out[bass] = _closest(pool, self._target(bass, previous), rng)
+        above, low = self.melody_pitches[i], out[bass]
+        for v in range(bass):
+            cands = self.candidates(v, i, numeral)
+            pool = [p for p in cands if low.semitones <= p.semitones <= above.semitones]
+            out[v] = _closest(pool or list(cands), self._target(v, previous), rng)
+            above = out[v]
+        needed = list(tones[:2]) + ([tones[3]] if len(tones) > 3 else [])
+        for name in needed:
+            sounding = [self.melody_pitches[i].pitch_name, *(p.pitch_name for p in out)]
+            if name in sounding:
+                continue
+            best: tuple[Fraction, int, Pitch] | None = None
+            for v in range(n):
+                if sounding.count(out[v].pitch_name) < 2:
+                    continue
+                hi = (self.melody_pitches[i] if v == 0 else out[v - 1]).semitones
+                lo = out[v + 1].semitones if v < bass else None
+                pool = [
+                    p
+                    for p in self.candidates(v, i, numeral)
+                    if p.pitch_name == name
+                    and p.semitones <= hi
+                    and (lo is None or p.semitones >= lo)
+                ]
+                if not pool:
+                    continue
+                p = _closest(pool, out[v], rng)
+                # moving the bass changes the inversion, so try the upper voices first
+                cost = abs(p.semitones - out[v].semitones) + (24 if v == bass else 0)
+                if best is None or cost < best[0]:
+                    best = (cost, v, p)
+            if best is not None:
+                out[best[1]] = best[2]
+        return tuple(out)
+
+    def _target(self, voice: int, previous: Sequence[Pitch] | None) -> Fraction:
+        if previous is not None:
+            return previous[voice].semitones
+        r = self.ranges[voice]
+        return (r.low.semitones + r.high.semitones) / 2
+
+    def normalize(self, g: ProgressionGenotype) -> ProgressionGenotype:
+        """Return ``g`` with every held position repeating the voicing before it.
+
+        Parameters
+        ----------
+        g : ProgressionGenotype
+            A genotype.
+
+        Returns
+        -------
+        ProgressionGenotype
+            The same genotype with holds made consistent.
+
+        Examples
+        --------
+        >>> from musicai.score import Voice
+        >>> from musicai.theory import Pitch
+        >>> genome = ProgressionVoicing(Voice("C5q D5q"), key="C major")
+        >>> g = (("I", "="), ((Pitch("G4"), Pitch("A4")), (Pitch("E4"), Pitch("F4")),
+        ...                   (Pitch("C3"), Pitch("D3"))))
+        >>> genome.normalize(g)[1][2]
+        (Pitch('C3'), Pitch('C3'))
+        """
+        numerals, rows = g
+        cols = [list(col) for col in zip(*rows, strict=True)]
+        for i in range(1, len(numerals)):
+            if numerals[i] == HOLD:
+                cols[i] = cols[i - 1]
+        new = tuple(tuple(col[v] for col in cols) for v in range(self.voices))
+        return g if new == rows else (numerals, new)
+
+    def _build(
+        self, numerals: Sequence[str], rng: Random, *, lead: bool = True
+    ) -> ProgressionGenotype:
+        cols: list[tuple[Pitch, ...]] = []
+        for i, n in enumerate(numerals):
+            if n == HOLD:
+                cols.append(cols[-1])
+            elif lead:
+                cols.append(self.voice(i, n, cols[-1] if cols else None, rng))
+            else:
+                cols.append(tuple(rng.choice(self.candidates(v, i, n)) for v in range(self.voices)))
+        rows = tuple(tuple(col[v] for col in cols) for v in range(self.voices))
+        return tuple(numerals), rows
+
+    # ---------------------------------------------------------------- genotypes
+    def random(self, rng: Random) -> ProgressionGenotype:
+        """Return random numerals with random chord tones in every voice.
+
+        Parameters
+        ----------
+        rng : random.Random
+            The random source.
+
+        Returns
+        -------
+        ProgressionGenotype
+            A random genotype.
+
+        Examples
+        --------
+        >>> from musicai.score import Voice
+        >>> genome = ProgressionVoicing(Voice("C5h D5h"), key="C major")
+        >>> g = genome.random(Random(0))
+        >>> all(n in genome.numerals(i) for i, n in enumerate(g[0]))
+        True
+        """
+        return self._build(
+            [rng.choice(self.numerals(i)) for i in range(self.length)], rng, lead=False
+        )
+
+    def harmonic(self, rng: Random) -> ProgressionGenotype:
+        """Return a random progression (no holds), each chord voice-led from the last.
+
+        Parameters
+        ----------
+        rng : random.Random
+            The random source.
+
+        Returns
+        -------
+        ProgressionGenotype
+            A genotype.
+
+        Examples
+        --------
+        >>> from musicai.score import Voice
+        >>> genome = ProgressionVoicing(Voice("C5h D5h"), key="C major")
+        >>> HOLD in genome.harmonic(Random(0))[0]
+        False
+        """
+        numerals = []
+        for i in range(self.length):
+            options = [n for n in self.numerals(i) if n != HOLD]
+            numerals.append(rng.choice(options))
+        return self._build(numerals, rng)
+
+    def tonic(self, rng: Random) -> ProgressionGenotype:
+        """Return the tonic chord wherever the melody allows it, held elsewhere.
+
+        Like the C-major start of Donnelly and Sheppard (2011): a position whose melody
+        note is not in the tonic triad holds the chord before (or, at the start, takes a
+        random chord).
+
+        Parameters
+        ----------
+        rng : random.Random
+            The random source (used for voicings).
+
+        Returns
+        -------
+        ProgressionGenotype
+            A genotype.
+
+        Examples
+        --------
+        >>> from musicai.score import Voice
+        >>> genome = ProgressionVoicing(Voice("D5h E5h"), key="C major")
+        >>> genome.tonic(Random(0))[0][1]
+        'I'
+        """
+        numerals = []
+        for i in range(self.length):
+            options = self.numerals(i)
+            tonic = next((n for n in options if n in ("I", "i")), None)
+            if tonic is not None:
+                numerals.append(tonic)
+            elif i:
+                numerals.append(HOLD)
+            else:
+                numerals.append(rng.choice(options))
+        return self._build(numerals, rng)
+
+    def decode(self, genotype: ProgressionGenotype) -> Score:
+        """Return the four-part score of a genotype.
+
+        Parameters
+        ----------
+        genotype : ProgressionGenotype
+            Numerals and voicings.
+
+        Returns
+        -------
+        Score
+            The score (see :meth:`FixedRhythmVoices.decode`).
+
+        Examples
+        --------
+        >>> from musicai.score import Voice
+        >>> genome = ProgressionVoicing(Voice("C5w"), key="C major")
+        >>> len(genome.decode(genome.tonic(Random(0))).voices)
+        4
+        """
+        return self._base.decode(genotype[1])
+
+    def encode(self, score: Score) -> ProgressionGenotype:
+        """Return a score's voicings and an analysis of its chords.
+
+        Each sonority (melody plus sampled lower voices) is analyzed in the local key; a
+        chord outside the allowed numerals becomes :data:`HOLD` (or, at the start, the
+        first allowed numeral), so encoding Bach is a projection.
+
+        Parameters
+        ----------
+        score : Score
+            A score (see :meth:`FixedRhythmVoices.encode`).
+
+        Returns
+        -------
+        ProgressionGenotype
+            The genotype (holds keep the score's own pitches).
+
+        Examples
+        --------
+        >>> from musicai.score import Score, Voice
+        >>> genome = ProgressionVoicing(Voice("E5h D5h"), key="C major")
+        >>> s = Score(Voice("E5h D5h") | Voice("G4h G4h") | Voice("C4h B3h") | Voice("C3h G2h"))
+        >>> genome.encode(s)[0]
+        ('I', 'V')
+        """
+        rows = self._base.encode(score)
+        numerals = []
+        for i in range(self.length):
+            chord = Chord([self.melody_pitches[i], *(row[i] for row in rows)])
+            rn = RomanNumeral.analyze(chord, self.key(i))
+            name = None if rn is None else str(rn).rstrip("0123456789") or None
+            if rn is not None and str(rn) in self.numerals(i):
+                numerals.append(str(rn))
+            elif name is not None and name in self.numerals(i):
+                numerals.append(name)
+            elif i:
+                numerals.append(HOLD)
+            else:
+                numerals.append(self.numerals(0)[0])
+        return tuple(numerals), rows
+
+
+def _closest(pool: Sequence[Pitch], target: Pitch | Fraction, rng: Random) -> Pitch:
+    t = target.semitones if isinstance(target, Pitch) else target
+    best = min(abs(p.semitones - t) for p in pool)
+    return rng.choice([p for p in pool if abs(p.semitones - t) == best])
+
+
+def _column(g: ProgressionGenotype, i: int) -> tuple[Pitch, ...]:
+    return tuple(row[i] for row in g[1])
+
+
+def _replace(
+    genome: ProgressionVoicing, g: ProgressionGenotype, i: int, numeral: str, col: Sequence[Pitch]
+) -> ProgressionGenotype:
+    numerals = (*g[0][:i], numeral, *g[0][i + 1 :])
+    rows = tuple((*row[:i], col[v], *row[i + 1 :]) for v, row in enumerate(g[1]))
+    return genome.normalize((numerals, rows))
+
+
+def _chord_site(genome: ProgressionVoicing, g: ProgressionGenotype, rng: Random) -> int | None:
+    sites = [i for i, n in enumerate(g[0]) if n != HOLD]
+    return rng.choice(sites) if sites else None
+
+
+# ---------------------------------------------------------------- operators
+
+
+class ProgressionMutation(abc.ABC):
+    """Base class of :class:`ProgressionVoicing` mutations.
+
+    Subclasses set :attr:`name` and implement ``__call__(genome, genotype, rng)``, which
+    returns a new genotype with holds kept consistent.
+
+    Examples
+    --------
+    >>> from musicai.score import Voice
+    >>> genome = ProgressionVoicing(Voice("C5q D5q E5q"), key="C major")
+    >>> g = genome.tonic(Random(0))
+    >>> all(m(genome, g, Random(1)) is not None for m in progression_mutations())
+    True
+    """
+
+    #: Short identifier, used in operator-rate reports.
+    name: ClassVar[str] = "mutation"
+
+    @abc.abstractmethod
+    def __call__(
+        self, genome: ProgressionVoicing, g: ProgressionGenotype, rng: Random
+    ) -> ProgressionGenotype:
+        """Return a mutated copy of ``g``."""
+
+
+@dataclass(frozen=True)
+class ChangeNumeral(ProgressionMutation):
+    """Give one position another allowed chord (or a hold), voice-led from the one before.
+
+    Examples
+    --------
+    >>> from musicai.score import Voice
+    >>> genome = ProgressionVoicing(Voice("C5q D5q E5q"), key="C major")
+    >>> g = genome.tonic(Random(0))
+    >>> ChangeNumeral()(genome, g, Random(0))[0]
+    ('I', 'V7', 'I')
+    """
+
+    name = "change-numeral"
+
+    @override
+    def __call__(
+        self, genome: ProgressionVoicing, g: ProgressionGenotype, rng: Random
+    ) -> ProgressionGenotype:
+        i = rng.randrange(genome.length)
+        options = [n for n in genome.numerals(i) if n != g[0][i]]
+        if not options:
+            return g
+        n = rng.choice(options)
+        if n == HOLD:
+            return _replace(genome, g, i, n, _column(g, i - 1))
+        prev = _column(g, i - 1) if i else None
+        return _replace(genome, g, i, n, genome.voice(i, n, prev, rng))
+
+
+@dataclass(frozen=True)
+class Revoice(ProgressionMutation):
+    """Move one free voice to another tone of its chord.
+
+    Examples
+    --------
+    >>> from musicai.score import Voice
+    >>> genome = ProgressionVoicing(Voice("C5w"), key="C major")
+    >>> g = genome.tonic(Random(0))
+    >>> Revoice()(genome, g, Random(1)) != g
+    True
+    """
+
+    name = "revoice"
+
+    @override
+    def __call__(
+        self, genome: ProgressionVoicing, g: ProgressionGenotype, rng: Random
+    ) -> ProgressionGenotype:
+        i = _chord_site(genome, g, rng)
+        if i is None:
+            return g
+        v = rng.randrange(genome.voices)
+        col = list(_column(g, i))
+        pool = [p for p in genome.candidates(v, i, g[0][i]) if p != col[v]]
+        if not pool:
+            return g
+        col[v] = rng.choice(pool)
+        return _replace(genome, g, i, g[0][i], col)
+
+
+@dataclass(frozen=True)
+class Invert(ProgressionMutation):
+    """Put another tone of the chord in the bass (the nearest one).
+
+    Examples
+    --------
+    >>> from musicai.score import Voice
+    >>> genome = ProgressionVoicing(Voice("E5w"), key="C major")
+    >>> g = genome.tonic(Random(0))
+    >>> Invert()(genome, g, Random(0))[1][2][0].pitch_name != g[1][2][0].pitch_name
+    True
+    """
+
+    name = "invert"
+
+    @override
+    def __call__(
+        self, genome: ProgressionVoicing, g: ProgressionGenotype, rng: Random
+    ) -> ProgressionGenotype:
+        i = _chord_site(genome, g, rng)
+        if i is None:
+            return g
+        bass = genome.voices - 1
+        col = list(_column(g, i))
+        pool = [
+            p for p in genome.candidates(bass, i, g[0][i]) if p.pitch_name != col[bass].pitch_name
+        ]
+        if not pool:
+            return g
+        col[bass] = _closest(pool, col[bass], rng)
+        return _replace(genome, g, i, g[0][i], col)
+
+
+@dataclass(frozen=True)
+class SmoothVoicing(ProgressionMutation):
+    """Re-voice one chord from the voicing before it (see :meth:`ProgressionVoicing.voice`).
+
+    Examples
+    --------
+    >>> from musicai.score import Voice
+    >>> genome = ProgressionVoicing(Voice("C5h B4h"), key="C major")
+    >>> g = genome.random(Random(5))
+    >>> SmoothVoicing()(genome, g, Random(0))[0] == g[0]
+    True
+    """
+
+    name = "smooth-voicing"
+
+    @override
+    def __call__(
+        self, genome: ProgressionVoicing, g: ProgressionGenotype, rng: Random
+    ) -> ProgressionGenotype:
+        i = _chord_site(genome, g, rng)
+        if i is None:
+            return g
+        prev = _column(g, i - 1) if i else None
+        return _replace(genome, g, i, g[0][i], genome.voice(i, g[0][i], prev, rng))
+
+
+def progression_mutations() -> tuple[ProgressionMutation, ...]:
+    """Return the default mutations for :class:`ProgressionVoicing`.
+
+    Returns
+    -------
+    tuple of ProgressionMutation
+        ChangeNumeral, Revoice, Invert and SmoothVoicing.
+
+    Examples
+    --------
+    >>> [m.name for m in progression_mutations()]
+    ['change-numeral', 'revoice', 'invert', 'smooth-voicing']
+    """
+    return (ChangeNumeral(), Revoice(), Invert(), SmoothVoicing())
+
+
+@dataclass(frozen=True)
+class ProgressionOnePoint:
+    """Cut both parents at one position and swap tails (numerals and voicings together).
+
+    Parameters
+    ----------
+    at : {"any", "beat", "bar", "phrase"}, default "any"
+        Where cuts may fall (any note when the melody offers no such place).
+
+    Examples
+    --------
+    >>> from musicai.score import Voice
+    >>> genome = ProgressionVoicing(Voice("C5q D5q E5q F5q"), key="C major")
+    >>> a, b = genome.harmonic(Random(0)), genome.harmonic(Random(1))
+    >>> c, d = ProgressionOnePoint()(genome, a, b, Random(2))
+    >>> c[0][0] == a[0][0] and c[0][-1] == b[0][-1]
+    True
+    """
+
+    at: str = "any"
+    name: ClassVar[str] = "one-point"
+
+    def __call__(
+        self,
+        genome: ProgressionVoicing,
+        a: ProgressionGenotype,
+        b: ProgressionGenotype,
+        rng: Random,
+    ) -> tuple[ProgressionGenotype, ProgressionGenotype]:
+        """Return the two children."""
+        points = genome.cut_points(self.at) or genome.cut_points("any")
+        if not points:
+            return a, b
+        c = rng.choice(points)
+
+        def cross(x: ProgressionGenotype, y: ProgressionGenotype) -> ProgressionGenotype:
+            numerals = x[0][:c] + y[0][c:]
+            rows = tuple(rx[:c] + ry[c:] for rx, ry in zip(x[1], y[1], strict=True))
+            return genome.normalize((numerals, rows))
+
+        return cross(a, b), cross(b, a)
+
+
+@dataclass(frozen=True)
+class ProgressionRepair:
+    """Apply :class:`~musicai.evo.Repair` to the voicings, keeping the numerals.
+
+    Repair moves pitches by octaves and reorders voices, so every voice keeps a tone of
+    its chord.
+
+    Parameters
+    ----------
+    ranges, order : bool, default True
+        As for :class:`~musicai.evo.Repair`.
+
+    Examples
+    --------
+    >>> from musicai.score import Voice
+    >>> from musicai.theory import Pitch
+    >>> genome = ProgressionVoicing(Voice("C5w"), key="C major")
+    >>> crossed = (("I",), ((Pitch("E3"),), (Pitch("G4"),), (Pitch("C3"),)))
+    >>> ProgressionRepair()(genome, crossed, Random(0))
+    (('I',), ((Pitch('G4'),), (Pitch('E3'),), (Pitch('C3'),)))
+    """
+
+    ranges: bool = True
+    order: bool = True
+
+    def __call__(
+        self, genome: ProgressionVoicing, g: ProgressionGenotype, rng: Random
+    ) -> ProgressionGenotype:
+        """Return the repaired genotype."""
+        rows = Repair(self.ranges, self.order)(genome.base, g[1], rng)
+        return genome.normalize((g[0], rows))

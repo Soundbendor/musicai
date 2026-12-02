@@ -48,6 +48,33 @@ Crossover and repair
    VoiceExchange
    Repair
 
+Progression and voicing
+-----------------------
+
+.. autosummary::
+   :toctree: generated
+
+   ProgressionVoicing
+   default_numerals
+   progression_mutations
+   ProgressionMutation
+   ChangeNumeral
+   Revoice
+   Invert
+   SmoothVoicing
+   ProgressionOnePoint
+   ProgressionRepair
+
+.. data:: ProgressionGenotype
+
+   The genotype of :class:`ProgressionVoicing`: ``(numerals, voicings)``, a tuple of Roman
+   numerals (one per melody note, :data:`HOLD` to keep the previous chord) and a
+   :data:`Genotype` of voicings.
+
+.. data:: HOLD
+
+   ``"="``: the numeral that holds the previous chord.
+
 Genetic algorithm
 -----------------
 

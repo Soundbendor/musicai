@@ -1,6 +1,8 @@
-"""Evolutionary search over scores: genomes, music-aware operators and a GA (milestone M3).
+"""Evolutionary search over scores: genomes, music-aware operators and a GA.
 
-A genome (:class:`FixedRhythmVoices`) turns immutable genotypes into scores. Mutations
+A genome turns immutable genotypes into scores: :class:`FixedRhythmVoices` (a pitch per
+lower voice per melody note) or :class:`ProgressionVoicing` (a Roman numeral and a voicing
+of it per melody note). Mutations
 (scale steps, consonant leaps, chord tones, re-harmonization, ...), crossovers (cuts at
 bar lines, beats or phrase ends; whole-voice exchange) and :class:`Repair` act on
 genotypes. :class:`GeneticAlgorithm` runs the loop with no dependencies;
@@ -37,8 +39,24 @@ from musicai.evo.operators import (
     VoiceExchange,
     default_mutations,
 )
+from musicai.evo.progression import (
+    HOLD,
+    ChangeNumeral,
+    Invert,
+    ProgressionGenotype,
+    ProgressionMutation,
+    ProgressionOnePoint,
+    ProgressionRepair,
+    ProgressionVoicing,
+    Revoice,
+    SmoothVoicing,
+    default_numerals,
+    progression_mutations,
+)
 
 __all__ = [
+    "HOLD",
+    "ChangeNumeral",
     "ChordTone",
     "Crossover",
     "FixedRhythmVoices",
@@ -48,16 +66,26 @@ __all__ = [
     "Genome",
     "Genotype",
     "Individual",
+    "Invert",
     "Leap",
     "Mutation",
     "OnePoint",
+    "ProgressionGenotype",
+    "ProgressionMutation",
+    "ProgressionOnePoint",
+    "ProgressionRepair",
+    "ProgressionVoicing",
     "RandomPitch",
     "Reharmonize",
     "Repair",
     "Repeat",
     "Result",
+    "Revoice",
+    "SmoothVoicing",
     "Step",
     "Swap",
     "VoiceExchange",
     "default_mutations",
+    "default_numerals",
+    "progression_mutations",
 ]
