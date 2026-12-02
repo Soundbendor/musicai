@@ -10,7 +10,8 @@ Three phases:
     ten test chorales (Bach's own harmonizations).
 
 ``ga``
-    One task of the comparison: a chorale, a configuration and a seed. ``rules`` is the
+    One task of the comparison: a chorale, a configuration and a seed (tasks 0-59 with
+    ``FixedRhythmVoices``, 60-119 the same with ``ProgressionVoicing``). ``rules`` is the
     harmonizer's ``ratio`` configuration (the 18 chorale rules); ``style`` adds the five
     ``Likelihood`` rules of the style model, each with weight 1, to the same rule set. The
     GA settings are the harmonizer's (population 100, 300 generations, tonic start,
@@ -36,7 +37,14 @@ import multiprocessing as mp
 import time
 from pathlib import Path
 
-from musicai.evo import FixedRhythmVoices, GAConfig, GeneticAlgorithm, OnePoint
+from musicai.evo import (
+    FixedRhythmVoices,
+    GAConfig,
+    GeneticAlgorithm,
+    OnePoint,
+    ProgressionOnePoint,
+    ProgressionVoicing,
+)
 from musicai.fitness import (
     Context,
     RuleSet,
@@ -61,6 +69,8 @@ TEST = [
     "bach/bwv86.6",
 ]
 CONFIGS = ("rules", "style")
+# Added after the first 60 runs: the same two fitnesses with the ProgressionVoicing genome.
+PROG_CONFIGS = ("prog-rules", "prog-style")
 SEEDS = 3
 ORDERS = (1, 2, 3, 4, 5)
 ORDER = 3
@@ -140,6 +150,7 @@ def score_row(name, score, style):
     return {
         "chorale": name,
         "violations": len(chorale.violations),
+        "by_rule": {r.rule: len(r) for r in chorale if len(r)},
         "style_violations": {r.rule: len(r) for r in report if r.rule.startswith("style-")},
         "style_scores": {r.rule: r.score for r in report if r.rule.startswith("style-")},
         "xent": style.cross_entropy(score),
@@ -147,22 +158,24 @@ def score_row(name, score, style):
 
 
 def tasks():
-    return [(n, c, s) for n in TEST for c in CONFIGS for s in range(SEEDS)]
+    first = [(n, c, s) for n in TEST for c in CONFIGS for s in range(SEEDS)]
+    return first + [(n, c, s) for n in TEST for c in PROG_CONFIGS for s in range(SEEDS)]
 
 
 def ga(task, population, generations):
     name, config, seed = tasks()[task]
     style = StyleModel.load(OUT / "style_model.json")
     bach = load_chorale(name)
-    genome = FixedRhythmVoices(bach)
+    progression = config.startswith("prog-")
+    genome = ProgressionVoicing(bach) if progression else FixedRhythmVoices(bach)
     rules = chorale_rules()
-    if config == "style":
+    if config.endswith("style"):
         rules = RuleSet([*rules, *style.rules()])
     alg = GeneticAlgorithm(
         genome,
         rules,
         GAConfig(population=population, generations=generations, init="tonic"),
-        crossover=OnePoint("any"),
+        crossover=ProgressionOnePoint("any") if progression else OnePoint("any"),
         seed=seed,
     )
     t = time.time()
@@ -175,6 +188,8 @@ def ga(task, population, generations):
         evaluations=result.evaluations,
         fitness=result.history[-1].best,
     )
+    if progression:
+        row["numerals"] = list(result.genotype[0])
     runs = OUT / "runs"
     runs.mkdir(parents=True, exist_ok=True)
     (runs / f"{task:02d}.json").write_text(json.dumps(row, indent=1))
@@ -221,7 +236,7 @@ def summarize():
         )
     runs = [json.loads(p.read_text()) for p in sorted((OUT / "runs").glob("*.json"))]
     groups = {"Bach": info["bach"]}
-    for c in CONFIGS:
+    for c in CONFIGS + PROG_CONFIGS:
         groups[f"GA: {c}"] = [r for r in runs if r["config"] == c]
     lines += [
         "",

@@ -36,6 +36,11 @@
   Witten-Bell-smoothed `NGramModel`, and `StyleModel`, fitted to a corpus with thresholds
   calibrated by cross-validation, saved as JSON, and turned into located `Likelihood` rules
   that mix with the chorale rules in a `RuleSet`. `Rule.name` may now be set per instance.
+  The `ProgressionVoicing` genome (`musicai.evo.progression`): a Roman numeral (or a hold) and
+  a voicing of its chord per melody note, with `default_numerals`, voice-led `voice()`, and
+  its operators `ChangeNumeral`, `Revoice`, `Invert`, `SmoothVoicing`, `ProgressionOnePoint`
+  and `ProgressionRepair`. `GeneticAlgorithm` runs either genome and picks matching default
+  operators; `Individual.genotype` and `Result.genotype` are typed `Any`.
 - Python 3.12 is supported.
 - Faster: exact numbers convert to `Fraction` without revalidation (evaluating a rule set is
   about a third faster).

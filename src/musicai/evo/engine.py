@@ -4,14 +4,36 @@ from __future__ import annotations
 
 import math
 import random
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass, field
+from typing import Any, Protocol
 
-from musicai.evo.genome import FixedRhythmVoices, Genotype
-from musicai.evo.operators import Crossover, Mutation, OnePoint, Repair, default_mutations
+from musicai.evo.genome import FixedRhythmVoices
+from musicai.evo.operators import OnePoint, Repair, default_mutations
+from musicai.evo.progression import (
+    ProgressionOnePoint,
+    ProgressionRepair,
+    ProgressionVoicing,
+    progression_mutations,
+)
 from musicai.score.score import Score
 
 __all__ = ["GAConfig", "GenerationStats", "GeneticAlgorithm", "Individual", "Result"]
+
+
+class _Operator(Protocol):
+    """A mutation or repair: ``op(genome, genotype, rng) -> genotype``."""
+
+    def __call__(self, genome: Any, g: Any, rng: random.Random, /) -> Any: ...
+
+
+class _Mutation(_Operator, Protocol):
+    @property
+    def name(self) -> str: ...
+
+
+class _Crossover(Protocol):
+    def __call__(self, genome: Any, a: Any, b: Any, rng: random.Random, /) -> tuple[Any, Any]: ...
 
 
 @dataclass(frozen=True)
@@ -41,7 +63,8 @@ class GAConfig:
     min_rate : float
         Floor on any operator's probability before renormalizing.
     init : {"harmonic", "tonic", "random"}
-        How to draw the first generation (see :class:`FixedRhythmVoices`).
+        How to draw the first generation (the genome's method of that name, see
+        :class:`FixedRhythmVoices` and :class:`ProgressionVoicing`).
     target : float
         Stop early once the best fitness reaches this.
 
@@ -70,7 +93,7 @@ class Individual:
 
     Parameters
     ----------
-    genotype : Genotype
+    genotype : object
         The genotype.
     fitness : float
         Its fitness.
@@ -83,7 +106,7 @@ class Individual:
     0.5
     """
 
-    genotype: Genotype
+    genotype: Any
     fitness: float
     rates: tuple[float, ...]
 
@@ -121,7 +144,7 @@ class Result:
     ----------
     best : Score
         The fittest score found.
-    genotype : Genotype
+    genotype : object
         Its genotype.
     fitness : float
         Its fitness.
@@ -146,7 +169,7 @@ class Result:
     """
 
     best: Score
-    genotype: Genotype
+    genotype: Any
     fitness: float
     history: tuple[GenerationStats, ...]
     evaluations: int
@@ -159,7 +182,7 @@ class GeneticAlgorithm:
 
     Parameters
     ----------
-    genome : FixedRhythmVoices
+    genome : FixedRhythmVoices or ProgressionVoicing
         The representation.
     fitness : callable
         ``fitness(score) -> float``, larger is better (a
@@ -167,11 +190,13 @@ class GeneticAlgorithm:
     config : GAConfig, optional
         Settings.
     mutations : sequence of Mutation, optional
-        Mutation operators (default :func:`~musicai.evo.default_mutations`).
+        Mutation operators (default :func:`~musicai.evo.default_mutations`, or
+        :func:`~musicai.evo.progression_mutations` for a ``ProgressionVoicing``).
     crossover : Crossover, optional
-        Default ``OnePoint("bar")``.
-    repair : Repair or None, optional
-        Applied to every child; default ``Repair()``. ``None`` disables repair.
+        Default ``OnePoint("bar")`` (``ProgressionOnePoint("bar")``).
+    repair : Repair, None or "default", optional
+        Applied to every child; by default ``Repair()`` (``ProgressionRepair()``).
+        ``None`` disables repair.
     seed : int or None, optional
         Seed for a private :class:`random.Random`, so runs are reproducible.
 
@@ -193,35 +218,45 @@ class GeneticAlgorithm:
 
     def __init__(
         self,
-        genome: FixedRhythmVoices,
+        genome: FixedRhythmVoices | ProgressionVoicing,
         fitness: Callable[[Score], float],
         config: GAConfig | None = None,
         *,
-        mutations: Sequence[Mutation] | None = None,
-        crossover: Crossover | None = None,
-        repair: Repair | None = Repair(),  # noqa: B008 - immutable default
+        mutations: Sequence[_Mutation] | None = None,
+        crossover: _Crossover | None = None,
+        repair: _Operator | str | None = "default",
         seed: int | None = None,
     ) -> None:
         self.genome = genome
         self.fitness = fitness
         self.config = config or GAConfig()
-        self.mutations = tuple(mutations) if mutations is not None else default_mutations()
+        progression = isinstance(genome, ProgressionVoicing)
+        if mutations is None:
+            mutations = progression_mutations() if progression else default_mutations()
+        self.mutations: tuple[_Mutation, ...] = tuple(mutations)
         if not self.mutations:
             msg = "give at least one mutation operator"
             raise ValueError(msg)
-        self.crossover = crossover or OnePoint("bar")
-        self.repair = repair
+        if crossover is None:
+            crossover = ProgressionOnePoint("bar") if progression else OnePoint("bar")
+        self.crossover: _Crossover = crossover
+        if isinstance(repair, str):
+            if repair != "default":
+                msg = f"repair must be an operator, None or 'default', got {repair!r}"
+                raise ValueError(msg)
+            repair = ProgressionRepair() if progression else Repair()
+        self.repair: _Operator | None = repair
         self.rng = random.Random(seed)
-        self._cache: dict[Genotype, float] = {}
+        self._cache: dict[Hashable, float] = {}
 
     # ---------------------------------------------------------------- pieces
-    def evaluate(self, genotype: Genotype) -> float:
+    def evaluate(self, genotype: Any) -> float:
         """Return the fitness of a genotype (cached).
 
         Parameters
         ----------
-        genotype : Genotype
-            The genotype.
+        genotype : object
+            A genotype of the genome.
 
         Returns
         -------
@@ -244,7 +279,7 @@ class GeneticAlgorithm:
             self._cache[genotype] = f
         return f
 
-    def _initial(self) -> Genotype:
+    def _initial(self) -> Any:
         init = self.config.init
         if init == "harmonic":
             g = self.genome.harmonic(self.rng)
@@ -257,7 +292,7 @@ class GeneticAlgorithm:
             raise ValueError(msg)
         return self._repaired(g)
 
-    def _repaired(self, g: Genotype) -> Genotype:
+    def _repaired(self, g: Any) -> Any:
         return g if self.repair is None else self.repair(self.genome, g, self.rng)
 
     def _select(self, pop: Sequence[Individual]) -> Individual:
@@ -272,13 +307,13 @@ class GeneticAlgorithm:
         total = sum(raw)
         return tuple(r / total for r in raw)
 
-    def _mutate(self, g: Genotype, rates: tuple[float, ...]) -> Genotype:
+    def _mutate(self, g: Any, rates: tuple[float, ...]) -> Any:
         for _ in range(self.config.mutations):
             op = self.rng.choices(self.mutations, weights=rates)[0]
             g = op(self.genome, g, self.rng)
         return g
 
-    def _child(self, g: Genotype, rates: tuple[float, ...]) -> Individual:
+    def _child(self, g: Any, rates: tuple[float, ...]) -> Individual:
         rates = self._perturb(rates)
         g = self._repaired(self._mutate(g, rates))
         return Individual(g, self.evaluate(g), rates)
