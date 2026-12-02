@@ -49,10 +49,28 @@ def _require() -> Any:
     return music21
 
 
+#: Denominators of notatable quarter lengths: powers of two up to 64 times small tuplet factors.
+_GRID = tuple(2**k * t for k in range(7) for t in (1, 3, 5, 7))
+
+
 def _frac(ql: float | Fraction) -> Fraction:
-    """Return a music21 quarter length (float or Fraction) as an exact Fraction."""
+    """Return a music21 quarter length (float or Fraction) as an exact Fraction.
+
+    music21 gives exact Fractions for tuplets and floats for binary values. A float whose
+    exact value has a larger denominator than any notatable value (music21 produces these
+    when it rescales an overfull bar, e.g. 1365/1024 for 4/3) is snapped to the nearest
+    value on the notation grid, the simplest within 1/1024 of a quarter (audit finding I2);
+    a float with no such neighbor is kept exactly.
+    """
     f = Fraction(ql)
-    return f.limit_denominator(1 << 16) if f.denominator > 1 << 16 else f
+    # Real binary values reduce to small numerators (dotted values: 3, 7, 15, ...).
+    if isinstance(ql, Fraction) or f.denominator <= 64 or f.numerator <= 63:
+        return f.limit_denominator(1 << 16) if f.denominator > 1 << 16 else f
+    for d in sorted(_GRID):  # the simplest value within 1/1024 of a quarter
+        x = Fraction(round(f * d), d)
+        if abs(x - f) <= Fraction(1, 1024):
+            return x
+    return f
 
 
 def _pitch(p: Any) -> Pitch:
@@ -78,8 +96,10 @@ def _event(n: Any, d: Duration) -> Event:
     """Convert one music21 note, chord or rest of length ``d``."""
     if n.isRest:
         return Rest(d, fermata=_marks(n)["fermata"])
-    if n.isChord:
+    if n.isChord and len(n.pitches) > 1:
         return ChordEvent([_pitch(p) for p in n.pitches], d, **_marks(n))
+    if n.isChord:  # a one-note chord is a note
+        return Note(_pitch(n.pitches[0]), d, **_marks(n))
     return Note(_pitch(n.pitch), d, **_marks(n))
 
 
@@ -97,9 +117,17 @@ def _voice_from_stream(stream: Any) -> tuple[Voice, int]:
     pos = Fraction(0)
     dropped = 0
     held: Event | None = None  # a tied note waiting for its continuation
-    for n in stream.flatten().notesAndRests:
+    items = list(stream.flatten().notesAndRests)
+    starts = [_frac(n.offset) / 4 for n in items]
+    for k, n in enumerate(items):
         ql = _frac(n.duration.quarterLength)
-        start = _frac(n.offset) / 4
+        start = starts[k]
+        if n.isRest and ql > 0:
+            # music21 can stretch a whole rest to fill a longer bar (e.g. before a chord in
+            # 5/4); a rest never runs past the next event's start (audit finding I1).
+            after = [t for t in starts[k + 1 :] if t > start]
+            if after:
+                ql = min(ql, (min(after) - start) * 4)
         if ql == 0 or start < pos:  # grace note, or an overlap inside one voice
             dropped += ql == 0
             continue

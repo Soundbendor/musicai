@@ -703,7 +703,7 @@ class JustIntonation(Immutable):
 
     Parameters
     ----------
-    tonic : Pitch
+    tonic : Pitch or str
         The pitch with ratio 1.
     tonic_frequency : float, optional
         Its frequency in Hz (default: its 12-tone equal-tempered frequency at A4 = 440).
@@ -726,10 +726,15 @@ class JustIntonation(Immutable):
 
     def __init__(
         self,
-        tonic: Pitch,
+        tonic: Pitch | str,
         tonic_frequency: float | None = None,
         ratios: Mapping[Interval, Fraction] | None = None,
     ) -> None:
+        value: object = Pitch(tonic) if isinstance(tonic, str) else tonic
+        if not isinstance(value, Pitch):  # e.g. a PitchName, which has no octave (audit T1)
+            msg = f"the tonic must be a Pitch with an octave, such as 'C4', got {tonic!r}"
+            raise TypeError(msg)
+        tonic = value
         self._set("_tonic", tonic)
         self._set(
             "_tonic_f",

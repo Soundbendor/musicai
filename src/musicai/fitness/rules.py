@@ -192,11 +192,28 @@ class AugmentedLeap(Rule):
                 a = abs(m.interval)
                 if a.number == 1:
                     continue
-                if a.quality in _AUGMENTED:
+                quality = _quality(a)
+                if quality in _AUGMENTED:
                     found.append(self._violation(m.offset, (m.voice,), f"augmented leap {a}"))
-                elif self.diminished and a.quality in _DIMINISHED and a.number != 8:
+                elif self.diminished and quality in _DIMINISHED and a.number != 8:
                     found.append(self._violation(m.offset, (m.voice,), f"diminished leap {a}"))
         return self._result(n, found)
+
+
+def _quality(a: Interval) -> Quality:
+    """Return an ascending interval's quality, or the outermost one past the named qualities.
+
+    Extreme spellings can give intervals more than triply augmented or diminished, which
+    have no quality name (audit finding T3).
+    """
+    try:
+        return a.quality
+    except ValueError:
+        simple = (a.number - 1) % 7 + 1
+        ref = Interval(f"{'P' if simple in (1, 4, 5) else 'M'}{a.number}")
+        return (
+            Quality.TRIPLY_AUGMENTED if a.semitones > ref.semitones else Quality.TRIPLY_DIMINISHED
+        )
 
 
 @dataclass(frozen=True)
@@ -613,8 +630,10 @@ class CompleteChord(Rule):
     """Every full sonority on a beat sounds at least three different pitch names.
 
     A triad may omit its fifth (three roots and a third), but four voices sounding only
-    two pitch names (a bare third, or an open fifth whose third is missing) count against
-    it. Non-chord tones count as names. The final chord is exempt.
+    two pitch names of a recognized chord (a bare third) count against it. Sonorities that
+    are not recognized chords, such as an open fifth with no third, are skipped here and
+    flagged by :class:`Harmony` instead. Non-chord tones count as names. The final chord
+    is exempt.
 
     Examples
     --------

@@ -612,7 +612,8 @@ class MeterMap(Immutable):
         Parameters
         ----------
         bar : int
-            Bar number (0 is the pickup and starts at offset 0).
+            Bar number (0 is the pickup and starts at offset 0; with no pickup, bar 0 is
+            empty and starts where bar 1 does).
 
         Returns
         -------

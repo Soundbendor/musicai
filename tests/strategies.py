@@ -77,7 +77,7 @@ event_durations = st.builds(lambda n, k: Duration(n, 2**k), st.integers(1, 6), s
 notes = st.builds(Note, whole_pitches, event_durations, fermata=st.booleans())
 rests = st.builds(Rest, event_durations)
 chord_events = st.builds(
-    ChordEvent, st.lists(whole_pitches, min_size=1, max_size=4, unique=True), event_durations
+    ChordEvent, st.lists(whole_pitches, min_size=2, max_size=4, unique=True), event_durations
 )
 events = st.one_of(notes, notes, notes, rests, chord_events)
 voices = st.lists(events, max_size=12).map(Voice)

@@ -930,7 +930,8 @@ class Result:
     fitness : float
         Its fitness, in ``[0, 3]``.
     history : tuple of Generation
-        One entry per generation.
+        One entry per generation, starting with the initial population (generation 0),
+        so it has ``generations + 1`` entries.
     evaluations : int
         Distinct chromosomes evaluated.
     population : tuple of Individual
