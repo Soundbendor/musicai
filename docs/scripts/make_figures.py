@@ -6,6 +6,7 @@ installed::
     python docs/scripts/make_figures.py            # everything
     python docs/scripts/make_figures.py 2011       # only the 2011 reproduction
     python docs/scripts/make_figures.py revisited  # only the revisited GA (from its results)
+    python docs/scripts/make_figures.py gallery    # only the M4 gallery (from its results)
 """
 
 import json
@@ -20,7 +21,8 @@ from musicai.io import load_chorale
 from musicai.score import Part, Score, Voice
 
 STATIC = Path(__file__).resolve().parents[1] / "_static"
-RESULTS = Path(__file__).resolve().parents[2] / "experiments" / "revisited" / "results"
+EXPERIMENTS = Path(__file__).resolve().parents[2] / "experiments"
+RESULTS = EXPERIMENTS / "revisited" / "results"
 
 
 # Categorical slots 1-4 of the default chart palette (validated together), the ink and
@@ -132,9 +134,96 @@ def main() -> None:
     if sys.argv[1:] == ["revisited"]:
         revisited_figures()
         return
+    if sys.argv[1:] == ["gallery"]:
+        gallery_figures()
+        return
     chorale_figures()
     reproduction_2011()
     revisited_figures()
+    gallery_figures()
+
+
+GALLERY = {
+    # file stem: (results file, title)
+    "gallery-rules": ("style_fitness/results/scores/bwv269_rules", "GA, chorale rules"),
+    "gallery-style": ("style_fitness/results/scores/bwv269_style", "GA, rules + style"),
+    "gallery-prog-rules": (
+        "style_fitness/results/scores/bwv269_prog-rules",
+        "Chords first, chorale rules",
+    ),
+    "gallery-prog-style": (
+        "style_fitness/results/scores/bwv269_prog-style",
+        "Chords first, rules + style",
+    ),
+    "gallery-slow": (
+        "map_elites/results/scores/bwv269_progression_slow-harmony",
+        "MAP-Elites, slowest harmony",
+    ),
+    "gallery-fast": (
+        "map_elites/results/scores/bwv269_progression_fast-harmony",
+        "MAP-Elites, fastest harmony",
+    ),
+}
+
+
+def gallery_figures() -> None:
+    """Engrave the opening of each M4 harmonization of BWV 269 (seed 0) from saved results."""
+    from music21 import converter  # noqa: PLC0415
+
+    from musicai.io import from_music21  # noqa: PLC0415
+
+    bach = load_chorale(1)
+    for stem, (path, title) in GALLERY.items():
+        saved = from_music21(converter.parse(str(EXPERIMENTS / f"{path}.musicxml")))
+        score = Score(saved.parts, meter=bach.meter_map, key=bach.key_map)
+        excerpt = score.bars(0, 4).with_metadata(title=f"BWV 269: {title}")
+        (STATIC / f"{stem}.svg").write_text(excerpt.to_svg(pageWidth=1500)[0], encoding="utf-8")
+    pareto_figure()
+    print("gallery figures written")
+
+
+def pareto_figure() -> None:
+    """Plot the seed-0 Pareto fronts for BWV 269 beside the single-objective GAs and Bach."""
+    import matplotlib as mpl  # noqa: PLC0415
+
+    mpl.use("svg")
+    import matplotlib.pyplot as plt  # noqa: PLC0415
+
+    mpl.rcParams["svg.fonttype"] = "none"
+
+    def bits(row: dict) -> float:
+        return sum(row["xent"].values()) / len(row["xent"])
+
+    fronts = {}
+    for f in sorted((EXPERIMENTS / "pareto/results/runs").glob("*.json")):
+        r = json.loads(f.read_text())
+        if r["chorale"] == "bach/bwv269" and r["seed"] == 0:
+            fronts[r["genome"]] = r["front"]
+    ga = {}
+    for f in sorted((EXPERIMENTS / "style_fitness/results/runs").glob("*.json")):
+        r = json.loads(f.read_text())
+        if r["chorale"] == "bach/bwv269" and r["seed"] == 0:
+            ga[r["config"]] = (r["violations"], bits(r))
+    fit = json.loads((EXPERIMENTS / "style_fitness/results/fit.json").read_text())
+    (bach,) = [b for b in fit["bach"] if b["chorale"] == "bach/bwv269"]
+    fig, ax = plt.subplots(figsize=(7, 4), facecolor=SURFACE)
+    _axes(ax, "BWV 269: Pareto fronts and single-objective runs (seed 0)", "Bits per token")
+    ax.set_xlabel("Chorale-rule violations", color=MUTED)
+    labels = {"fixed": "NSGA-II, note by note", "progression": "NSGA-II, chords first"}
+    for k, (kind, front) in enumerate(sorted(fronts.items())):
+        xs, ys = zip(*front, strict=True)
+        ax.step(xs, ys, where="post", color=SERIES[k], linewidth=2, label=labels[kind])
+        ax.plot(xs, ys, "o", color=SERIES[k], markersize=5)
+    names = {"rules": "GA rules", "style": "GA style", "prog-rules": "GA chords-first rules",
+             "prog-style": "GA chords-first style"}  # fmt: skip
+    for config, (v, b) in ga.items():
+        ax.plot([v], [b], "s", color=MUTED, markersize=5)
+        ax.annotate(names[config], (v, b), xytext=(6, 0), textcoords="offset points",
+                    va="center", color=INK, fontsize=8)  # fmt: skip
+    _label(ax, bach["violations"], bits(bach), "Bach", SERIES[2])
+    ax.legend(frameon=False, fontsize=8, loc="upper right", labelcolor=INK)
+    fig.tight_layout()
+    fig.savefig(STATIC / "gallery-pareto.svg", facecolor=SURFACE)
 
 
 def chorale_figures() -> None:

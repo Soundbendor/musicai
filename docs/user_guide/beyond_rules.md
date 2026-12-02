@@ -169,3 +169,6 @@ exactly three whole notes:
 
 Any fitness on a voice works here: a style model's surprisal, rules on the melody, or a
 target contour. {func}`~musicai.evo.gp.to_deap` exports the primitive set to DEAP's typed GP.
+
+The {doc}`gallery` shows what each of these searches writes for one chorale, and compares
+them on the ten held-out test chorales.

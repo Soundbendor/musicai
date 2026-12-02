@@ -9,10 +9,11 @@ algorithms and genetic programming can search over music directly.
 
 **Status:** in development. Implemented: the theory algebra (`musicai.theory`, milestone M1), the
 score layer with MusicXML export, music21 import of the Bach chorales and Verovio rendering
-(`musicai.score`, `musicai.io`, M2), and chorale-rule fitness with a genetic algorithm that
+(`musicai.score`, `musicai.io`, M2), chorale-rule fitness with a genetic algorithm that
 harmonizes chorale melodies (`musicai.fitness`, `musicai.evo`, M3), with a reproduction of
-Donnelly and Sheppard's (2011) GA and a revisited version of it. Next: statistical fitness,
-multi-objective and quality-diversity search, and GP primitives (M4).
+Donnelly and Sheppard's (2011) GA and a revisited version of it, and (M4) n-gram style
+models, a chords-first genome, multi-objective search through pymoo, MAP-Elites and typed
+genetic programming. Next: the 1.0 release (M5).
 
 ```python
 >>> from musicai.score import Voice
