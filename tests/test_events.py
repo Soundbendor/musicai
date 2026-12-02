@@ -72,7 +72,7 @@ def test_chord_event() -> None:
 
 
 def test_equality_is_by_type() -> None:
-    assert Note("C4", "q") != ChordEvent("C4", "q")
+    assert Note("C4", "q") != ChordEvent("C4 C4", "q")
     assert Rest("q") != Rest("q", fermata=True)
     assert Note("C4", "q") != "C4q"
 

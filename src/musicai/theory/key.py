@@ -179,7 +179,15 @@ class ScaleDegree(Immutable):
         return f"ScaleDegree({self._number}{f', {self._alter!r}' if self._alter else ''})"
 
     def __str__(self) -> str:
-        acc = Accidental.from_alter(self._alter).text if self._alter else ""
+        if not self._alter:
+            return str(self._number)
+        try:
+            acc = Accidental.from_alter(self._alter).text
+        except ValueError:  # beyond the named accidentals (audit finding T4)
+            whole, rest = divmod(abs(self._alter), 1)
+            if rest:
+                return f"{self._number}{self._alter:+}"
+            acc = ("#" if self._alter > 0 else "b") * int(whole)
         return f"{acc}{self._number}"
 
     def __reduce__(self) -> tuple[type[ScaleDegree], tuple[int, Fraction]]:
@@ -199,7 +207,8 @@ class Scale(Immutable):
     Raises
     ------
     ValueError
-        If the intervals do not start with P1 or do not ascend within an octave.
+        If the intervals do not start with P1 or do not ascend within an octave, or a
+        degree needs an accidental beyond the named ones (a scale on ``D#+``, say).
 
     Examples
     --------
@@ -225,6 +234,12 @@ class Scale(Immutable):
         if any(not (a < b) for a, b in itertools.pairwise(ivs)) or ivs[-1] >= Interval("P8"):
             msg = "a scale's intervals must ascend within one octave"
             raise ValueError(msg)
+        try:  # spell every degree now, not on first use (audit finding T2)
+            for i in ivs:
+                t + i
+        except ValueError as exc:
+            msg = f"the scale on {t} cannot be spelled: {exc}"
+            raise ValueError(msg) from None
         self._set("_tonic", t)
         self._set("_intervals", ivs)
 
@@ -517,6 +532,7 @@ class Key(Immutable):
                 md = mode
             else:
                 md = Mode.MINOR if m["tonic"][0].islower() else Mode.MAJOR
+        Scale.from_mode(t, md)  # raises now if the scale cannot be spelled (audit T2)
         self._set("_tonic", t)
         self._set("_mode", md)
 
