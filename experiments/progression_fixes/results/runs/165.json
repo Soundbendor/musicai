@@ -1,0 +1,58 @@
+{
+ "violations": 2,
+ "by_rule": {
+  "voice-overlap": 1,
+  "parallel-perfects": 1
+ },
+ "cadence_violations": 2,
+ "cadences": 3,
+ "functions": {
+  "tonic": 7,
+  "dominant": 5,
+  "subdominant": 2,
+  "other": 5
+ },
+ "bass_median": 48.0,
+ "xent": {
+  "scale-degree": 2.189995572862813,
+  "melodic-interval": 2.405341578497732,
+  "bass-motion": 3.333970986061948,
+  "roman-numeral": 5.064894325656346,
+  "voicing": 6.578955174162458
+ },
+ "bits": 3.9146315274482597,
+ "chorale": "bach/bwv281",
+ "config": "style-base",
+ "seed": 0,
+ "seconds": 180.1,
+ "evaluations": 13320,
+ "fitness": 0.9898510627002765,
+ "numerals": [
+  "I",
+  "I",
+  "V",
+  "I",
+  "viio",
+  "I",
+  "I",
+  "IV",
+  "I",
+  "=",
+  "I",
+  "ii7",
+  "I",
+  "iii",
+  "=",
+  "=",
+  "I",
+  "=",
+  "=",
+  "V",
+  "=",
+  "=",
+  "iii",
+  "V7",
+  "=",
+  "I"
+ ]
+}

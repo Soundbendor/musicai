@@ -18,6 +18,7 @@ from musicai.fitness import (
     LeapSize,
     OpeningChord,
     ParallelPerfects,
+    PhraseCadence,
     PhraseEnding,
     Rule,
     RuleResult,
@@ -283,6 +284,38 @@ def test_phrase_ending() -> None:
     r = PhraseEnding()(s)
     assert r.opportunities == 1
     assert [v.message for v in r] == ["phrase ends on C major"]  # first inversion
+
+
+# Interior phrase endings (the first fermata), each followed by a final C major chord.
+CADENCES = [
+    # (case, soprano, alto, tenor, bass, cadential?)
+    ("V-I authentic", "D5q C5q^ C5h", "B4q G4q G4h", "G4q E4q E4h", "G2q C3q C3h", True),
+    ("V/V-V in G", "A4q B4q^ C5h", "F#4q G4q G4h", "D4q D4q E4h", "D3q G2q C3h", True),
+    ("vii°-I", "D5q C5q^ C5h", "F4q E4q G4h", "B3q C4q E4h", "D3q C3q C3h", True),
+    ("IV-I plagal", "C5q C5q^ C5h", "A4q G4q G4h", "F4q E4q E4h", "F3q C3q C3h", True),
+    ("I-V half", "C5q B4q^ C5h", "G4q G4q G4h", "E4q D4q E4h", "C3q G2q C3h", True),
+    ("IV-V half", "C5q B4q^ C5h", "A4q G4q G4h", "F4q D4q E4h", "F3q G3q C3h", True),
+    ("iii-I", "B4q C5q^ C5h", "G4q G4q G4h", "E4q E4q E4h", "E3q C3q C3h", False),
+    ("vi-V", "C5q B4q^ C5h", "A4q G4q G4h", "E4q D4q E4h", "A2q G2q C3h", False),
+]
+
+
+@pytest.mark.parametrize(("case", "s", "a", "t", "b", "ok"), CADENCES, ids=[c[0] for c in CADENCES])
+def test_phrase_cadence(case: str, s: str, a: str, t: str, b: str, ok: bool) -> None:
+    r = PhraseCadence()(satb(s, a, t, b))
+    assert r.opportunities == 1
+    assert (not r.violations) == ok, [v.message for v in r]
+
+
+def test_phrase_cadence_message_and_scope() -> None:
+    r = PhraseCadence()(satb(*CADENCES[-2][1:5]))
+    assert [v.message for v in r] == [
+        "phrase cadence approached from E minor (root falls a major third to C major)"
+    ]
+    # The final fermata belongs to FinalCadence; no fermata means nothing to check.
+    assert PhraseCadence()(satb("B4q C5q^", "G4q G4q^", "E4q E4q^", "E3q C3q^")).opportunities == 0
+    assert PhraseCadence()(satb("B4q C5q", "G4q G4q", "E4q E4q", "E3q C3q")).opportunities == 0
+    assert PhraseCadence() not in chorale_rules().rules
 
 
 def test_violations_are_sorted_and_located() -> None:
