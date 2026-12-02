@@ -74,6 +74,7 @@ Form
    OpeningChord
    FinalCadence
    PhraseEnding
+   PhraseCadence
 
 Style models
 ------------

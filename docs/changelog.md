@@ -50,6 +50,9 @@
   `motif_primitives` (concatenation, diatonic shift and inversion, retrograde, augmentation,
   halves), a dependency-free `GeneticProgramming` loop and `to_deap` export.
   The pymoo adapter deduplicates its population and front by decoded score, not genotype.
+- `NumeralPrior` (a corpus-fitted bias for `ProgressionVoicing`'s chord choices, saved as
+  JSON) and the `PhraseCadence` rule (cadential root motion at interior phrase endings,
+  in any key); both opt-in (`experiments/progression_fixes`).
 - Audit (1,208 bug-hunt tests in `tests/audit/`, findings in `AUDIT.md`). Changes: a
   `ChordEvent` needs at least two pitches; `Scale` and `Key` reject unspellable tonics when
   constructed; `JustIntonation` accepts a pitch string; `str` and `repr` of scale degrees and

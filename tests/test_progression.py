@@ -14,6 +14,7 @@ from musicai.evo import (
     GAConfig,
     GeneticAlgorithm,
     Invert,
+    NumeralPrior,
     OnePoint,
     ProgressionGenotype,
     ProgressionOnePoint,
@@ -275,3 +276,80 @@ class TestGA:
         ga = GeneticAlgorithm(FixedRhythmVoices(MELODY, key="C major"), chorale_rules())
         assert ga.crossover == OnePoint("bar")
         assert ga.repair == Repair()
+
+
+# ---------------------------------------------------------------- NumeralPrior
+
+
+BACHLIKE = NumeralPrior({"^": {"I": 50}, "I": {"V": 40, "IV": 10}, "V": {"I": 40, "vi": 5}})
+
+
+def test_prior_probabilities_and_validation() -> None:
+    assert BACHLIKE.probability("I", "V", ("V", "IV")) == pytest.approx(41 / 52)
+    assert BACHLIKE.probability("ii", "V", ("V", "IV")) == 0.5  # unseen context: uniform
+    with pytest.raises(ValueError, match="smoothing"):
+        NumeralPrior({}, smoothing=0)
+    with pytest.raises(ValueError, match="non-negative"):
+        NumeralPrior({"I": {"V": -1}})
+    with pytest.raises(ValueError, match="numeral prior"):
+        NumeralPrior.from_dict({"format": "other"})
+    assert NumeralPrior.from_dict(BACHLIKE.to_dict()) == BACHLIKE
+    assert NumeralPrior({}) != BACHLIKE
+    assert "contexts" in repr(BACHLIKE)
+
+
+def test_prior_choose_follows_weights() -> None:
+    rng = Random(0)
+    draws = [BACHLIKE.choose("I", ("V", "IV"), rng) for _ in range(4000)]
+    assert draws.count("V") / len(draws) == pytest.approx(41 / 52, abs=0.03)
+
+
+def test_prior_fit_counts_holds_and_skips() -> None:
+    s = Score(
+        Voice("E5q D5q C5h") | Voice("G4q G4q G4h") | Voice("C4q B3q E4h") | Voice("C3q G2q C3h"),
+        key="C major",
+    )
+    prior = NumeralPrior.fit([s, s])
+    assert prior.counts == {"^": {"I": 2.0}, "I": {"V": 2.0}, "V": {"I": 2.0}}
+    held = Score(
+        Voice("E5q F5q E5h") | Voice("C5q C5q C5h") | Voice("G4q G4q G4h") | Voice("C3q C3q C3h"),
+        key="C major",
+    )
+    assert NumeralPrior.fit([held]).counts["I"] == {"=": 1.0, "I": 1.0}
+    gap = Score(
+        Voice("E5q D5q") | Voice("rq G4q") | Voice("C4q B3q") | Voice("C3q G2q"), key="C major"
+    )
+    with pytest.raises(ValueError, match="silent"):
+        NumeralPrior.fit([gap])
+    assert NumeralPrior.fit([gap, s], errors="skip").counts == NumeralPrior.fit([s]).counts
+    with pytest.raises(ValueError, match="errors"):
+        NumeralPrior.fit([s], errors="ignore")
+
+
+def test_prior_biases_the_genome() -> None:
+    strong = NumeralPrior({"^": {"I": 10**6}, "I": {"V": 10**6}, "V": {"I": 10**6}})
+    genome = ProgressionVoicing(MELODY, key="C major", prior=strong)
+    assert genome.prior is strong
+    rng = Random(1)
+    g = genome.harmonic(rng)
+    check(genome, g)
+    # Wherever the melody allows the prior's choice, the genome takes it.
+    for i, n in enumerate(g[0]):
+        prev = g[0][i - 1] if i else "^"
+        want = {"^": "I", "I": "V", "V": "I"}.get(prev)
+        if want in genome.numerals(i):
+            assert n == want, (i, prev, n)
+    for _ in range(50):
+        g = ChangeNumeral()(genome, g, rng)
+        check(genome, g)
+    check(genome, genome.random(rng))
+
+
+@given(seeds)
+def test_no_prior_is_uniform_as_before(seed: int) -> None:
+    # Without a prior the genome draws exactly as M4 did (same random stream).
+    rng = Random(seed)
+    expected = [
+        rng.choice([n for n in GENOME.numerals(i) if n != HOLD]) for i in range(GENOME.length)
+    ]
+    assert list(GENOME.harmonic(Random(seed))[0]) == expected

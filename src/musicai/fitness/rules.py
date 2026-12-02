@@ -32,6 +32,7 @@ __all__ = [
     "LeapSize",
     "OpeningChord",
     "ParallelPerfects",
+    "PhraseCadence",
     "PhraseEnding",
     "SeventhResolution",
     "SixFour",
@@ -833,6 +834,103 @@ class PhraseEnding(Rule):
                 msg = f"phrase ends on {_name(ctx, i)}"
                 found.append(self._violation(ctx.verticalities[i].offset, (), msg))
         return self._result(n, found)
+
+
+_LEADING_TONE_CHORDS = frozenset(
+    {
+        ChordQuality.DIMINISHED,
+        ChordQuality.DIMINISHED_SEVENTH,
+        ChordQuality.HALF_DIMINISHED_SEVENTH,
+    }
+)
+
+
+@dataclass(frozen=True)
+class PhraseCadence(Rule):
+    """Each phrase (a fermata before the last) ends with a cadence, in whatever key.
+
+    The chord before the phrase's last harmony must lead to it as a cadence does, judged
+    by root motion alone so that cadences in passing keys count: the root falls a fifth
+    (V–I, authentic), a leading-tone chord rises a semitone (vii°–I), the root rises a
+    fifth (IV–I plagal, or I–V half), or the root rises a whole step to a major chord
+    (IV–V half). On Bach's chorales about 6 percent of interior cadences fail this test;
+    on the M4 harmonizations 40 to 55 percent did (``experiments/progression_fixes``).
+    Not part of :func:`chorale_rules`; add it to a rule set as needed.
+
+    Examples
+    --------
+    >>> from musicai.score import Score, Voice
+    >>> s = Score(Voice("E5q D5h^ C5h") | Voice("G4q G4h B4h") | Voice("C4q B3h G4h")
+    ...           | Voice("C3q G2h E3h"), key="C major")
+    >>> PhraseCadence()(s).score
+    1.0
+    >>> s = Score(Voice("B4q G4h^ C5h") | Voice("G4q E4h G4h") | Voice("E4q C4h E4h")
+    ...           | Voice("E3q C3h C3h"), key="C major")
+    >>> [v.message for v in PhraseCadence()(s)]
+    ['phrase cadence approached from E minor (root falls a major third to C major)']
+    """
+
+    name = "phrase-cadence"
+    description = "Phrases end with a cadence (by root motion, in any key)."
+
+    @override
+    def check(self, ctx: Context) -> RuleResult:
+        n, found = 0, []
+        last = ctx.last_full
+        for i in ctx.fermatas:
+            if i == last or not ctx.full[i]:
+                continue
+            end = ctx.harmonies[i] or ctx.chords[i]
+            if end is None or end.root is None:
+                continue  # PhraseEnding reports unrecognized phrase endings
+            before = next(
+                (
+                    j
+                    for j in range(i - 1, -1, -1)
+                    if ctx.full[j]
+                    and ctx.harmonies[j] is not None
+                    and _differs(ctx.harmonies[j], end)
+                ),
+                None,
+            )
+            if before is None:
+                continue
+            n += 1
+            prev = ctx.harmonies[before]
+            assert prev is not None
+            if not _cadential(prev, end):
+                msg = _motion(ctx, before, i, prev, end)
+                found.append(self._violation(ctx.verticalities[before].offset, (), msg))
+        return self._result(n, found)
+
+
+def _cadential(prev: Chord, end: Chord) -> bool:
+    if prev.root is None or end.root is None:
+        return False
+    d = (end.root.pitch_class.value - prev.root.pitch_class.value) % 12
+    if d in (5, 7):  # falling fifth (authentic), rising fifth (plagal or I-V)
+        return True
+    if d == 1 and prev.quality in _LEADING_TONE_CHORDS:
+        return True
+    return d == 2 and end.quality is ChordQuality.MAJOR  # IV-V
+
+
+_STEPS = ("", "a minor second", "a major second", "a minor third", "a major third",
+          "a fourth", "a tritone")  # fmt: skip
+
+
+def _motion(ctx: Context, before: int, at: int, prev: Chord, end: Chord) -> str:
+    assert prev.root is not None
+    assert end.root is not None
+    d = (end.root.pitch_class.value - prev.root.pitch_class.value) % 12
+    to = _name(ctx, at)
+    if d == 0:
+        how = f"same root as {to}"
+    elif d <= 6:
+        how = f"root rises {_STEPS[d]} to {to}"
+    else:
+        how = f"root falls {_STEPS[12 - d]} to {to}"
+    return f"phrase cadence approached from {_name(ctx, before)} ({how})"
 
 
 def _differs(a: Chord | None, b: Chord) -> bool:

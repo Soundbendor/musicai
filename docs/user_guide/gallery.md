@@ -48,9 +48,10 @@ and with the style model added:
 :alt: BWV 269 harmonized with the progression genome, chorale rules and style.
 ```
 
-Both keep close to the tonic (about 45 percent of chords, Bach about 21) and keep the bass
-high: its median pitch is G3, an octave above Bach's B2. Smooth voicing from chord tones
-favors close position, and no rule asks for a low bass.
+Both keep close to the tonic (about 45 percent of chords, Bach about 21). In this chorale
+they also keep the bass high, median G3 against Bach's B2: smooth voicing holds the
+register of the first chord, and no rule asks for a low bass. Across the ten test
+chorales the difference is smaller, a minor third (median F3 against D3).
 
 ## A diverse archive
 
@@ -103,6 +104,6 @@ without violations, against 11 to 18 and 0 to 14 for note by note, and only they
 cell of Bach's own harmonization.
 
 Choosing chords first wins on every row. Its weakness is visible in the scores above rather
-than in the numbers: too much tonic, too few dominants and a high bass. Bits are measured
+than in the numbers: too much tonic, too few dominants and a somewhat high bass. Bits are measured
 by the same model the searches optimized, so low bits are not yet proof of Bach-likeness;
 a held-out judge comes next (see `experiments/*/results/summary.md` for the full readings).

@@ -27,11 +27,13 @@ For example:
 from __future__ import annotations
 
 import abc
-from collections.abc import Sequence
+import json
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
+from pathlib import Path
 from random import Random
-from typing import ClassVar, override
+from typing import Any, ClassVar, override
 
 from musicai.evo.genome import FixedRhythmVoices, Genotype, _triad_names
 from musicai.evo.operators import Repair
@@ -47,6 +49,7 @@ __all__ = [
     "HOLD",
     "ChangeNumeral",
     "Invert",
+    "NumeralPrior",
     "ProgressionGenotype",
     "ProgressionMutation",
     "ProgressionOnePoint",
@@ -63,6 +66,314 @@ HOLD = "="
 
 #: Genotype of :class:`ProgressionVoicing`: numerals, then one pitch tuple per free voice.
 ProgressionGenotype = tuple[tuple[str, ...], Genotype]
+
+#: The context of a piece's first numeral in a :class:`NumeralPrior`.
+START = "^"
+
+
+class NumeralPrior:
+    """How often each Roman numeral (or a hold) follows the chord sounding before it.
+
+    A prior biases :class:`ProgressionVoicing` toward a corpus's progressions where the
+    genome picks a chord (its random and harmonic initializers and
+    :class:`ChangeNumeral`): among the numerals allowed at a position, each is drawn with
+    probability proportional to ``count(previous, numeral) + smoothing``. The search can
+    still reach any allowed chord; the prior changes only which ones it tries first.
+    Numerals are key-relative strings, so one prior serves every key; major and minor
+    keep their own numerals (``"I"``, ``"i"``).
+
+    Parameters
+    ----------
+    counts : mapping of str to mapping of str to float
+        ``counts[previous][numeral]``: how often ``numeral`` (or :data:`HOLD`) followed the
+        sounding chord ``previous`` (``"^"`` for a piece's first chord).
+    smoothing : float, default 1.0
+        Added to every count, so unseen moves keep some probability.
+
+    Raises
+    ------
+    ValueError
+        If ``smoothing`` is not positive or a count is negative.
+
+    See Also
+    --------
+    NumeralPrior.fit : Learn a prior from scores.
+
+    Examples
+    --------
+    >>> prior = NumeralPrior({"V": {"I": 8, "vi": 2}})
+    >>> prior.probability("V", "I", ("I", "vi"))
+    0.75
+    >>> prior.probability("ii", "I", ("I", "vi"))
+    0.5
+    """
+
+    __slots__ = ("_counts", "_smoothing")
+
+    def __init__(self, counts: Mapping[str, Mapping[str, float]], smoothing: float = 1.0) -> None:
+        if not smoothing > 0:
+            msg = f"smoothing must be positive, got {smoothing}"
+            raise ValueError(msg)
+        table: dict[str, dict[str, float]] = {}
+        for prev, row in counts.items():
+            for n, c in row.items():
+                if c < 0:
+                    msg = f"counts must be non-negative, got {c} for {prev} -> {n}"
+                    raise ValueError(msg)
+                table.setdefault(str(prev), {})[str(n)] = float(c)
+        self._counts = table
+        self._smoothing = float(smoothing)
+
+    @property
+    def smoothing(self) -> float:
+        """The count added to every move."""
+        return self._smoothing
+
+    @property
+    def counts(self) -> dict[str, dict[str, float]]:
+        """A copy of the counts, by previous chord then numeral."""
+        return {p: dict(row) for p, row in self._counts.items()}
+
+    def weight(self, previous: str, numeral: str) -> float:
+        """Return the unnormalized weight of ``numeral`` after ``previous``.
+
+        Parameters
+        ----------
+        previous : str
+            The sounding chord before (``"^"`` at the beginning).
+        numeral : str
+            A numeral or :data:`HOLD`.
+
+        Returns
+        -------
+        float
+            The count plus the smoothing.
+
+        Examples
+        --------
+        >>> NumeralPrior({"V": {"I": 8}}).weight("V", "I")
+        9.0
+        """
+        return self._counts.get(previous, {}).get(numeral, 0.0) + self._smoothing
+
+    def probability(self, previous: str, numeral: str, options: Sequence[str]) -> float:
+        """Return the probability of ``numeral`` among ``options`` after ``previous``.
+
+        Parameters
+        ----------
+        previous : str
+            The sounding chord before (``"^"`` at the beginning).
+        numeral : str
+            One of ``options``.
+        options : sequence of str
+            The numerals allowed.
+
+        Returns
+        -------
+        float
+            The probability.
+
+        Examples
+        --------
+        >>> NumeralPrior({"I": {"=": 3}}).probability("I", "=", ("=", "V"))
+        0.8
+        """
+        total = sum(self.weight(previous, o) for o in options)
+        return self.weight(previous, numeral) / total
+
+    def choose(self, previous: str, options: Sequence[str], rng: Random) -> str:
+        """Draw one of ``options`` with the prior's probabilities.
+
+        Parameters
+        ----------
+        previous : str
+            The sounding chord before (``"^"`` at the beginning).
+        options : sequence of str
+            The numerals allowed (not empty).
+        rng : random.Random
+            The random source.
+
+        Returns
+        -------
+        str
+            The numeral drawn.
+
+        Examples
+        --------
+        >>> NumeralPrior({"V": {"I": 1000}}).choose("V", ("I", "vi"), Random(0))
+        'I'
+        """
+        weights = [self.weight(previous, o) for o in options]
+        return rng.choices(list(options), weights=weights)[0]
+
+    @classmethod
+    def fit(
+        cls,
+        scores: Iterable[Score],
+        *,
+        numerals: object = None,
+        smoothing: float = 1.0,
+        errors: str = "raise",
+    ) -> NumeralPrior:
+        """Count a corpus's progressions as :class:`ProgressionVoicing` would encode them.
+
+        Each score's top voice is the melody and the next voices are the free voices (as
+        in :meth:`ProgressionVoicing.encode`), so a chord outside ``numerals`` or one that
+        does not contain the melody note counts as a hold, exactly as the genome would
+        see it.
+
+        Parameters
+        ----------
+        scores : iterable of Score
+            Four-voice scores with keys (for example Bach chorales).
+        numerals : callable, optional
+            As for :class:`ProgressionVoicing`.
+        smoothing : float, default 1.0
+            Added to every count.
+        errors : {"raise", "skip"}, default "raise"
+            What to do with a score the genome cannot encode (for example a lower voice
+            resting under a melody note): raise its ``ValueError`` or leave it out.
+
+        Returns
+        -------
+        NumeralPrior
+            The prior.
+
+        Raises
+        ------
+        ValueError
+            If ``errors`` is unknown, or a score cannot be encoded and ``errors="raise"``.
+
+        Examples
+        --------
+        >>> from musicai.score import Score, Voice
+        >>> s = Score(Voice("E5h D5h C5w") | Voice("G4h G4h G4w") | Voice("C4h B3h E4w")
+        ...           | Voice("C3h G2h C3w"), key="C major")
+        >>> NumeralPrior.fit([s]).counts
+        {'^': {'I': 1.0}, 'I': {'V': 1.0}, 'V': {'I': 1.0}}
+        """
+        if errors not in ("raise", "skip"):
+            msg = f"errors must be 'raise' or 'skip', got {errors!r}"
+            raise ValueError(msg)
+        table: dict[str, dict[str, float]] = {}
+        for score in scores:
+            try:
+                genome = ProgressionVoicing(score, numerals=numerals)
+                encoded = genome.encode(score)[0]
+            except ValueError:
+                if errors == "raise":
+                    raise
+                continue
+            sounding = START
+            for n in encoded:
+                row = table.setdefault(sounding, {})
+                row[n] = row.get(n, 0.0) + 1
+                if n != HOLD:
+                    sounding = n
+        return cls(table, smoothing)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-ready form of the prior.
+
+        Returns
+        -------
+        dict
+            The counts and smoothing.
+
+        Examples
+        --------
+        >>> NumeralPrior({"V": {"I": 2}}).to_dict()["counts"]
+        {'V': {'I': 2.0}}
+        """
+        return {
+            "format": "musicai-numeral-prior",
+            "version": 1,
+            "smoothing": self._smoothing,
+            "counts": self.counts,
+        }
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> NumeralPrior:
+        """Rebuild a prior from :meth:`to_dict` output.
+
+        Parameters
+        ----------
+        d : mapping
+            The output of :meth:`to_dict`.
+
+        Returns
+        -------
+        NumeralPrior
+            The prior.
+
+        Raises
+        ------
+        ValueError
+            If ``d`` is not a numeral prior.
+
+        Examples
+        --------
+        >>> p = NumeralPrior({"V": {"I": 2}}, smoothing=0.5)
+        >>> NumeralPrior.from_dict(p.to_dict()) == p
+        True
+        """
+        if d.get("format") != "musicai-numeral-prior":
+            msg = "not a MusicAI numeral prior"
+            raise ValueError(msg)
+        return cls(d["counts"], float(d["smoothing"]))
+
+    def save(self, path: str | Path) -> None:
+        """Write the prior to a JSON file.
+
+        Parameters
+        ----------
+        path : str or Path
+            Where to write it.
+
+        Examples
+        --------
+        >>> import tempfile, pathlib
+        >>> path = pathlib.Path(tempfile.mkdtemp()) / "prior.json"
+        >>> NumeralPrior({"V": {"I": 2}}).save(path)
+        >>> NumeralPrior.load(path).counts
+        {'V': {'I': 2.0}}
+        """
+        Path(path).write_text(json.dumps(self.to_dict()), encoding="utf-8")
+
+    @classmethod
+    def load(cls, path: str | Path) -> NumeralPrior:
+        """Read a prior written by :meth:`save`.
+
+        Parameters
+        ----------
+        path : str or Path
+            The file.
+
+        Returns
+        -------
+        NumeralPrior
+            The prior.
+
+        Examples
+        --------
+        >>> import tempfile, pathlib
+        >>> path = pathlib.Path(tempfile.mkdtemp()) / "prior.json"
+        >>> NumeralPrior({"V": {"I": 2}}).save(path)
+        >>> NumeralPrior.load(path).smoothing
+        1.0
+        """
+        return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, NumeralPrior):
+            return (self._counts, self._smoothing) == (other._counts, other._smoothing)
+        return NotImplemented
+
+    __hash__ = None  # type: ignore[assignment]
+
+    def __repr__(self) -> str:
+        n = sum(sum(row.values()) for row in self._counts.values())
+        return f"NumeralPrior({len(self._counts)} contexts, {n:g} moves)"
 
 
 def default_numerals(key: Key) -> tuple[str, ...]:
@@ -154,6 +465,9 @@ class ProgressionVoicing:
         Key, used only when ``template`` is a voice.
     pickup : Duration, optional
         Pickup length, used only when ``template`` is a voice.
+    prior : NumeralPrior, optional
+        Bach-weighted (or any corpus-weighted) chord choice for the initializers and
+        :class:`ChangeNumeral`; without one, allowed numerals are drawn uniformly.
 
     Raises
     ------
@@ -186,7 +500,9 @@ class ProgressionVoicing:
         meter: str = "4/4",
         key: Key | str | None = None,
         pickup: Duration | None = None,
+        prior: NumeralPrior | None = None,
     ) -> None:
+        self._prior = prior
         self._base = FixedRhythmVoices(
             template, ranges=ranges, names=names, meter=meter, key=key, pickup=pickup
         )
@@ -216,6 +532,42 @@ class ProgressionVoicing:
     def length(self) -> int:
         """The number of melody notes."""
         return self._base.length
+
+    @property
+    def prior(self) -> NumeralPrior | None:
+        """The chord-choice prior, if any."""
+        return self._prior
+
+    def choose(self, i: int, previous: str | None, options: Sequence[str], rng: Random) -> str:
+        """Pick a numeral for position ``i`` from ``options`` (with the prior, if any).
+
+        Parameters
+        ----------
+        i : int
+            The position.
+        previous : str, optional
+            The chord sounding before position ``i`` (``None`` at the start).
+        options : sequence of str
+            The candidates (not empty).
+        rng : random.Random
+            The random source.
+
+        Returns
+        -------
+        str
+            The numeral.
+
+        Examples
+        --------
+        >>> from musicai.score import Voice
+        >>> prior = NumeralPrior({"I": {"V": 1000}})
+        >>> genome = ProgressionVoicing(Voice("C5q D5q"), key="C major", prior=prior)
+        >>> genome.choose(1, "I", genome.numerals(1), Random(0))
+        'V'
+        """
+        if self._prior is None:
+            return rng.choice(list(options))
+        return self._prior.choose(START if previous is None else previous, options, rng)
 
     @property
     def voices(self) -> int:
@@ -538,9 +890,14 @@ class ProgressionVoicing:
         >>> all(n in genome.numerals(i) for i, n in enumerate(g[0]))
         True
         """
-        return self._build(
-            [rng.choice(self.numerals(i)) for i in range(self.length)], rng, lead=False
-        )
+        numerals: list[str] = []
+        sounding: str | None = None
+        for i in range(self.length):
+            n = self.choose(i, sounding, self.numerals(i), rng)
+            numerals.append(n)
+            if n != HOLD:
+                sounding = n
+        return self._build(numerals, rng, lead=False)
 
     def harmonic(self, rng: Random) -> ProgressionGenotype:
         """Return a random progression (no holds), each chord voice-led from the last.
@@ -562,10 +919,10 @@ class ProgressionVoicing:
         >>> HOLD in genome.harmonic(Random(0))[0]
         False
         """
-        numerals = []
+        numerals: list[str] = []
         for i in range(self.length):
             options = [n for n in self.numerals(i) if n != HOLD]
-            numerals.append(rng.choice(options))
+            numerals.append(self.choose(i, numerals[-1] if numerals else None, options, rng))
         return self._build(numerals, rng)
 
     def tonic(self, rng: Random) -> ProgressionGenotype:
@@ -742,7 +1099,7 @@ class ChangeNumeral(ProgressionMutation):
         options = [n for n in genome.numerals(i) if n != g[0][i]]
         if not options:
             return g
-        n = rng.choice(options)
+        n = genome.choose(i, genome.harmony(g, i - 1) if i else None, options, rng)
         if n == HOLD:
             return _replace(genome, g, i, n, _column(g, i - 1))
         prev = _column(g, i - 1) if i else None
