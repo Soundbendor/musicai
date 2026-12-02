@@ -11,6 +11,8 @@ import pytest
 
 import musicai.evo
 import musicai.evo.donnelly2011
+import musicai.evo.pymoo
+import musicai.evo.qd
 import musicai.evo.revisited
 import musicai.fitness
 import musicai.fitness.donnelly2011
@@ -30,6 +32,8 @@ MODULES = [
     musicai.fitness.revisited,
     musicai.evo,
     musicai.evo.donnelly2011,
+    musicai.evo.pymoo,
+    musicai.evo.qd,
     musicai.evo.revisited,
 ]
 PUBLIC = [getattr(m, n) for m in MODULES for n in m.__all__]

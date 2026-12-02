@@ -117,4 +117,23 @@ Multi-objective adapter
    surprisal
    Front
    Solution
+
+Quality diversity
+-----------------
+
+.. automodule:: musicai.evo.qd
+   :no-members:
+
+.. currentmodule:: musicai.evo.qd
+
+.. autosummary::
+   :toctree: generated
+
+   MapElites
+   Archive
+   Elite
+   Descriptor
+   harmonic_rhythm
+   motion
+   sevenths
 ```
