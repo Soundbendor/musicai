@@ -66,7 +66,15 @@ def _as_marks(marks: Iterable[object]) -> frozenset[Articulation]:
 
 
 def _token_duration(d: Duration) -> str:
-    return "+".join(str(v) for v in d.spell())
+    """Spell a duration as token letters, or as a fraction when it cannot be written.
+
+    The fraction form keeps ``repr`` and ``str`` from raising (audit finding S2); it is
+    accepted by ``Note("C4", "1365/4096")`` but not inside a voice token string.
+    """
+    try:
+        return "+".join(str(v) for v in d.spell())
+    except ValueError:
+        return str(d.value)
 
 
 class Event(Immutable):
@@ -521,7 +529,8 @@ class ChordEvent(_Sounding):
     Raises
     ------
     ValueError
-        If the duration is not positive or there are no pitches.
+        If the duration is not positive or there are fewer than two pitches (a single
+        pitch is a :class:`Note`; doubled pitches such as ``"C4 C4"`` are allowed).
 
     Examples
     --------
@@ -546,7 +555,13 @@ class ChordEvent(_Sounding):
         fermata: bool = False,
         lyric: str | None = None,
     ) -> None:
-        self._set("_chord", chord if isinstance(chord, Chord) else Chord(chord))
+        c = chord if isinstance(chord, Chord) else Chord(chord)
+        if len(c.pitches) < 2:
+            # A one-pitch chord is a note; allowing it made such voices non-monophonic and
+            # broke round trips through MusicXML (audit finding S1).
+            msg = f"a ChordEvent needs at least two pitches, got {len(c.pitches)}; use a Note"
+            raise ValueError(msg)
+        self._set("_chord", c)
         self._init_duration(duration)
         self._init_marks(articulations, fermata, lyric)
 
