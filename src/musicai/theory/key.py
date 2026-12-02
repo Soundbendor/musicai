@@ -186,7 +186,7 @@ class ScaleDegree(Immutable):
         except ValueError:  # beyond the named accidentals (audit finding T4)
             whole, rest = divmod(abs(self._alter), 1)
             if rest:
-                return f"{self._number}{self._alter:+}"
+                return f"{self._number}{'+' if self._alter > 0 else ''}{self._alter}"
             acc = ("#" if self._alter > 0 else "b") * int(whole)
         return f"{acc}{self._number}"
 
