@@ -67,7 +67,7 @@ FOREIGN = [object(), "C4", 1.5, None]
     ],
     ids=type,
 )
-@pytest.mark.parametrize("other", FOREIGN, ids=repr)
+@pytest.mark.parametrize("other", FOREIGN, ids=["object", "str", "float", "None"])
 def test_equality_with_foreign_types_is_false(value: object, other: object) -> None:
     assert (value == other) is False
     assert (value != other) is True
