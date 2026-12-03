@@ -1,0 +1,3 @@
+# Checkpoints (27 MB) and pickled scores stay on the share; see PLAN.md.
+results/*.pt
+results/scores/*.pkl
