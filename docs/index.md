@@ -9,9 +9,11 @@ directly. Variation operators and GP primitives are the algebra's own operations
 functions read theory-level structure.
 
 :::{note}
-MusicAI is under development. The music-theory algebra (milestone M1), the score layer with
-MusicXML, music21 and Verovio support (M2), and chorale-rule fitness with a genetic algorithm
-(M3, with a reproduction of Donnelly and Sheppard 2011 and a revisited version) are in place. Statistical fitness and multi-objective search come next.
+**Preliminary release, in development (version 0.0.1.dev0). The API may change before 1.0.**
+In place: the music-theory algebra (milestone M1); the score layer with MusicXML, music21 and
+Verovio support (M2); chorale-rule fitness with a genetic algorithm (M3, with a reproduction of
+Donnelly and Sheppard 2011 and a revisited version); and n-gram style models, a chords-first
+genome, multi-objective search, MAP-Elites and typed genetic programming (M4).
 :::
 
 ```{toctree}
