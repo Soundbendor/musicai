@@ -59,6 +59,7 @@ GENOMES = {
 SEEDS = 2
 LEVELS = (0, 2, 5, 15)
 TONIC = {"I", "i"}
+MARKER = "<!-- Written by hand below; summarize keeps it. -->"
 
 
 def tasks():
@@ -127,6 +128,37 @@ def _mean(xs):
     return sum(xs) / len(xs) if xs else math.nan
 
 
+def _ac_lines(rows):
+    """What the A+C front members chosen at each level look like."""
+    if not rows:
+        return []
+    out = [
+        "",
+        "`progression-AC` counts all nineteen rules, `PhraseCadence` included (the other "
+        "genomes count eighteen; the second row re-counts its fronts with eighteen). For the "
+        "lowest-bits member at each level (nineteen-rule count): phrase-cadence failures, "
+        "parallel fifths and octaves, and the tonic share of chosen chords, means over runs.",
+        "",
+        "| Level | Runs | Bits | Cadence failures | Parallels | Tonic % |",
+        "|---|---|---|---|---|---|",
+    ]
+    for level in LEVELS:
+        picks = []
+        for r in rows:
+            ok = [i for i, (v, _) in enumerate(r["front"]) if v <= level]
+            if ok:
+                i = min(ok, key=lambda i: r["front"][i][1])
+                picks.append((r["front"][i][1], r["details"][i]))
+        if picks:
+            out.append(
+                f"| ≤ {level} | {len(picks)} | {_mean([b for b, _ in picks]):.2f} | "
+                f"{_mean([d['cadence'] for _, d in picks]):.1f} | "
+                f"{_mean([d['parallels'] for _, d in picks]):.1f} | "
+                f"{100 * _mean([d['tonic'] for _, d in picks]):.0f} |"
+            )
+    return out
+
+
 def summarize():
     style = StyleModel.load(STYLE / "style_model.json")
     labels = list(style.thresholds)
@@ -152,19 +184,26 @@ def summarize():
         + " | Fewest violations |",
         "|---|---|" + "---|" * len(LEVELS) + "---|",
     ]
-    for kind in GENOMES:
+
+    def front18(r):
+        return [(d["v18"], b) for d, (_, b) in zip(r["details"], r["front"], strict=True)]
+
+    variants = [(k, k, lambda r: r["front"]) for k in GENOMES]
+    variants.append(("progression-AC", "progression-AC, 18-rule count", front18))
+    for kind, label, front_of in variants:
         rows = [r for r in runs if r["genome"] == kind]
         if not rows:
             continue
         cells = []
         for level in LEVELS:
-            vals = [best_at(r["front"], level) for r in rows]
+            vals = [best_at(front_of(r), level) for r in rows]
             missing = sum(math.isnan(v) for v in vals)
             cell = f"{_mean(vals):.2f}"
             cells.append(cell + (f" [{missing}]" if missing else ""))
-        fewest = _mean([min(v for v, _ in r["front"]) for r in rows])
+        fewest = _mean([min(v for v, _ in front_of(r)) for r in rows])
         size = _mean([len(r["front"]) for r in rows])
-        lines.append(f"| {kind} | {size:.1f} | " + " | ".join(cells) + f" | {fewest:.1f} |")
+        lines.append(f"| {label} | {size:.1f} | " + " | ".join(cells) + f" | {fewest:.1f} |")
+    lines += _ac_lines([r for r in runs if r["genome"] == "progression-AC"])
     lines += [
         "",
         "For comparison (single-objective runs and Bach, from `experiments/style_fitness`):",
@@ -183,7 +222,9 @@ def summarize():
             )
     secs = {k: _mean([r["seconds"] for r in runs if r["genome"] == k]) for k in GENOMES}
     lines += ["", "Mean seconds per run: " + ", ".join(f"{k} {v:.0f}" for k, v in secs.items())]
-    (OUT / "summary.md").write_text("\n".join(lines) + "\n")
+    old = (OUT / "summary.md").read_text() if (OUT / "summary.md").exists() else ""
+    notes = old[old.index(MARKER) :] if MARKER in old else MARKER + "\n"
+    (OUT / "summary.md").write_text("\n".join(lines) + "\n\n" + notes)
     print("\n".join(lines))
 
 
