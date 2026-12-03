@@ -9,7 +9,7 @@ from musicai.fitness import (
     CompleteChord,
     Context,
     FinalCadence,
-    Function,
+    HarmonicFunction,
     Harmony,
     HiddenPerfects,
     LeadingToneDoubling,
@@ -129,10 +129,10 @@ def test_context_basics() -> None:
     assert ctx.full == (True,) * 4
     assert ctx.on_beat == (True,) * 4
     assert ctx.functions == (
-        Function.TONIC,
-        Function.SUBDOMINANT,
-        Function.DOMINANT,
-        Function.TONIC,
+        HarmonicFunction.TONIC,
+        HarmonicFunction.SUBDOMINANT,
+        HarmonicFunction.DOMINANT,
+        HarmonicFunction.TONIC,
     )
     assert ctx.fermatas == (3,)
     assert ctx.last_full == 3
@@ -172,7 +172,7 @@ def test_harmonies_set_aside_suspension() -> None:
 
 def test_function_of_diminished_leading_tone_chord() -> None:
     s = satb("D5q C5q", "F4q E4q", "B3q G3q", "B2q C3q")
-    assert Context(s).functions[0] is Function.DOMINANT
+    assert Context(s).functions[0] is HarmonicFunction.DOMINANT
 
 
 # ---------------------------------------------------------------- individual rules
@@ -295,6 +295,7 @@ CADENCES = [
     ("IV-I plagal", "C5q C5q^ C5h", "A4q G4q G4h", "F4q E4q E4h", "F3q C3q C3h", True),
     ("I-V half", "C5q B4q^ C5h", "G4q G4q G4h", "E4q D4q E4h", "C3q G2q C3h", True),
     ("IV-V half", "C5q B4q^ C5h", "A4q G4q G4h", "F4q D4q E4h", "F3q G3q C3h", True),
+    ("V-vi deceptive", "D5q C5q^ C5h", "B4q A4q G4h", "G4q E4q E4h", "G2q A2q C3h", True),
     ("iii-I", "B4q C5q^ C5h", "G4q G4q G4h", "E4q E4q E4h", "E3q C3q C3h", False),
     ("vi-V", "C5q B4q^ C5h", "A4q G4q G4h", "E4q D4q E4h", "A2q G2q C3h", False),
 ]
@@ -305,6 +306,12 @@ def test_phrase_cadence(case: str, s: str, a: str, t: str, b: str, ok: bool) -> 
     r = PhraseCadence()(satb(s, a, t, b))
     assert r.opportunities == 1
     assert (not r.violations) == ok, [v.message for v in r]
+
+
+def test_phrase_cadence_deceptive_in_minor() -> None:
+    s = satb("B4q C5q^ A4h", "G#4q A4q E4h", "D4q C4q C4h", "E3q F3q A2h", key="A minor")
+    r = PhraseCadence()(s)
+    assert (r.opportunities, len(r.violations)) == (1, 0)
 
 
 def test_phrase_cadence_message_and_scope() -> None:
@@ -348,3 +355,12 @@ def test_six_four() -> None:
     pedal = satb("E5q F5q E5q", "C5q C5q C5q", "G4q A4q G4q", "C3q C3q C3q")  # I IV64 I
     assert len(SixFour()(pedal)) == 0
     assert SixFour()(CLEAN).opportunities == 0
+
+
+def test_function_is_a_deprecated_alias() -> None:
+    import musicai.fitness as fitness  # noqa: PLC0415
+
+    with pytest.warns(DeprecationWarning, match="HarmonicFunction"):
+        assert fitness.Function is HarmonicFunction
+    with pytest.raises(AttributeError):
+        _ = fitness.NoSuchName

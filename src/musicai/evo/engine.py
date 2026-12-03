@@ -91,7 +91,8 @@ class GAConfig:
     mutations : int
         Mutation operators applied to each child.
     elitism : int
-        Best individuals copied unchanged into the next generation.
+        Best individuals copied unchanged into the next generation (at most the whole
+        population).
     adaptive : bool
         Self-adapt operator rates: each individual carries its own probabilities for
         choosing a mutation, inherited and perturbed log-normally (as operator
@@ -106,10 +107,21 @@ class GAConfig:
     target : float
         Stop early once the best fitness reaches this.
 
+    Raises
+    ------
+    ValueError
+        If a count is out of range (population and tournament below 1, generations,
+        mutations or elitism below 0), a rate is outside [0, 1] (``min_rate`` must be
+        below 1), ``tau`` is negative or not finite, or ``init`` is unknown.
+
     Examples
     --------
     >>> GAConfig(population=50).generations
     200
+    >>> GAConfig(tournament=0)
+    Traceback (most recent call last):
+    ...
+    ValueError: tournament must be at least 1, got 0
     """
 
     population: int = 100
@@ -123,6 +135,36 @@ class GAConfig:
     min_rate: float = 0.02
     init: str = "harmonic"
     target: float = 1.0
+
+    def __post_init__(self) -> None:
+        _at_least(self, population=1, tournament=1, generations=0, mutations=0, elitism=0)
+        _unit_rate(self, "crossover_rate")
+        if not 0 <= self.min_rate < 1:
+            msg = f"min_rate must be in [0, 1), got {self.min_rate}"
+            raise ValueError(msg)
+        if not 0 <= self.tau < math.inf:
+            msg = f"tau must be non-negative and finite, got {self.tau}"
+            raise ValueError(msg)
+        if self.init not in ("harmonic", "tonic", "random"):
+            msg = f"init must be 'harmonic', 'tonic' or 'random', got {self.init!r}"
+            raise ValueError(msg)
+
+
+def _at_least(config: object, **minimums: int) -> None:
+    """Raise if an integer setting of ``config`` is below its minimum."""
+    for name, low in minimums.items():
+        value = getattr(config, name)
+        if value < low:
+            msg = f"{name} must be at least {low}, got {value}"
+            raise ValueError(msg)
+
+
+def _unit_rate(config: object, name: str) -> None:
+    """Raise unless a probability setting of ``config`` is in [0, 1]."""
+    value = getattr(config, name)
+    if not 0 <= value <= 1:
+        msg = f"{name} must be in [0, 1], got {value}"
+        raise ValueError(msg)
 
 
 @dataclass(frozen=True)

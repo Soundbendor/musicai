@@ -361,7 +361,9 @@ class MapElites:
     repair : Repair, None or "default", default "default"
         Applied to every candidate.
     crossover_rate : float, default 0.5
-        Probability that a candidate recombines two elites before mutation.
+        Probability that a candidate recombines two elites before mutation. Lower than
+        the GA's 0.8: MAP-Elites mostly explores by mutating single elites, and elites
+        from distant cells recombine poorly.
     init : {"harmonic", "tonic", "random"}, default "harmonic"
         The genome's initializer for the first candidates.
     seed : int, optional
@@ -473,6 +475,11 @@ class MapElites:
             The archive (also kept as ``self.archive``, so ``run`` can be called again to
             continue).
 
+        Raises
+        ------
+        ValueError
+            If ``iterations`` is negative or ``batch`` or ``initial`` is below 1.
+
         Examples
         --------
         >>> from musicai.score import Voice
@@ -483,6 +490,12 @@ class MapElites:
         >>> len(qd.run(iterations=3, batch=5)) >= 1
         True
         """
+        if iterations < 0 or batch < 1 or (initial is not None and initial < 1):
+            msg = (
+                f"need iterations >= 0, batch >= 1 and initial >= 1, "
+                f"got {iterations}, {batch}, {initial}"
+            )
+            raise ValueError(msg)
         draw = getattr(self.genome, self.init)
         if not len(self.archive):
             for _ in range(batch if initial is None else initial):

@@ -57,6 +57,10 @@
   gives the eighteen of the M3 and M4 experiments, which now pass it. `bach_prior()` returns
   the bundled prior fitted to the training chorales; `ProgressionVoicing` stays neutral
   without one.
+- `HarmonicFunction` (was `Function`, still importable with a warning); `PhraseCadence`
+  accepts deceptive cadences; `GAConfig`, `GPConfig`, `MapElites.run` and `RuleSet` weights
+  are validated; `PitchClass` has full ordering; `ScalaTuning` rejects non-positive periods
+  and ratios. 154 edge-case tests (`tests/test_edges.py`).
 - Second audit pass (70 tests on the prior and cadence rule): `PhraseCadence` skips the
   melody's final note even when lower voices move under it; `NumeralPrior` rejects NaN and
   infinite values.

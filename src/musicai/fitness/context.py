@@ -18,7 +18,7 @@ from musicai.theory.interval import Interval
 from musicai.theory.key import Key
 from musicai.theory.pitch import Pitch, PitchName
 
-__all__ = ["Context", "Function", "MelodicMotion"]
+__all__ = ["Context", "HarmonicFunction", "MelodicMotion"]
 
 _M7 = Interval("M7")
 _DOMINANT = frozenset({ChordQuality.MAJOR, ChordQuality.DOMINANT_SEVENTH})
@@ -32,12 +32,12 @@ _LEADING = frozenset(
 _TONIC = frozenset({ChordQuality.MAJOR, ChordQuality.MINOR})
 
 
-class Function(enum.Enum):
+class HarmonicFunction(enum.Enum):
     """Coarse harmonic function of a sonority in a key.
 
     Examples
     --------
-    >>> Function.DOMINANT.value
+    >>> HarmonicFunction.DOMINANT.value
     'dominant'
     """
 
@@ -267,13 +267,13 @@ class Context:
         return tuple(d for _, d in self._reductions)
 
     @cached_property
-    def functions(self) -> tuple[Function, ...]:
+    def functions(self) -> tuple[HarmonicFunction, ...]:
         """A coarse harmonic function per verticality, from :attr:`harmonies`.
 
         Tonic is a major or minor triad on degree 1, dominant a major triad or dominant
         seventh on degree 5 or a diminished chord on the leading tone, subdominant a triad
         or seventh on degree 2 or 4. Everything else, including unidentified sonorities, is
-        :attr:`Function.OTHER`.
+        :attr:`HarmonicFunction.OTHER`.
         """
         out = []
         for chord, key in zip(self.harmonies, self.keys, strict=True):
@@ -359,19 +359,19 @@ class Context:
         return [(a, b) for i, a in enumerate(vs) for b in vs[i + 1 :]]
 
 
-def _function(chord: Chord | None, key: Key) -> Function:  # noqa: PLR0911
+def _function(chord: Chord | None, key: Key) -> HarmonicFunction:  # noqa: PLR0911
     if chord is None or chord.root is None or chord.quality is None:
-        return Function.OTHER
+        return HarmonicFunction.OTHER
     root, quality = chord.root, chord.quality
     if root == key.tonic + _M7 and quality in _LEADING:
-        return Function.DOMINANT
+        return HarmonicFunction.DOMINANT
     degree = key.degree_of(root)
     if degree.alter != 0:
-        return Function.OTHER
+        return HarmonicFunction.OTHER
     if degree.number == 1 and quality in _TONIC:
-        return Function.TONIC
+        return HarmonicFunction.TONIC
     if degree.number == 5 and quality in _DOMINANT:
-        return Function.DOMINANT
+        return HarmonicFunction.DOMINANT
     if degree.number in (2, 4) and quality is not ChordQuality.AUGMENTED:
-        return Function.SUBDOMINANT
-    return Function.OTHER
+        return HarmonicFunction.SUBDOMINANT
+    return HarmonicFunction.OTHER

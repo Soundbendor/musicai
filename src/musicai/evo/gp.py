@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from typing import Any
 
+from musicai.evo.engine import _at_least, _unit_rate
 from musicai.score.voice import Voice
 from musicai.theory.key import Key
 
@@ -663,6 +664,14 @@ class GPConfig:
     elitism: int = 2
     init_depth: tuple[int, int] = (2, 5)
     max_depth: int = 7
+
+    def __post_init__(self) -> None:
+        _at_least(self, population=1, tournament=1, generations=0, elitism=0, max_depth=1)
+        _unit_rate(self, "crossover_rate")
+        lo, hi = self.init_depth
+        if not 0 <= lo <= hi:
+            msg = f"init_depth must be (low, high) with 0 <= low <= high, got {self.init_depth}"
+            raise ValueError(msg)
 
 
 @dataclass(frozen=True)

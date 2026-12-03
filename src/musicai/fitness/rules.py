@@ -13,7 +13,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import override
 
-from musicai.fitness.context import Context, Function
+from musicai.fitness.context import Context, HarmonicFunction
 from musicai.fitness.core import Rule, RuleResult, RuleSet
 from musicai.score.ranges import SATB, VoiceRange
 from musicai.theory.chord import Chord, ChordQuality
@@ -508,7 +508,7 @@ class LeadingToneDoubling(Rule):
     def check(self, ctx: Context) -> RuleResult:
         n, found = 0, []
         for i, row in enumerate(ctx.pitches):
-            if not ctx.full[i] or ctx.functions[i] is not Function.DOMINANT:
+            if not ctx.full[i] or ctx.functions[i] is not HarmonicFunction.DOMINANT:
                 continue
             lt = ctx.leading_tone(i)
             holders = tuple(k for k, p in enumerate(row) if p is not None and p.pitch_name == lt)
@@ -556,7 +556,7 @@ class LeadingToneResolution(Rule):
         check = range(count) if self.voices == "all" else sorted({0, count - 1})
         fn, ps = ctx.functions, ctx.pitches
         for i in _consecutive(ctx):
-            if fn[i - 1] is not Function.DOMINANT or fn[i] is not Function.TONIC:
+            if fn[i - 1] is not HarmonicFunction.DOMINANT or fn[i] is not HarmonicFunction.TONIC:
                 continue
             lt = ctx.leading_tone(i - 1)
             for k in check:
@@ -747,7 +747,7 @@ class OpeningChord(Rule):
         first = next((i for i, f in enumerate(ctx.full) if f), None)
         if first is None:
             return self._result(0, ())
-        if ctx.functions[first] is Function.TONIC:
+        if ctx.functions[first] is HarmonicFunction.TONIC:
             return self._result(1, ())
         msg = f"opens on {_name(ctx, first)}, not the tonic"
         return self._result(1, [self._violation(ctx.verticalities[first].offset, (), msg)])
@@ -785,7 +785,7 @@ class FinalCadence(Rule):
         chord = ctx.harmonies[last] or ctx.chords[last]
         assert chord is not None
         off = ctx.verticalities[last].offset
-        if ctx.functions[last] is not Function.TONIC or chord.inversion != 0:
+        if ctx.functions[last] is not HarmonicFunction.TONIC or chord.inversion != 0:
             inv = "" if chord.inversion in (0, None) else f" in inversion {chord.inversion}"
             msg = f"ends on {_name(ctx, last)}{inv}, not a root-position tonic"
             found.append(self._violation(off, (), msg))
@@ -799,7 +799,7 @@ class FinalCadence(Rule):
         )
         if before is None:
             return self._result(1, found)
-        if ctx.functions[before] not in (Function.DOMINANT, Function.SUBDOMINANT):
+        if ctx.functions[before] not in (HarmonicFunction.DOMINANT, HarmonicFunction.SUBDOMINANT):
             msg = f"the final chord is approached from {_name(ctx, before)}"
             found.append(self._violation(ctx.verticalities[before].offset, (), msg))
         return self._result(2, found)
@@ -853,9 +853,9 @@ class PhraseCadence(Rule):
     by root motion alone so that cadences in passing keys count: the root falls a fifth
     (V–I, authentic), a leading-tone chord rises a semitone (vii°–I), the root rises a
     fifth (IV–I plagal, or I–V half), or the root rises a whole step to a major chord
-    (IV–V half). Bach fails it at 7 percent of interior cadences, more than half of them deceptive
-    (V–vi) or half cadences approached from vi, which the rule does not accept; the M4
-    harmonizations failed at 39 to 56 percent (``experiments/progression_fixes``).
+    (IV–V half), or a major or dominant-seventh chord moves up a step to vi or VI
+    (deceptive). Half cadences approached from vi fail.
+
     The melody's last fermata belongs to :class:`FinalCadence`, even when the lower
     voices move on under it. Part of :func:`chorale_rules` unless
     ``interior_cadences=False``.
@@ -917,9 +917,16 @@ def _cadential(prev: Chord, end: Chord) -> bool:
         return True
     if d == 1 and prev.quality in _LEADING_TONE_CHORDS:
         return True
-    return d == 2 and end.quality is ChordQuality.MAJOR  # IV-V
+    if d == 2 and end.quality is ChordQuality.MAJOR:  # IV-V half
+        return True
+    # Deceptive: a major or dominant chord to the chord a step above, V-vi or V-VI.
+    return prev.quality in _DOMINANT_LIKE and (
+        (d == 2 and end.quality is ChordQuality.MINOR)
+        or (d == 1 and end.quality is ChordQuality.MAJOR)
+    )
 
 
+_DOMINANT_LIKE = frozenset({ChordQuality.MAJOR, ChordQuality.DOMINANT_SEVENTH})
 _STEPS = ("", "a minor second", "a major second", "a minor third", "a major third",
           "a fourth", "a tritone")  # fmt: skip
 

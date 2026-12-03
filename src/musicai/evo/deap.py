@@ -62,7 +62,9 @@ def toolbox(
     Parameters
     ----------
     genome : FixedRhythmVoices
-        The representation.
+        The representation. Only the fixed-rhythm genome is supported (the adapter serves
+        the 2011 reproduction); use :class:`~musicai.evo.GeneticAlgorithm` for
+        :class:`~musicai.evo.ProgressionVoicing`.
     fitness : callable
         ``fitness(score) -> float`` (maximized).
     mutations : sequence of Mutation, optional
@@ -162,7 +164,9 @@ def run(
     Parameters
     ----------
     genome : FixedRhythmVoices
-        The representation.
+        The representation. Only the fixed-rhythm genome is supported (the adapter serves
+        the 2011 reproduction); use :class:`~musicai.evo.GeneticAlgorithm` for
+        :class:`~musicai.evo.ProgressionVoicing`.
     fitness : callable
         ``fitness(score) -> float`` (maximized).
     population, generations : int

@@ -19,7 +19,9 @@ For example:
 'parallel octaves between voices 1 and 3']
 """
 
-from musicai.fitness.context import Context, Function, MelodicMotion
+import warnings
+
+from musicai.fitness.context import Context, HarmonicFunction, MelodicMotion
 from musicai.fitness.core import Report, Rule, RuleResult, RuleSet, Violation
 from musicai.fitness.rules import (
     AugmentedLeap,
@@ -63,7 +65,7 @@ __all__ = [
     "Context",
     "Durations",
     "FinalCadence",
-    "Function",
+    "HarmonicFunction",
     "Harmony",
     "HiddenPerfects",
     "LeadingToneDoubling",
@@ -98,3 +100,16 @@ __all__ = [
     "chorale_rules",
     "default_viewpoints",
 ]
+
+
+def __getattr__(name: str) -> object:
+    """Serve ``Function``, the old name of :class:`HarmonicFunction`, with a warning."""
+    if name == "Function":
+        warnings.warn(
+            "musicai.fitness.Function is now HarmonicFunction; the old name will be removed",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return HarmonicFunction
+    msg = f"module {__name__!r} has no attribute {name!r}"
+    raise AttributeError(msg)

@@ -95,7 +95,7 @@ class TestNumerals:
 
     def test_bad_vocabulary(self) -> None:
         with pytest.raises(TypeError, match="numerals"):
-            ProgressionVoicing(Voice("C5w"), numerals=["I"])
+            ProgressionVoicing(Voice("C5w"), numerals=["I"])  # type: ignore[arg-type]
 
     def test_chord_tones_root_first(self) -> None:
         assert [str(n) for n in GENOME.chord_tones("V7", 0)] == ["G", "B", "D", "F"]

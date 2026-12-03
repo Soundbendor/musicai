@@ -48,3 +48,18 @@ the rule, since it is part of `chorale_rules()`.
 |---|---|---|---|---|---|
 | F1 | fitness | bug | `PhraseCadence` treated the melody's last fermata as an interior phrase when the lower voices move on under it (27 of 351 chorales, e.g. BWV 38.6), so the final cadence was scored twice (`FinalCadence` owns it). `calibrate.py` had the same test. | `test_phrase_cadence_bounds_and_locations[bach/bwv38.6]` | fixed: the melody's last note is skipped; calibration rerun (Bach: 5 percent fail, was 6). GA outputs copy the melody's rhythm, so no GA result changes; Bach's row in `progression_fixes` is recomputed. |
 | E2 | evo | api | `NumeralPrior` accepted NaN and infinite counts and an infinite smoothing, which make every probability NaN. | `test_bad_counts_are_rejected`, `test_bad_smoothing_is_rejected` | fixed: must be finite |
+
+## Third pass (2026-12-02): edge cases
+
+`tests/test_edges.py` (154 tests) starts from the lines no test reached and the boundaries
+next to them: comparisons and arithmetic with foreign types, input validation, fallbacks,
+one-note and empty melodies, tiny populations and degenerate settings. Coverage rose from
+97 to 98 percent (uncovered lines 174 → 85).
+
+| Id | Layer | Severity | Finding | Test | Status |
+|---|---|---|---|---|---|
+| E3 | evo | bug | `GAConfig` validated nothing: `tournament=0` crashed mid-run ("max() iterable argument is empty"); `crossover_rate=1.5`, negative `tau`, `min_rate` ≥ 1 and negative counts ran silently. `GPConfig` likewise. | `test_ga_config_rejects_bad_settings`, `test_gp_config_rejects_bad_settings` | fixed: checked on construction (elitism above the population is still clipped) |
+| E4 | evo | api | `MapElites.run(batch=0)` returned an empty archive; negative iterations were ignored. | `test_map_elites_rejects_bad_budgets` | fixed: raises |
+| F2 | fitness | api | `RuleSet` accepted NaN and infinite weights, so fitness became NaN. | `test_rule_weights_must_be_finite_and_non_negative` | fixed |
+| T6 | theory | bug | `PitchClass` had `<` but not `<=`, `>`, `>=`. | `test_orderings_are_consistent` | fixed |
+| T7 | theory | bug | `ScalaTuning` accepted a period of zero or below (nonsense frequencies) and let ratios such as `3/0` or `0/1` escape as `ZeroDivisionError` or "math domain error". | `test_scala_rejects_non_positive_period`, `test_scala_rejects_non_positive_ratios` | fixed: clear `ValueError` |

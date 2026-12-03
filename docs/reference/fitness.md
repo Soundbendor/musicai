@@ -27,7 +27,7 @@ Analysis
 
    Context
    MelodicMotion
-   Function
+   HarmonicFunction
 
 Melodic rules
 -------------

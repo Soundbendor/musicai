@@ -2,7 +2,11 @@
 
 A pass over every public name (`__all__` of `musicai.theory`, `.score`, `.io`, `.fitness`,
 `.evo` and the `evo` submodules: 206 names) looking for what would be awkward to change
-after a release. Nothing here is a bug; each item is a proposal for the PI. Items marked
+after a release. Nothing here is a bug; each item is a proposal for the PI.
+
+**Status (PI, 2026-12-02): all *do* items accepted and done (decision 78).** For the *ask*
+items: D1 is documented (rates left as they are, so results reproduce), S4 is documented
+as a limit, P1 waits for the release. Items marked
 **do** are small and safe, so they are recommended before 0.1.0; **ask** needs a decision;
 **keep** was considered and left as is.
 
