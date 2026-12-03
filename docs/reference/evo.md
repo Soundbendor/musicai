@@ -57,6 +57,7 @@ Progression and voicing
    ProgressionVoicing
    default_numerals
    NumeralPrior
+   bach_prior
    progression_mutations
    ProgressionMutation
    ChangeNumeral

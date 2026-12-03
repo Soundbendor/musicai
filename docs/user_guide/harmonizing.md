@@ -13,7 +13,8 @@ chord, is reproduced separately in {doc}`reproducing_2011`.) It uses two layers:
 
 A rule counts the places it could be broken (its *opportunities*, `n`) and the violations it
 finds (`v`). Its score is `(n - v) / n`. {func}`~musicai.fitness.chorale_rules` gives
-eighteen rules, all weighted 1:
+nineteen rules, all weighted 1 (`interior_cadences=False` leaves out the last,
+{class}`~musicai.fitness.PhraseCadence`, for the eighteen of the M3 and M4 experiments):
 
 ```python
 >>> from musicai.score import Score, Voice
@@ -35,7 +36,7 @@ on the way into V:
 ...     print(v.offset, v.rule, "-", v.message)
 @1/2 parallel-perfects - parallel octaves between voices 0 and 3
 >>> round(report.fitness, 4), report.penalty
-(0.9963, 1.0)
+(0.9965, 1.0)
 
 ```
 

@@ -23,6 +23,7 @@ from musicai.evo import (
     Repair,
     Revoice,
     SmoothVoicing,
+    bach_prior,
     default_numerals,
     progression_mutations,
 )
@@ -353,3 +354,12 @@ def test_no_prior_is_uniform_as_before(seed: int) -> None:
         rng.choice([n for n in GENOME.numerals(i) if n != HOLD]) for i in range(GENOME.length)
     ]
     assert list(GENOME.harmonic(Random(seed))[0]) == expected
+
+
+def test_bach_prior_is_bundled_and_fresh() -> None:
+    prior = bach_prior()
+    assert prior == bach_prior()
+    assert prior is not bach_prior()
+    assert prior.smoothing == 1.0
+    assert prior.counts["V"]["I"] > prior.counts["V"]["IV"]
+    assert sum(sum(row.values()) for row in prior.counts.values()) == 15827

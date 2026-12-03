@@ -52,7 +52,11 @@
   The pymoo adapter deduplicates its population and front by decoded score, not genotype.
 - `NumeralPrior` (a corpus-fitted bias for `ProgressionVoicing`'s chord choices, saved as
   JSON) and the `PhraseCadence` rule (cadential root motion at interior phrase endings,
-  in any key); both opt-in (`experiments/progression_fixes`).
+  in any key) (`experiments/progression_fixes`).
+- `chorale_rules()` now includes `PhraseCadence` (nineteen rules); `interior_cadences=False`
+  gives the eighteen of the M3 and M4 experiments, which now pass it. `bach_prior()` returns
+  the bundled prior fitted to the training chorales; `ProgressionVoicing` stays neutral
+  without one.
 - Audit (1,208 bug-hunt tests in `tests/audit/`, findings in `AUDIT.md`). Changes: a
   `ChordEvent` needs at least two pitches; `Scale` and `Key` reject unspellable tonics when
   constructed; `JustIntonation` accepts a pitch string; `str` and `repr` of scale degrees and

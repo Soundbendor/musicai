@@ -144,9 +144,9 @@ def fit(workers):
 
 
 def score_row(name, score, style):
-    rules = RuleSet([*chorale_rules(), *style.rules()])
+    rules = RuleSet([*chorale_rules(interior_cadences=False), *style.rules()])
     report = rules.evaluate(score)
-    chorale = chorale_rules(aggregate="penalty").evaluate(score)
+    chorale = chorale_rules(aggregate="penalty", interior_cadences=False).evaluate(score)
     return {
         "chorale": name,
         "violations": len(chorale.violations),
@@ -168,7 +168,7 @@ def ga(task, population, generations):
     bach = load_chorale(name)
     progression = config.startswith("prog-")
     genome = ProgressionVoicing(bach) if progression else FixedRhythmVoices(bach)
-    rules = chorale_rules()
+    rules = chorale_rules(interior_cadences=False)
     if config.endswith("style"):
         rules = RuleSet([*rules, *style.rules()])
     alg = GeneticAlgorithm(

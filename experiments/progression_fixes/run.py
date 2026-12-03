@@ -121,7 +121,7 @@ def _encodable(scores):
 def measure(score, style):
     """Violations, cadences, functions, bass register and style bits of one score."""
     ctx = Context(score)
-    chorale = chorale_rules(aggregate="penalty").evaluate(score)
+    chorale = chorale_rules(aggregate="penalty", interior_cadences=False).evaluate(score)
     cad = PhraseCadence().check(ctx)
     funcs = collections.Counter()
     prev = None
@@ -154,9 +154,7 @@ def ga(task, population, generations):
     bach = load_chorale(name)
     prior = NumeralPrior.load(OUT / "numeral_prior.json") if use_prior else None
     genome = ProgressionVoicing(bach, prior=prior)
-    rules = list(chorale_rules())
-    if cadence:
-        rules.append(PhraseCadence())
+    rules = list(chorale_rules(interior_cadences=cadence))
     if use_style:
         rules += list(style.rules())
     alg = GeneticAlgorithm(

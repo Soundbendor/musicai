@@ -90,6 +90,26 @@ a chord, change its inversion or smooth its voice leading:
 
 ```
 
+Left to itself the genome draws every allowed chord equally often, and the search settles
+on the tonic. {func}`~musicai.evo.bach_prior` gives a {class}`~musicai.evo.NumeralPrior`
+fitted to Bach's chorales, which makes each chord choice follow the chord before it as
+Bach's do (V goes to I far more often than to IV). With the harmonic initializer it halves
+the tonic share on held-out chorales, and {class}`~musicai.fitness.PhraseCadence`, part of
+{func}`~musicai.fitness.chorale_rules`, makes every phrase end on a cadence
+(`experiments/progression_fixes`):
+
+```python
+>>> from musicai.evo import bach_prior
+>>> biased = ProgressionVoicing(Voice("E5q D5q C5q D5q E5q D5q C5h^"), key="C major",
+...                             prior=bach_prior())
+>>> result = GeneticAlgorithm(biased, chorale_rules(),
+...                           GAConfig(population=40, generations=30, init="harmonic"),
+...                           seed=0).run()
+>>> result.fitness
+1.0
+
+```
+
 ## Trade-offs: Pareto fronts
 
 {func}`musicai.evo.pymoo.run` (extra `moo`) runs NSGA-II on either genome with MusicAI's
@@ -127,8 +147,8 @@ fittest harmonization that falls in it:
 >>> for e in archive.elites()[:3]:
 ...     print(archive.cell(e.descriptors), round(e.fitness, 3), e.genotype[0])
 (3, 2) 0.996 ('I', 'viio', 'I', 'viio', 'vi', 'V/V', 'vi')
-(3, 1) 0.989 ('I', 'viio', 'I', 'V7', 'vi', 'V/V', 'vi')
-(2, 1) 0.988 ('I', '=', 'ii7', 'ii', 'vi', 'V/V', 'vi')
+(3, 1) 0.99 ('I', 'viio', 'I', 'V7', 'vi', 'V/V', 'vi')
+(2, 1) 0.989 ('I', '=', 'ii7', 'ii', 'vi', 'V/V', 'vi')
 
 ```
 

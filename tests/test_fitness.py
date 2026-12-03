@@ -64,8 +64,8 @@ def test_clean_cadence_scores_one() -> None:
 def test_report_access_and_text() -> None:
     report = chorale_rules().evaluate(CLEAN)
     assert report["parallel-perfects"].rule == "parallel-perfects"
-    assert len(report) == 18
-    assert len(report.scores) == 18
+    assert len(report) == 19
+    assert len(report.scores) == 19
     assert next(iter(report)).rule == "range"
     text = str(report)
     assert "fitness" in text
@@ -78,7 +78,7 @@ def test_aggregates_differ() -> None:
     penalty = chorale_rules(aggregate="penalty").evaluate(bad)
     assert ratio.penalty == penalty.penalty > 0
     assert penalty.fitness == 1 / (1 + penalty.penalty)
-    assert ratio.fitness == pytest.approx(ratio.weighted_sum / 18)
+    assert ratio.fitness == pytest.approx(ratio.weighted_sum / 19)
 
 
 def test_ruleset_validation() -> None:
@@ -315,7 +315,8 @@ def test_phrase_cadence_message_and_scope() -> None:
     # The final fermata belongs to FinalCadence; no fermata means nothing to check.
     assert PhraseCadence()(satb("B4q C5q^", "G4q G4q^", "E4q E4q^", "E3q C3q^")).opportunities == 0
     assert PhraseCadence()(satb("B4q C5q", "G4q G4q", "E4q E4q", "E3q C3q")).opportunities == 0
-    assert PhraseCadence() not in chorale_rules().rules
+    assert PhraseCadence() in chorale_rules().rules
+    assert PhraseCadence() not in chorale_rules(interior_cadences=False).rules
 
 
 def test_violations_are_sorted_and_located() -> None:

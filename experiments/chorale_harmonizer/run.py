@@ -46,7 +46,7 @@ def run_one(task):
     c = CONFIGS[config]
     bach = load_chorale(name)
     genome = FixedRhythmVoices(bach)
-    rules = chorale_rules(aggregate=c["aggregate"])
+    rules = chorale_rules(aggregate=c["aggregate"], interior_cadences=False)
     ga = GeneticAlgorithm(
         genome,
         rules,
@@ -56,7 +56,8 @@ def run_one(task):
     )
     t = time.time()
     result = ga.run()
-    ratio, penalty = chorale_rules(), chorale_rules(aggregate="penalty")
+    ratio = chorale_rules(interior_cadences=False)
+    penalty = chorale_rules(aggregate="penalty", interior_cadences=False)
     rep_r, rep_p = ratio.evaluate(result.best), penalty.evaluate(result.best)
     if seed == 0:
         OUT.joinpath("scores").mkdir(parents=True, exist_ok=True)
@@ -83,7 +84,8 @@ def bach_row(name):
     bach = load_chorale(name)
     genome = FixedRhythmVoices(bach)
     projected = genome.decode(genome.encode(bach))
-    ratio, penalty = chorale_rules(), chorale_rules(aggregate="penalty")
+    ratio = chorale_rules(interior_cadences=False)
+    penalty = chorale_rules(aggregate="penalty", interior_cadences=False)
     full, proj = penalty.evaluate(bach), penalty.evaluate(projected)
     return {
         "chorale": name,
