@@ -44,7 +44,5 @@ Extras: `io` (music21), `render` (Verovio), `evo` (DEAP), `moo` (pymoo), `all`.
 ## Links
 
 - Documentation: <https://soundbendor.github.io/musicai/>
-- [DEMOS.md](DEMOS.md): explorations a demo can show, with the functions to use
-- [CONTRIBUTING.md](CONTRIBUTING.md)
 
 License: BSD 3-Clause.
