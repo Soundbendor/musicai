@@ -2,8 +2,8 @@
 
 M4 found that ``ProgressionVoicing`` harmonizations lean on the tonic (about 45 percent
 of chords against Bach's 21) and rarely approach a phrase ending from its dominant
-(``calibrate.py``: 40 to 55 percent of interior cadences have no cadential root motion,
-Bach 6 percent). Two fixes, tested apart and together:
+(``calibrate.py``: 39 to 56 percent of interior cadences have no cadential root motion,
+Bach 5 percent). Two fixes, tested apart and together:
 
 A. A :class:`~musicai.evo.NumeralPrior` fitted to the training chorales biases the
    genome's chord choices toward Bach's progressions (with a harmonic start, since a
@@ -76,6 +76,7 @@ CONFIGS = {
 }
 SEEDS = 3
 TONIC = {"I", "i"}
+MARKER = "<!-- Written by hand below; summarize keeps it. -->"
 DOMINANT = {"V", "V7", "viio", "viio7"}
 
 
@@ -244,7 +245,9 @@ def summarize():
             lines.append(_row(c, rows))
     secs = {c: _mean([r["seconds"] for r in runs if r["config"] == c]) for c in CONFIGS}
     lines += ["", "Mean seconds per run: " + ", ".join(f"{c} {v:.0f}" for c, v in secs.items())]
-    (OUT / "summary.md").write_text("\n".join(lines) + "\n")
+    old = (OUT / "summary.md").read_text() if (OUT / "summary.md").exists() else ""
+    notes = old[old.index(MARKER) :] if MARKER in old else MARKER + "\n"
+    (OUT / "summary.md").write_text("\n".join(lines) + "\n\n" + notes)
     print("\n".join(lines))
 
 

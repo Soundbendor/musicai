@@ -34,3 +34,17 @@ score (decision 71, fixed in 36720d1, test in `tests/test_pymoo.py`).
 | I2 | io | api | A malformed file (music21 corpus `beethoven/opus59no2/movement2`, overfull bar 96, which music21 rescales) imports with durations such as 1365/4096 and 341/4096 (near 1/3 and 1/12), which cannot be written back: `to_musicxml` raises "duration 1/4096 is too short to write". 79 of 80 sampled corpus works (Mozart, Beethoven, Haydn, Palestrina, Josquin, Monteverdi, Joplin, ...) import and round-trip exactly. Snap imported durations to the nearest notatable value, or warn. | `logs/audit_corpus.py` | fixed: rescaled float durations snap to simple fractions |
 | S2 | score | bug | `repr()`/`str()` of an event whose duration cannot be spelled raises (`Note.__repr__` spells the duration), so even printing the bad note in I2 fails. Fall back to the fraction (e.g. `Note('C4', '1365/4096')`). | manual | fixed: unwritable durations print as fractions |
 | E1 | evo | nit | `donnelly2011.Result.history` has `generations + 1` entries (it includes the initial population as generation 0) while its docstring says "one entry per generation". Say so in the docstring. | `test_audit_2011.py::test_small_2011_run` | documented |
+
+## Second pass (2026-12-02): the numeral prior and the phrase-cadence rule
+
+After decisions 75–76, `tests/audit/test_audit_progression_fixes.py` (70 tests) checks
+`NumeralPrior` (probabilities sum to one, deterministic draws, JSON round trip, input
+validation, fitting counts every position), `bach_prior()`, the genome with a prior, and
+`PhraseCadence` (Bach's failure rate, bounds, transposition invariance, random scores of
+one to four voices). The existing audit's transposition and robustness tests now include
+the rule, since it is part of `chorale_rules()`.
+
+| Id | Layer | Severity | Finding | Test | Status |
+|---|---|---|---|---|---|
+| F1 | fitness | bug | `PhraseCadence` treated the melody's last fermata as an interior phrase when the lower voices move on under it (27 of 351 chorales, e.g. BWV 38.6), so the final cadence was scored twice (`FinalCadence` owns it). `calibrate.py` had the same test. | `test_phrase_cadence_bounds_and_locations[bach/bwv38.6]` | fixed: the melody's last note is skipped; calibration rerun (Bach: 5 percent fail, was 6). GA outputs copy the melody's rhythm, so no GA result changes; Bach's row in `progression_fixes` is recomputed. |
+| E2 | evo | api | `NumeralPrior` accepted NaN and infinite counts and an infinite smoothing, which make every probability NaN. | `test_bad_counts_are_rejected`, `test_bad_smoothing_is_rejected` | fixed: must be finite |

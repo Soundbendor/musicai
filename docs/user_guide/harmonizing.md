@@ -87,7 +87,7 @@ Every rule was checked against Bach's own harmonizations. A rule that Bach break
 either a textbook rule he did not follow or a sign of an analysis error, and several rules
 were narrowed this way (see `DECISIONS.md`, decisions 50–53).
 `experiments/bach_calibration/run.py` produces the full table. Over the 351 four-voice
-chorales, Bach scores a mean of 0.951 (`"ratio"`). He breaks most rules at under 3% of their
+chorales, Bach scores a mean of 0.950 (`"ratio"`). He breaks most rules at under 3% of their
 opportunities, with these exceptions:
 
 | Rule | Opportunities broken by Bach |
@@ -97,6 +97,7 @@ opportunities, with these exceptions:
 | opening-chord (opens on the tonic) | 11% |
 | seventh-resolution | 8% |
 | phrase-ending (root-position triads at fermatas) | 8% |
+| phrase-cadence (cadential root motion into each interior phrase ending; deceptive cadences fail) | 7% |
 | final-cadence | 6% |
 
 ## The genome

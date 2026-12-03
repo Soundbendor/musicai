@@ -66,8 +66,10 @@ def stats(scores):
         funcs.update(f for _, f in ch)
         pairs.update((a, b) for (_, a), (_, b) in itertools.pairwise(ch))
         idx = [i for i, _ in ch]
+        attacks = [j for j, v in enumerate(ctx.verticalities) if v.attacks and v.attacks[0]]
+        final = attacks[-1] if attacks else None  # the melody's last note: the final cadence
         for i in ctx.fermatas:
-            if i == ctx.last_full or not ctx.full[i]:
+            if i in (ctx.last_full, final) or not ctx.full[i]:
                 continue
             k = max((j for j in range(len(idx)) if idx[j] <= i), default=None)
             if k is None or k == 0:

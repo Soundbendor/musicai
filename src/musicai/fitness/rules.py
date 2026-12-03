@@ -853,8 +853,9 @@ class PhraseCadence(Rule):
     by root motion alone so that cadences in passing keys count: the root falls a fifth
     (V–I, authentic), a leading-tone chord rises a semitone (vii°–I), the root rises a
     fifth (IV–I plagal, or I–V half), or the root rises a whole step to a major chord
-    (IV–V half). On Bach's chorales about 5 percent of interior cadences fail this test;
-    on the M4 harmonizations 40 to 55 percent did (``experiments/progression_fixes``).
+    (IV–V half). Bach fails it at 7 percent of interior cadences, more than half of them deceptive
+    (V–vi) or half cadences approached from vi, which the rule does not accept; the M4
+    harmonizations failed at 39 to 56 percent (``experiments/progression_fixes``).
     The melody's last fermata belongs to :class:`FinalCadence`, even when the lower
     voices move on under it. Part of :func:`chorale_rules` unless
     ``interior_cadences=False``.

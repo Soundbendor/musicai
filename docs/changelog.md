@@ -57,6 +57,9 @@
   gives the eighteen of the M3 and M4 experiments, which now pass it. `bach_prior()` returns
   the bundled prior fitted to the training chorales; `ProgressionVoicing` stays neutral
   without one.
+- Second audit pass (70 tests on the prior and cadence rule): `PhraseCadence` skips the
+  melody's final note even when lower voices move under it; `NumeralPrior` rejects NaN and
+  infinite values.
 - Audit (1,208 bug-hunt tests in `tests/audit/`, findings in `AUDIT.md`). Changes: a
   `ChordEvent` needs at least two pitches; `Scale` and `Key` reject unspellable tonics when
   constructed; `JustIntonation` accepts a pitch string; `str` and `repr` of scale degrees and
