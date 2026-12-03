@@ -11,11 +11,11 @@ license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 authors = [{ name = "The MusicAI Developers" }]
 requires-python = ">=3.12"
-# The core depends only on the standard library (decision: PROPOSAL section 2.7).
+# The core depends only on the standard library.
 dependencies = []
 keywords = ["music", "music theory", "symbolic music", "genetic algorithms", "genetic programming", "evolutionary computation"]
 classifiers = [
-    "Development Status :: 1 - Planning",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",

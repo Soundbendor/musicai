@@ -7,15 +7,7 @@ durations, keys, meters and voices. These are typed values with well-defined ari
 (`QUARTER + EIGHTH == QUARTER.dotted()`, `C4 + M3 == E4`). The algebra is designed so that genetic
 algorithms and genetic programming can search over music directly.
 
-**Status:** preliminary release, in development (version 0.0.1.dev0). The API may change before 1.0.
-Implemented: the theory algebra (`musicai.theory`, milestone M1), the
-score layer with MusicXML export, music21 import of the Bach chorales and Verovio rendering
-(`musicai.score`, `musicai.io`, M2), chorale-rule fitness with a genetic algorithm that
-harmonizes chorale melodies (`musicai.fitness`, `musicai.evo`, M3), with a reproduction of
-Donnelly and Sheppard's (2011) GA and a revisited version of it, and (M4) n-gram style
-models, a chords-first genome, multi-objective search through pymoo, MAP-Elites and typed
-genetic programming. Next: the 1.0 release (M5). Not yet on PyPI; install from a clone with
-`pip install -e .` (extras: `io`, `render`, `evo`, `moo`, `all`).
+**Status:** preliminary release, in development (version 0.8.0). The API may change before 1.0.
 
 ```python
 >>> from musicai.score import Voice
@@ -24,11 +16,35 @@ genetic programming. Next: the 1.0 release (M5). Not yet on PyPI; install from a
 Texture(['G4q A4q B4h', 'G3w'])
 ```
 
-- Documentation: <https://soundbendor.github.io/musicai/>
-- [PROPOSAL.md](PROPOSAL.md): the design
-- [DECISIONS.md](DECISIONS.md): settled decisions
+## What it does
 
-The 2021–24 prototype is archived at `Soundbendor/musicai-2023`. This is a rewrite from scratch and
-shares no code with it.
+- **Music theory as algebra** (`musicai.theory`): pitches, intervals, durations, meters,
+  keys, scales, chords, Roman numerals and tunings, with exact arithmetic and correct spelling.
+- **Scores** (`musicai.score`, `musicai.io`): voices, parts and scores; MusicXML export,
+  music21 import (including the Bach chorales) and rendering with Verovio.
+- **Chorale-rule fitness** (`musicai.fitness`): nineteen voice-leading and harmony rules,
+  calibrated on Bach, that report each violation where it happens.
+- **Style models** (`musicai.fitness`): n-gram models that measure how Bach-like a passage is,
+  in bits per note.
+- **Search** (`musicai.evo`): a genetic algorithm that harmonizes chorale melodies, note by note
+  or chords first; multi-objective search through pymoo; MAP-Elites; typed genetic programming.
+- **Built-in examples** (`musicai.examples`): ten Bach chorales, a trained style model,
+  precomputed MAP-Elites archives and well-known motifs, all usable without music21.
+
+## Installing
+
+Not yet on PyPI. Install a tagged version from GitHub:
+
+```bash
+pip install "musicai @ git+https://github.com/Soundbendor/musicai@v0.8.0"
+```
+
+Extras: `io` (music21), `render` (Verovio), `evo` (DEAP), `moo` (pymoo), `all`.
+
+## Links
+
+- Documentation: <https://soundbendor.github.io/musicai/>
+- [DEMOS.md](DEMOS.md): explorations a demo can show, with the functions to use
+- [CONTRIBUTING.md](CONTRIBUTING.md)
 
 License: BSD 3-Clause.

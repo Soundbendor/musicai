@@ -15,7 +15,7 @@ Each group is normalized to ``[0, 1]`` and the groups are added, so fitness lies
 ``[0, 3]``. :func:`donnelly2011_rules` builds that rule set.
 
 The rules here follow the paper's text. Where it leaves a detail open, the choice made
-is stated in the rule's Notes and in ``DECISIONS.md``. They are kept apart from
+is stated in the rule's Notes. They are kept apart from
 :func:`~musicai.fitness.chorale_rules`, which are MusicAI's own rules, calibrated on
 Bach.
 """

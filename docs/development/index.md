@@ -1,13 +1,5 @@
 # Development
 
-## Design documents
-
-The design lives in the repository root:
-
-- [PROPOSAL.md](https://github.com/Soundbendor/musicai/blob/main/PROPOSAL.md): the full design
-- [DECISIONS.md](https://github.com/Soundbendor/musicai/blob/main/DECISIONS.md): the log of
-  settled decisions, which takes precedence over the proposal
-
 ## Setting up
 
 ```bash

@@ -43,6 +43,6 @@ as a limit, P1 waits for the release. Items marked
 
 | # | Item | Proposal |
 |---|---|---|
-| P1 | Version `0.0.1.dev0` | **ask** at release: first public version `0.1.0` (or `0.1.0a1` as a pre-release). |
+| P1 | Version `0.0.1.dev0` | **ask** at release: first public version `0.1.0` (or `0.1.0a1` as a pre-release). **Settled:** 0.8.0, a tagged preliminary release (decision 80). |
 | P2 | `musicai/evo/data/bach_prior.json` must ship in the wheel | **do**: it does (checked by building a wheel, 2026-12-02); add a CI step that builds the wheel and checks for it, so a packaging change cannot drop it. |
 | P3 | Top-level `musicai` exports only `__version__` | **keep**: subpackages are the documented entry points. |

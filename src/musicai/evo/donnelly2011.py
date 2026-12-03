@@ -21,8 +21,8 @@ Section 3:
 - **Stopping**: when the population's mean fitness changes by no more than 0.01.
 - **Fitness**: :func:`musicai.fitness.donnelly2011.donnelly2011_rules`, in ``[0, 3]``.
 
-Details the paper leaves open are settled in each class's Notes and in
-``DECISIONS.md``. :func:`run` is the whole algorithm:
+Details the paper leaves open are settled in each class's Notes. :func:`run` is the
+whole algorithm:
 
 >>> from musicai.evo.donnelly2011 import Config, run
 >>> result = run(Config(population=40, max_generations=5), seed=1)

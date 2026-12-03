@@ -32,7 +32,12 @@ jobs:
       - run: pip install build
       - run: python -m build
       - name: The wheel ships the package data
-        run: python -m zipfile -l dist/*.whl | grep -q "musicai/evo/data/bach_prior.json"
+        run: |
+          python -m zipfile -l dist/*.whl > files.txt
+          for f in evo/data/bach_prior.json examples/data/chorales.json \
+                   examples/data/bach_style.json.gz examples/data/archives.json.gz; do
+            grep -q "musicai/$f" files.txt || { echo "missing musicai/$f"; exit 1; }
+          done
 
   test:
     runs-on: ubuntu-latest
