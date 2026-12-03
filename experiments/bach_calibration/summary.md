@@ -1,4 +1,4 @@
-351 four-voice chorales (20 others skipped). Fitness (ratio): mean 0.9512, median 0.9612, min 0.8010.
+351 four-voice chorales (20 others skipped). Fitness (ratio): mean 0.9503, median 0.9578, min 0.8115.
 
 | Rule | Checked | Broken | Broken % | Mean score | Most common |
 |---|---|---|---|---|---|
@@ -20,3 +20,4 @@
 | opening-chord | 351 | 40 | 11.40 | 0.8860 | opens on D major, not the tonic (6); opens on F# minor, not the tonic (5) |
 | final-cadence | 702 | 40 | 5.70 | 0.9430 | the final chord is approached from an unrecognized sonority (16); the final chord is approached from D minor seventh (6) |
 | phrase-ending | 1837 | 148 | 8.06 | 0.9297 | phrase ends on D major (22); phrase ends on A major (14) |
+| phrase-cadence | 1809 | 130 | 7.19 | 0.9331 | phrase cadence approached from A dominant seventh (root rises a minor second to Bb major) (8); phrase cadence approached from E minor seventh (root falls a major second to D major) (8) |

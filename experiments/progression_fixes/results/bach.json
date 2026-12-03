@@ -605,8 +605,8 @@
     "opening-chord": 1,
     "phrase-ending": 1
    },
-   "cadence_violations": 2,
-   "cadences": 5,
+   "cadence_violations": 1,
+   "cadences": 4,
    "functions": {
     "other": 36,
     "subdominant": 10,

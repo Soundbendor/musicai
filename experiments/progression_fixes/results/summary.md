@@ -4,7 +4,7 @@ Prior fitted to the 319 of 321 training chorales the genome can encode; ten held
 
 | Source | Runs | Violations | Cadence fail | Tonic | Dominant | Holds | T / D | Bass | Bits |
 |---|---|---|---|---|---|---|---|---|---|
-| Bach | 10 | 15.2 | 4 | 32 | 22 | 35 | 19 / 20 | 50.0 | 3.36 |
+| Bach | 10 | 15.2 | 2 | 32 | 22 | 35 | 19 / 20 | 50.0 | 3.36 |
 | base | 30 | 0.4 | 52 | 68 | 10 | 35 | 37 / 14 | 51.2 | 4.97 |
 | harm | 30 | 1.0 | 58 | 20 | 19 | 9 | 19 / 19 | 50.2 | 5.41 |
 | A | 30 | 0.7 | 46 | 36 | 18 | 21 | 30 / 19 | 50.6 | 5.06 |
@@ -15,6 +15,7 @@ Prior fitted to the 319 of 321 training chorales the genome can encode; ten held
 
 Mean seconds per run: base 357, harm 518, A 469, C 367, A+C 382, style-base 590, style-A+C 609
 
+<!-- Written by hand below; summarize keeps it. -->
 `base` and `style-base` are M4's `prog-rules` and `prog-style` rerun (same numbers).
 *Tonic* here counts chosen chords with holds left out, so it is higher than the M4 figure
 (percent of melody notes); Bach's column is his harmonization encoded by the genome.
@@ -25,8 +26,11 @@ Eight runs failed on a music21 corpus-cache race and were rerun unchanged.
 - A dominant moves to a subdominant in 6.8 percent of Bach's dominant moves and 8.5 to 8.8
   percent of the M4 chords-first runs, so a retrogression rule would not separate them; it
   was not written.
-- By root motion, 6 percent of Bach's interior phrase endings are not cadences, against 39
-  to 56 percent in M4; 64 percent of his are approached by a falling fifth, M4's 19 to 23.
+- By root motion, 5 percent of Bach's interior phrase endings are not cadences, against 39
+  to 56 percent in M4; 65 percent of his are approached by a falling fifth, M4's 19 to 39
+  (`calibration.txt`; rerun after the final-fermata fix in `AUDIT.md`). These classes count
+  vi–V as a half cadence; `PhraseCadence` does not, and Bach fails it at 7 percent over all
+  351 chorales (`experiments/bach_calibration`), 2 percent on the ten test chorales.
   This is `PhraseCadence`.
 - Bass register: on the ten test chorales the M4 chords-first bass median is F3 against
   Bach's D3, with the same low end and fewer notes above A3 (2-3 against 6 percent). The

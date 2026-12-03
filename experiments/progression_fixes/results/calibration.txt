@@ -1,0 +1,42 @@
+srun: job 22204727 queued and waiting for resources
+srun: job 22204727 has been allocated resources
+== Bach: 351 scores, 21460 harmony changes
+  functions: {'O': 39, 'S': 24, 'D': 19, 'T': 18}
+  D->S share of D moves: 6.8%
+  pairs: {'OO': 20.9, 'OS': 12.1, 'DT': 10.6, 'SO': 8.4, 'SD': 8.1, 'TO': 6.3, 'TS': 5.8, 'SS': 4.9, 'TD': 4.4, 'DO': 3.9}
+  interior cadences: 1810 {'DT': 23, 'OO': 19, 'SD': 18, 'OS': 10, 'SO': 10, 'TD': 6, 'OD': 5, 'ST': 3}
+  cadence kinds: {'authentic': 65, 'plagal-or-half': 15, 'leading-tone': 7, 'half-from-IV': 6, 'other': 5, 'half-from-vi': 2}
+  bass above A3 (57): 5.8%, above Bb3: 3.9%
+  bass median 51, p75 54, p90 57, p95 58 (MIDI)
+== GA prog-rules: 10 scores, 261 harmony changes
+  functions: {'T': 36, 'O': 32, 'S': 20, 'D': 13}
+  D->S share of D moves: 8.8%
+  pairs: {'TO': 17.6, 'OT': 13.4, 'ST': 11.5, 'OO': 10.3, 'DT': 8.8, 'TS': 8.0, 'TD': 8.0, 'OS': 7.3, 'SS': 3.8, 'SO': 3.4}
+  interior cadences: 53 {'OT': 26, 'ST': 15, 'DT': 13, 'TS': 11, 'TD': 9, 'SS': 6, 'TO': 6, 'DS': 4}
+  cadence kinds: {'other': 45, 'authentic': 23, 'plagal-or-half': 21, 'half-from-vi': 9, 'leading-tone': 2}
+  bass above A3 (57): 2.9%, above Bb3: 2.2%
+  bass median 53, p75 55, p90 57, p95 57 (MIDI)
+== GA prog-style: 10 scores, 288 harmony changes
+  functions: {'T': 42, 'O': 23, 'S': 19, 'D': 16}
+  D->S share of D moves: 8.5%
+  pairs: {'TS': 15.3, 'ST': 14.2, 'TO': 13.5, 'OT': 13.5, 'DT': 12.2, 'TD': 11.1, 'OO': 6.2, 'SO': 2.4, 'OS': 2.4, 'SD': 2.4}
+  interior cadences: 54 {'OT': 35, 'TS': 17, 'ST': 17, 'TD': 11, 'OS': 6, 'DT': 6, 'DS': 2, 'OD': 2}
+  cadence kinds: {'other': 50, 'authentic': 19, 'plagal-or-half': 15, 'half-from-vi': 11, 'leading-tone': 4, 'half-from-IV': 2}
+  bass above A3 (57): 1.8%, above Bb3: 0.9%
+  bass median 53, p75 55, p90 57, p95 57 (MIDI)
+== GA rules: 10 scores, 365 harmony changes
+  functions: {'O': 41, 'T': 29, 'S': 18, 'D': 12}
+  D->S share of D moves: 15.6%
+  pairs: {'TO': 15.3, 'OT': 14.8, 'OO': 13.4, 'OS': 9.6, 'SO': 7.9, 'ST': 7.7, 'TD': 6.3, 'TS': 5.8, 'DO': 4.9, 'DT': 4.9}
+  interior cadences: 54 {'OT': 33, 'ST': 17, 'OS': 15, 'TS': 7, 'OO': 7, 'TO': 6, 'TD': 6, 'OD': 4}
+  cadence kinds: {'other': 56, 'authentic': 20, 'plagal-or-half': 19, 'half-from-vi': 6}
+  bass above A3 (57): 1.8%, above Bb3: 1.8%
+  bass median 50, p75 53, p90 55, p95 57 (MIDI)
+== GA style: 10 scores, 391 harmony changes
+  functions: {'T': 33, 'O': 31, 'S': 24, 'D': 12}
+  D->S share of D moves: 6.2%
+  pairs: {'TS': 13.3, 'ST': 12.0, 'TO': 11.8, 'OT': 11.5, 'OS': 9.2, 'OO': 8.4, 'SO': 8.2, 'DT': 7.9, 'TD': 6.4, 'DO': 3.3}
+  interior cadences: 54 {'OT': 28, 'OS': 17, 'ST': 15, 'TS': 13, 'DT': 11, 'TO': 6, 'SD': 4, 'TD': 4}
+  cadence kinds: {'other': 39, 'authentic': 39, 'plagal-or-half': 13, 'half-from-vi': 7, 'leading-tone': 2}
+  bass above A3 (57): 1.8%, above Bb3: 1.7%
+  bass median 49, p75 53, p90 55, p95 57 (MIDI)
