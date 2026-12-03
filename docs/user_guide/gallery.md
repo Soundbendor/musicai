@@ -97,11 +97,17 @@ out).
 | GA, rules + style | chords first | 6.3 | 4.05 |
 | NSGA-II, rules vs style | note by note | 1.4 fewest | 3.76 at ≤ 5 |
 | NSGA-II, rules vs style | chords first | 0.7 fewest | 3.38 at ≤ 5 |
+| NSGA-II, rules vs style | chords first, Bach prior and cadence rule | 0.5 fewest | 3.33 at ≤ 5 |
 
 MAP-Elites (three chorales, 30,000 evaluations each) is not a single answer, so it is
 measured by coverage: the chords-first archives fill 16 to 26 of 64 cells, 7 to 18 of them
 without violations, against 11 to 18 and 0 to 14 for note by note, and only they reach the
 cell of Bach's own harmonization.
+
+The last NSGA-II row (added after M4, `experiments/pareto`) uses {func}`~musicai.evo.bach_prior`
+and {class}`~musicai.fitness.PhraseCadence`, counting violations with the eighteen rules of
+the other rows: its fronts end almost every phrase on a cadence and keep parallels low
+(1.7 per chorale at five violations), at slightly lower surprisal.
 
 Choosing chords first wins on every row. Its weakness is visible in the scores above rather
 than in the numbers: too much tonic, too few dominants and a somewhat high bass. Bits are measured
