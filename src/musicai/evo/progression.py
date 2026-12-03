@@ -30,13 +30,13 @@ import abc
 import functools
 import json
 import math
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from importlib import resources
 from pathlib import Path
 from random import Random
-from typing import Any, ClassVar, override
+from typing import Any, ClassVar, cast, override
 
 from musicai.evo.genome import FixedRhythmVoices, Genotype, _triad_names
 from musicai.evo.operators import Repair
@@ -216,7 +216,7 @@ class NumeralPrior:
         cls,
         scores: Iterable[Score],
         *,
-        numerals: object = None,
+        numerals: Callable[[Key], Sequence[str]] | None = None,
         smoothing: float = 1.0,
         errors: str = "raise",
     ) -> NumeralPrior:
@@ -528,7 +528,7 @@ class ProgressionVoicing:
         self,
         template: Score | Voice,
         *,
-        numerals: object = None,
+        numerals: Callable[[Key], Sequence[str]] | None = None,
         root: float = 0.75,
         ranges: Sequence[VoiceRange] = SATB[1:],
         names: Sequence[str] | None = None,
@@ -542,7 +542,7 @@ class ProgressionVoicing:
             template, ranges=ranges, names=names, meter=meter, key=key, pickup=pickup
         )
         vocab = default_numerals if numerals is None else numerals
-        if not callable(vocab):
+        if not callable(cast("object", vocab)):  # guards untyped callers
             msg = "numerals must be a function from a key to Roman numerals"
             raise TypeError(msg)
         self._root = float(root)

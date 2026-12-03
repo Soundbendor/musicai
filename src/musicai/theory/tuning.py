@@ -832,7 +832,11 @@ def _scl_value(token: str) -> float:
     if "." in token:
         return float(token)
     num, _, den = token.partition("/")
-    return 1200 * math.log2(int(num) / int(den or 1))
+    n, d = int(num), int(den or 1)
+    if n <= 0 or d <= 0:
+        msg = f"a ratio must be positive, got {token}"
+        raise ValueError(msg)
+    return 1200 * math.log2(n / d)
 
 
 def _content_lines(text: str) -> list[str]:
@@ -897,6 +901,9 @@ class ScalaTuning(Immutable):
             raise ValueError(msg) from None
         if len(values) != count or count < 1:
             msg = f".scl data lists {count} pitches but has {len(values)}"
+            raise ValueError(msg)
+        if not values[-1] > 0:
+            msg = f"the period (last .scl value) must be above 0 cents, got {values[-1]}"
             raise ValueError(msg)
         self._set("_description", description)
         self._set("_scale", (0.0, *values[:-1]))

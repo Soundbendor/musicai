@@ -189,6 +189,21 @@ class PitchClass(Immutable):
             return self._n < other._n
         return NotImplemented
 
+    def __le__(self, other: PitchClass) -> bool:
+        if isinstance(other, PitchClass):
+            return self._n <= other._n
+        return NotImplemented
+
+    def __gt__(self, other: PitchClass) -> bool:
+        if isinstance(other, PitchClass):
+            return self._n > other._n
+        return NotImplemented
+
+    def __ge__(self, other: PitchClass) -> bool:
+        if isinstance(other, PitchClass):
+            return self._n >= other._n
+        return NotImplemented
+
     def __hash__(self) -> int:
         return hash((PitchClass, self._n))
 

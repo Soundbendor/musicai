@@ -22,6 +22,18 @@ jobs:
       - run: ruff format --check .
       - run: mypy
 
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install build
+      - run: python -m build
+      - name: The wheel ships the package data
+        run: python -m zipfile -l dist/*.whl | grep -q "musicai/evo/data/bach_prior.json"
+
   test:
     runs-on: ubuntu-latest
     strategy:

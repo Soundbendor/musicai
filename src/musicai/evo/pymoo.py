@@ -31,7 +31,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from musicai.evo.engine import _operators
+from musicai.evo.engine import _Crossover, _Mutation, _Operator, _operators
 from musicai.evo.genome import FixedRhythmVoices
 from musicai.evo.progression import ProgressionVoicing
 from musicai.fitness.core import RuleSet
@@ -204,9 +204,9 @@ def run(
     population: int = 100,
     generations: int = 200,
     algorithm: str = "nsga2",
-    mutations: Sequence[Any] | None = None,
-    crossover: Any = None,
-    repair: Any = "default",
+    mutations: Sequence[_Mutation] | None = None,
+    crossover: _Crossover | None = None,
+    repair: _Operator | str | None = "default",
     init: str = "harmonic",
     crossover_rate: float = 0.9,
     seed: int | None = None,
@@ -237,7 +237,9 @@ def run(
     init : {"harmonic", "tonic", "random"}, default "harmonic"
         The genome's initializer for the first generation.
     crossover_rate : float, default 0.9
-        Probability that a mating recombines.
+        Probability that a mating recombines. Higher than :class:`~musicai.evo.GAConfig`'s 0.8 and
+        :class:`~musicai.evo.qd.MapElites`'s 0.5, following pymoo's habit of recombining
+        most matings; set it to compare methods on equal terms.
     seed : int, optional
         Seeds pymoo and MusicAI's operators.
     verbose : bool, default False

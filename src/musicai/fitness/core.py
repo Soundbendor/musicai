@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import abc
+import math
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 
@@ -327,8 +328,8 @@ class RuleSet:
             if not isinstance(rule, Rule):
                 msg = f"a rule set holds rules, not {type(rule).__name__}"
                 raise TypeError(msg)
-            if weight < 0:
-                msg = f"weight of {rule.name} must be non-negative, got {weight}"
+            if not 0 <= weight < math.inf:
+                msg = f"weight of {rule.name} must be non-negative and finite, got {weight}"
                 raise ValueError(msg)
             items.append((rule, float(weight)))
         names = [r.name for r, _ in items]

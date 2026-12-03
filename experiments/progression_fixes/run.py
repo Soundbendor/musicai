@@ -46,7 +46,7 @@ from musicai.fitness import (
     StyleModel,
     chorale_rules,
 )
-from musicai.fitness.context import Function
+from musicai.fitness.context import HarmonicFunction
 from musicai.io import chorales, load_chorale, to_musicxml
 
 HERE = Path(__file__).parent
@@ -212,7 +212,8 @@ def _row(label, rows):
     return (
         f"| {label} | {len(rows)} | {_mean([r['violations'] for r in rows]):.1f} | "
         f"{100 * cad:.0f} | {tonic:.0f} | {dominant:.0f} | {holds:.0f} | "
-        f"{100 * fn[Function.TONIC.value] / ft:.0f} / {100 * fn[Function.DOMINANT.value] / ft:.0f}"
+        f"{100 * fn[HarmonicFunction.TONIC.value] / ft:.0f} / "
+        f"{100 * fn[HarmonicFunction.DOMINANT.value] / ft:.0f}"
         f" | {_mean([r['bass_median'] for r in rows]):.1f}"
         f" | {_mean([r['bits'] for r in rows]):.2f} |"
     )
