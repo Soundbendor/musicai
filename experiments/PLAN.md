@@ -31,6 +31,8 @@ Cost is cluster time plus my work: **S** = days, **M** = one to two weeks,
   representation (prior) as much as in the fitness function.
 - **Cost.** S–M after R1.
 - **Venue.** EvoMUSART (full paper). This is the most mature result.
+- **Status.** Chosen by the PI to follow R1 (decision 79), on a fresh split with twenty
+  test chorales: `experiments/representation/PLAN.md`.
 
 ## R3. Comparison with published harmonizers (PROPOSAL §8.4)
 
