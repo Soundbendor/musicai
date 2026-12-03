@@ -85,7 +85,7 @@ The 4–3 suspension's C5 is read as an embellishment of the G-major chord that 
 
 Every rule was checked against Bach's own harmonizations. A rule that Bach breaks often is
 either a textbook rule he did not follow or a sign of an analysis error, and several rules
-were narrowed this way (see `DECISIONS.md`, decisions 50–53).
+were narrowed this way.
 `experiments/bach_calibration/run.py` produces the full table. Over the 351 four-voice
 chorales, Bach scores a mean of 0.951 (`"ratio"`). He breaks most rules at under 3% of their
 opportunities, with these exceptions:

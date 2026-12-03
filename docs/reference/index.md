@@ -8,6 +8,7 @@ MusicAI is organized in layers. Each builds only on the ones above it.
 theory
 score
 io
+examples
 fitness
 evo
 donnelly2011

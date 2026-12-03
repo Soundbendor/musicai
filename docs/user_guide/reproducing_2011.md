@@ -38,7 +38,7 @@ A run takes one call:
 
 The paper leaves some details open, such as the durations of inserted passing tones, how a
 part's range is counted, and what "the last two chords" means when parts end at different
-times. Each reading is stated in the docstrings and listed in `DECISIONS.md` (decision 59).
+times. Each reading is stated in the docstrings.
 One reading changes the results: what a rule scores when it has nothing to check. A single
 chord has no leaps and no parallel motion, so leap height, leap resolution, stepwise motion and
 both parallel rules have `n = 0`. MusicAI's rules score that as 1 (nothing was broken).

@@ -1,5 +1,7 @@
-# Old 2021–24 repo, read-only reference (Soundbendor/musicai-2023); never part of this repo
+# Local reference material and internal planning (kept out of the public repo)
 /reference/
+/PROPOSAL.md
+/DECISIONS.md
 __pycache__/
 *.py[cod]
 *.egg-info/

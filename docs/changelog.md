@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.1.dev0 (unreleased)
+## 0.8.0 (2026-12-03, preliminary release)
 
 - M0: repository scaffolding, CI, documentation skeleton and test setup.
 - M1: the `musicai.theory` algebra: `Duration`, `Offset`, `NoteType`, `NotatedValue`, `Tuplet`;
@@ -61,6 +61,10 @@
   accepts deceptive cadences; `GAConfig`, `GPConfig`, `MapElites.run` and `RuleSet` weights
   are validated; `PitchClass` has full ordering; `ScalaTuning` rejects non-positive periods
   and ratios. 154 edge-case tests (`tests/test_edges.py`).
+- `musicai.examples`: ten bundled Bach chorales (no music21 needed), the Bach style model
+  and `bits()`, controlled corruptions of Bach, precomputed MAP-Elites archives, motifs, and
+  `to_dict`/`from_dict` for scores as plain data. `DEMOS.md` lists what a demo can show.
+- Version 0.8.0, the first tagged preliminary release (the API may change before 1.0).
 - Second audit pass (70 tests on the prior and cadence rule): `PhraseCadence` skips the
   melody's final note even when lower voices move under it; `NumeralPrior` rejects NaN and
   infinite values.
