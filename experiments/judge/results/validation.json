@@ -1,0 +1,461 @@
+{
+ "rows": [
+  {
+   "chorale": "bach/bwv153.1",
+   "version": "bach",
+   "J-net seed0": 1.4891801581630435,
+   "J-net seed1": 1.5120725052229753,
+   "J-net seed2": 1.470360937646515,
+   "J-ngram (B)": 3.4116867065493395,
+   "fitness model (A)": 3.6621013538173175
+  },
+  {
+   "chorale": "bach/bwv153.1",
+   "version": "bass-octave",
+   "J-net seed0": 2.3375609435612863,
+   "J-net seed1": 2.5560957377026106,
+   "J-net seed2": 2.576398710310028,
+   "J-ngram (B)": 4.9068831343577335,
+   "fitness model (A)": 5.0990908428558175
+  },
+  {
+   "chorale": "bach/bwv153.1",
+   "version": "chord-tone",
+   "J-net seed0": 6.866562969680593,
+   "J-net seed1": 7.218570568925029,
+   "J-net seed2": 6.932157776373198,
+   "J-ngram (B)": 7.91956778195063,
+   "fitness model (A)": 7.998595860663801
+  },
+  {
+   "chorale": "bach/bwv153.1",
+   "version": "alto-step",
+   "J-net seed0": 4.171299157784028,
+   "J-net seed1": 4.098652954051206,
+   "J-net seed2": 4.123489401802125,
+   "J-ngram (B)": 5.150032902906082,
+   "fitness model (A)": 5.08315863691755
+  },
+  {
+   "chorale": "bach/bwv153.1",
+   "version": "random",
+   "J-net seed0": 10.14244354128642,
+   "J-net seed1": 10.6557820273724,
+   "J-net seed2": 10.293033290948761,
+   "J-ngram (B)": 9.433694434262359,
+   "fitness model (A)": 9.415756545015006
+  },
+  {
+   "chorale": "bach/bwv17.7",
+   "version": "bach",
+   "J-net seed0": 1.890074712567486,
+   "J-net seed1": 1.8778210419016743,
+   "J-net seed2": 1.8721178613298355,
+   "J-ngram (B)": 3.48452461784449,
+   "fitness model (A)": 3.5920679689868558
+  },
+  {
+   "chorale": "bach/bwv17.7",
+   "version": "bass-octave",
+   "J-net seed0": 3.018239429514886,
+   "J-net seed1": 2.9051432690679992,
+   "J-net seed2": 3.1330281767789914,
+   "J-ngram (B)": 4.885216125583071,
+   "fitness model (A)": 4.956322628210263
+  },
+  {
+   "chorale": "bach/bwv17.7",
+   "version": "chord-tone",
+   "J-net seed0": 6.882703604562813,
+   "J-net seed1": 6.751019022859121,
+   "J-net seed2": 6.844129321498332,
+   "J-ngram (B)": 8.243675688278262,
+   "fitness model (A)": 8.294851047027311
+  },
+  {
+   "chorale": "bach/bwv17.7",
+   "version": "alto-step",
+   "J-net seed0": 4.125161553811232,
+   "J-net seed1": 4.0875727279618905,
+   "J-net seed2": 4.2793986262127,
+   "J-ngram (B)": 5.244762613196595,
+   "fitness model (A)": 5.301740323644347
+  },
+  {
+   "chorale": "bach/bwv17.7",
+   "version": "random",
+   "J-net seed0": 9.92563094550481,
+   "J-net seed1": 10.174262098937357,
+   "J-net seed2": 10.03412523535355,
+   "J-ngram (B)": 9.436705207106971,
+   "fitness model (A)": 9.49872292148417
+  },
+  {
+   "chorale": "bach/bwv248.12-2",
+   "version": "bach",
+   "J-net seed0": 1.8225883257178732,
+   "J-net seed1": 1.8410056940397566,
+   "J-net seed2": 1.76377149961125,
+   "J-ngram (B)": 3.6414796978694013,
+   "fitness model (A)": 3.5936862552278384
+  },
+  {
+   "chorale": "bach/bwv248.12-2",
+   "version": "bass-octave",
+   "J-net seed0": 2.525589771301762,
+   "J-net seed1": 2.5335154124678914,
+   "J-net seed2": 2.542727451037327,
+   "J-ngram (B)": 4.65560610773052,
+   "fitness model (A)": 4.618320195690657
+  },
+  {
+   "chorale": "bach/bwv248.12-2",
+   "version": "chord-tone",
+   "J-net seed0": 7.720886306581588,
+   "J-net seed1": 7.994470567308286,
+   "J-net seed2": 7.90620765731686,
+   "J-ngram (B)": 7.404557774232126,
+   "fitness model (A)": 7.4943136805742965
+  },
+  {
+   "chorale": "bach/bwv248.12-2",
+   "version": "alto-step",
+   "J-net seed0": 3.739254220513961,
+   "J-net seed1": 4.02767593111456,
+   "J-net seed2": 3.8655111819977006,
+   "J-ngram (B)": 5.205008255982058,
+   "fitness model (A)": 5.167793632144739
+  },
+  {
+   "chorale": "bach/bwv248.12-2",
+   "version": "random",
+   "J-net seed0": 10.1942736624727,
+   "J-net seed1": 10.527534073591967,
+   "J-net seed2": 10.552553473312303,
+   "J-ngram (B)": 9.211213150532458,
+   "fitness model (A)": 9.236869139321787
+  },
+  {
+   "chorale": "bach/bwv267",
+   "version": "bach",
+   "J-net seed0": 1.9878908574377046,
+   "J-net seed1": 1.986525680422138,
+   "J-net seed2": 1.8874505187236381,
+   "J-ngram (B)": 3.3894442361636123,
+   "fitness model (A)": 3.540042242058702
+  },
+  {
+   "chorale": "bach/bwv267",
+   "version": "bass-octave",
+   "J-net seed0": 2.6507470163634674,
+   "J-net seed1": 2.7406666159904485,
+   "J-net seed2": 2.6259384612031256,
+   "J-ngram (B)": 4.8003132893097415,
+   "fitness model (A)": 4.814514524679164
+  },
+  {
+   "chorale": "bach/bwv267",
+   "version": "chord-tone",
+   "J-net seed0": 7.435604028730834,
+   "J-net seed1": 7.913701385965894,
+   "J-net seed2": 7.579470147834165,
+   "J-ngram (B)": 7.149893547946254,
+   "fitness model (A)": 7.135836088576224
+  },
+  {
+   "chorale": "bach/bwv267",
+   "version": "alto-step",
+   "J-net seed0": 3.7725273520785323,
+   "J-net seed1": 3.9250409168432583,
+   "J-net seed2": 3.8404205426931775,
+   "J-ngram (B)": 5.126015731017483,
+   "fitness model (A)": 5.132893137185478
+  },
+  {
+   "chorale": "bach/bwv267",
+   "version": "random",
+   "J-net seed0": 10.751845381798121,
+   "J-net seed1": 10.837996511685308,
+   "J-net seed2": 10.461254813954168,
+   "J-ngram (B)": 9.226457406804666,
+   "fitness model (A)": 9.220378912605387
+  },
+  {
+   "chorale": "bach/bwv269",
+   "version": "bach",
+   "J-net seed0": 1.8723979831872957,
+   "J-net seed1": 1.7844454385918314,
+   "J-net seed2": 1.7943566967889746,
+   "J-ngram (B)": 3.241916533857064,
+   "fitness model (A)": 3.221433365999328
+  },
+  {
+   "chorale": "bach/bwv269",
+   "version": "bass-octave",
+   "J-net seed0": 2.3237817017332114,
+   "J-net seed1": 2.1869658386481023,
+   "J-net seed2": 2.062610753764825,
+   "J-ngram (B)": 3.785546124736527,
+   "fitness model (A)": 3.6962188836448333
+  },
+  {
+   "chorale": "bach/bwv269",
+   "version": "chord-tone",
+   "J-net seed0": 6.9854224194771835,
+   "J-net seed1": 7.134300432165101,
+   "J-net seed2": 7.173102956573317,
+   "J-ngram (B)": 6.897470471422653,
+   "fitness model (A)": 6.977039786426317
+  },
+  {
+   "chorale": "bach/bwv269",
+   "version": "alto-step",
+   "J-net seed0": 3.8106405815206137,
+   "J-net seed1": 3.967161661387821,
+   "J-net seed2": 3.7667659048137576,
+   "J-ngram (B)": 4.839108067210181,
+   "fitness model (A)": 4.838634692226849
+  },
+  {
+   "chorale": "bach/bwv269",
+   "version": "random",
+   "J-net seed0": 9.723478188725473,
+   "J-net seed1": 9.748910862765223,
+   "J-net seed2": 9.532107906038013,
+   "J-ngram (B)": 9.030371532220965,
+   "fitness model (A)": 8.997658582844226
+  },
+  {
+   "chorale": "bach/bwv281",
+   "version": "bach",
+   "J-net seed0": 1.768159814662782,
+   "J-net seed1": 1.7307847045213143,
+   "J-net seed2": 1.704702674016807,
+   "J-ngram (B)": 3.194749542004708,
+   "fitness model (A)": 3.015097876313332
+  },
+  {
+   "chorale": "bach/bwv281",
+   "version": "bass-octave",
+   "J-net seed0": 2.2749389495381234,
+   "J-net seed1": 2.3499803556802994,
+   "J-net seed2": 2.20329920640482,
+   "J-ngram (B)": 4.013392645903144,
+   "fitness model (A)": 3.831054729341492
+  },
+  {
+   "chorale": "bach/bwv281",
+   "version": "chord-tone",
+   "J-net seed0": 7.261780307306264,
+   "J-net seed1": 7.104385892462446,
+   "J-net seed2": 7.310017709370916,
+   "J-ngram (B)": 6.935629353860882,
+   "fitness model (A)": 6.930022751154006
+  },
+  {
+   "chorale": "bach/bwv281",
+   "version": "alto-step",
+   "J-net seed0": 3.679396426895936,
+   "J-net seed1": 3.954293138715034,
+   "J-net seed2": 3.7041017952228885,
+   "J-ngram (B)": 5.281695245917092,
+   "fitness model (A)": 5.274607429559857
+  },
+  {
+   "chorale": "bach/bwv281",
+   "version": "random",
+   "J-net seed0": 11.326652208512725,
+   "J-net seed1": 11.483783379208607,
+   "J-net seed2": 11.570764566421838,
+   "J-ngram (B)": 9.49726427160202,
+   "fitness model (A)": 9.546931387544252
+  },
+  {
+   "chorale": "bach/bwv347",
+   "version": "bach",
+   "J-net seed0": 1.708560617550436,
+   "J-net seed1": 1.6872113853751591,
+   "J-net seed2": 1.7814292598405772,
+   "J-ngram (B)": 3.517020341848962,
+   "fitness model (A)": 3.6325932531726606
+  },
+  {
+   "chorale": "bach/bwv347",
+   "version": "bass-octave",
+   "J-net seed0": 2.4824433143766473,
+   "J-net seed1": 2.56178939275988,
+   "J-net seed2": 2.7773561593076606,
+   "J-ngram (B)": 4.510948983600712,
+   "fitness model (A)": 4.5488888329445185
+  },
+  {
+   "chorale": "bach/bwv347",
+   "version": "chord-tone",
+   "J-net seed0": 7.071338934485556,
+   "J-net seed1": 7.122910614414988,
+   "J-net seed2": 7.10722435315632,
+   "J-ngram (B)": 7.751224729358211,
+   "fitness model (A)": 7.882341618836319
+  },
+  {
+   "chorale": "bach/bwv347",
+   "version": "alto-step",
+   "J-net seed0": 3.654147183846864,
+   "J-net seed1": 3.652270657777005,
+   "J-net seed2": 3.7424392439964422,
+   "J-ngram (B)": 5.05231274776239,
+   "fitness model (A)": 5.06747069255365
+  },
+  {
+   "chorale": "bach/bwv347",
+   "version": "random",
+   "J-net seed0": 10.769647007793555,
+   "J-net seed1": 11.039764612861644,
+   "J-net seed2": 10.796510627440714,
+   "J-ngram (B)": 9.47711240989236,
+   "fitness model (A)": 9.600909057405083
+  },
+  {
+   "chorale": "bach/bwv38.6",
+   "version": "bach",
+   "J-net seed0": 1.7584077422317705,
+   "J-net seed1": 1.6234135846823536,
+   "J-net seed2": 1.6495738117816907,
+   "J-ngram (B)": 3.3913511618676764,
+   "fitness model (A)": 3.7431523191908953
+  },
+  {
+   "chorale": "bach/bwv38.6",
+   "version": "bass-octave",
+   "J-net seed0": 2.3948935167679797,
+   "J-net seed1": 2.251427418386826,
+   "J-net seed2": 2.424527794391041,
+   "J-ngram (B)": 4.363416013627775,
+   "fitness model (A)": 4.5526432952911575
+  },
+  {
+   "chorale": "bach/bwv38.6",
+   "version": "chord-tone",
+   "J-net seed0": 7.05867990735892,
+   "J-net seed1": 7.400997008710174,
+   "J-net seed2": 7.4740737798642725,
+   "J-ngram (B)": 7.56385372877499,
+   "fitness model (A)": 7.622888219971012
+  },
+  {
+   "chorale": "bach/bwv38.6",
+   "version": "alto-step",
+   "J-net seed0": 3.7888784184500373,
+   "J-net seed1": 3.794421536133471,
+   "J-net seed2": 3.9484136873279976,
+   "J-ngram (B)": 5.129904273562589,
+   "fitness model (A)": 5.194900320769397
+  },
+  {
+   "chorale": "bach/bwv38.6",
+   "version": "random",
+   "J-net seed0": 9.983236181288513,
+   "J-net seed1": 10.195282881693629,
+   "J-net seed2": 10.29842140589152,
+   "J-ngram (B)": 9.582478687845557,
+   "fitness model (A)": 9.573300919887695
+  },
+  {
+   "chorale": "bach/bwv40.8",
+   "version": "bach",
+   "J-net seed0": 1.6184342459734455,
+   "J-net seed1": 1.6383154874298653,
+   "J-net seed2": 1.5858764870415925,
+   "J-ngram (B)": 3.3394175717065027,
+   "fitness model (A)": 3.297715868785706
+  },
+  {
+   "chorale": "bach/bwv40.8",
+   "version": "bass-octave",
+   "J-net seed0": 2.1670189037131222,
+   "J-net seed1": 2.204176747407222,
+   "J-net seed2": 2.225525218690235,
+   "J-ngram (B)": 4.27190867675173,
+   "fitness model (A)": 4.320058759428675
+  },
+  {
+   "chorale": "bach/bwv40.8",
+   "version": "chord-tone",
+   "J-net seed0": 7.073105941764719,
+   "J-net seed1": 7.183453570298048,
+   "J-net seed2": 7.156246335530523,
+   "J-ngram (B)": 7.7594074302979035,
+   "fitness model (A)": 7.844886849824098
+  },
+  {
+   "chorale": "bach/bwv40.8",
+   "version": "alto-step",
+   "J-net seed0": 4.10919915138302,
+   "J-net seed1": 4.123240596989031,
+   "J-net seed2": 4.076169004827778,
+   "J-ngram (B)": 5.2023750812091105,
+   "fitness model (A)": 5.282146525939521
+  },
+  {
+   "chorale": "bach/bwv40.8",
+   "version": "random",
+   "J-net seed0": 10.210066695010717,
+   "J-net seed1": 10.273285747193894,
+   "J-net seed2": 10.26174362425893,
+   "J-ngram (B)": 9.175066894802349,
+   "fitness model (A)": 9.224153704151343
+  },
+  {
+   "chorale": "bach/bwv86.6",
+   "version": "bach",
+   "J-net seed0": 1.7677769269846555,
+   "J-net seed1": 1.6785069305977445,
+   "J-net seed2": 1.651998977666147,
+   "J-ngram (B)": 3.748316926133181,
+   "fitness model (A)": 3.761113031448848
+  },
+  {
+   "chorale": "bach/bwv86.6",
+   "version": "bass-octave",
+   "J-net seed0": 2.6760931117532945,
+   "J-net seed1": 2.6476281411373885,
+   "J-net seed2": 2.7117821201482255,
+   "J-ngram (B)": 5.089667662183349,
+   "fitness model (A)": 5.084484520791888
+  },
+  {
+   "chorale": "bach/bwv86.6",
+   "version": "chord-tone",
+   "J-net seed0": 7.010745464460978,
+   "J-net seed1": 7.267573179384485,
+   "J-net seed2": 7.0881031741324465,
+   "J-ngram (B)": 9.314482629736831,
+   "fitness model (A)": 9.30940559336704
+  },
+  {
+   "chorale": "bach/bwv86.6",
+   "version": "alto-step",
+   "J-net seed0": 4.010145802004833,
+   "J-net seed1": 4.076888160325292,
+   "J-net seed2": 4.18141208780003,
+   "J-ngram (B)": 5.405279308178492,
+   "fitness model (A)": 5.406027233205885
+  },
+  {
+   "chorale": "bach/bwv86.6",
+   "version": "random",
+   "J-net seed0": 9.878050037220476,
+   "J-net seed1": 10.267201676604346,
+   "J-net seed2": 10.180762117705935,
+   "J-ngram (B)": 9.568570637371522,
+   "fitness model (A)": 9.547960160932819
+  }
+ ],
+ "passes": {
+  "J-net seed0": true,
+  "J-net seed1": true,
+  "J-net seed2": true,
+  "J-ngram (B)": true,
+  "fitness model (A)": true
+ }
+}
