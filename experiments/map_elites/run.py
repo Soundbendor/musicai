@@ -41,8 +41,8 @@ def tasks():
 def one(task, iterations, batch):
     name, kind = tasks()[task]
     genome = GENOMES[kind](load_chorale(name))
-    rules = chorale_rules()
-    counter = chorale_rules(aggregate="penalty")
+    rules = chorale_rules(interior_cadences=False)
+    counter = chorale_rules(aggregate="penalty", interior_cadences=False)
     qd = MapElites(genome, rules, [harmonic_rhythm(8), motion(8)], init="tonic", seed=task)
     t = time.time()
     archive = qd.run(iterations=iterations, batch=batch)

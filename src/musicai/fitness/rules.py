@@ -946,23 +946,28 @@ def _name(ctx: Context, i: int) -> str:
     return f"{chord.root} {chord.quality.value.replace('-', ' ')}"
 
 
-def chorale_rules(aggregate: str = "ratio", **weights: float) -> RuleSet:
+def chorale_rules(
+    aggregate: str = "ratio", *, interior_cadences: bool = True, **weights: float
+) -> RuleSet:
     """Return the default chorale rule set, all rules weighted 1 unless given.
 
     Parameters
     ----------
     aggregate : {"ratio", "penalty"}, default "ratio"
         How rules combine (see :class:`RuleSet`).
+    interior_cadences : bool, default True
+        Include :class:`PhraseCadence` (cadential root motion at every interior phrase
+        ending). False gives the eighteen rules of the M3 and M4 experiments.
     **weights : float
         Weights by rule name with ``-`` written as ``_`` (``parallel_perfects=3``).
 
     Returns
     -------
     RuleSet
-        Eighteen rules: range, leap size, augmented leaps, leap recovery, crossing,
+        Nineteen rules: range, leap size, augmented leaps, leap recovery, crossing,
         overlap, spacing, parallel and hidden perfects, harmony, complete chords, six-four
         chords, leading-tone doubling and resolution, seventh resolution, opening chord,
-        final cadence and phrase endings.
+        final cadence, phrase endings and phrase cadences (eighteen without the last).
 
     Raises
     ------
@@ -973,7 +978,9 @@ def chorale_rules(aggregate: str = "ratio", **weights: float) -> RuleSet:
     --------
     >>> rules = chorale_rules(parallel_perfects=3)
     >>> len(rules), rules.weights[rules.rules.index(ParallelPerfects())]
-    (18, 3.0)
+    (19, 3.0)
+    >>> len(chorale_rules(interior_cadences=False))
+    18
     """
     rules: list[Rule] = [
         VoiceRanges(),
@@ -995,6 +1002,8 @@ def chorale_rules(aggregate: str = "ratio", **weights: float) -> RuleSet:
         FinalCadence(),
         PhraseEnding(),
     ]
+    if interior_cadences:
+        rules.append(PhraseCadence())
     names = {r.name.replace("-", "_") for r in rules}
     unknown = set(weights) - names
     if unknown:

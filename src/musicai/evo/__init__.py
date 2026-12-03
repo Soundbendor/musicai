@@ -51,6 +51,7 @@ from musicai.evo.progression import (
     ProgressionVoicing,
     Revoice,
     SmoothVoicing,
+    bach_prior,
     default_numerals,
     progression_mutations,
 )
@@ -87,6 +88,7 @@ __all__ = [
     "Step",
     "Swap",
     "VoiceExchange",
+    "bach_prior",
     "default_mutations",
     "default_numerals",
     "progression_mutations",

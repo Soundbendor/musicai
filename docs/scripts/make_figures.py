@@ -234,7 +234,7 @@ def chorale_figures() -> None:
     genome = FixedRhythmVoices(bach)
     ga = GeneticAlgorithm(
         genome,
-        chorale_rules(aggregate="penalty"),
+        chorale_rules(aggregate="penalty", interior_cadences=False),
         GAConfig(population=100, generations=300),
         seed=0,
     )

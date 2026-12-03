@@ -21,7 +21,7 @@ OUT = Path(__file__).parent
 
 
 def main():
-    rules = chorale_rules()
+    rules = chorale_rules(interior_cadences=False)
     scores = collections.defaultdict(list)
     checked = collections.Counter()
     broken = collections.Counter()

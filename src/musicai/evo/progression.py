@@ -27,10 +27,12 @@ For example:
 from __future__ import annotations
 
 import abc
+import functools
 import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
+from importlib import resources
 from pathlib import Path
 from random import Random
 from typing import Any, ClassVar, override
@@ -57,6 +59,7 @@ __all__ = [
     "ProgressionVoicing",
     "Revoice",
     "SmoothVoicing",
+    "bach_prior",
     "default_numerals",
     "progression_mutations",
 ]
@@ -374,6 +377,36 @@ class NumeralPrior:
     def __repr__(self) -> str:
         n = sum(sum(row.values()) for row in self._counts.values())
         return f"NumeralPrior({len(self._counts)} contexts, {n:g} moves)"
+
+
+@functools.cache
+def _bach_prior_dict() -> dict[str, Any]:
+    text = resources.files("musicai.evo").joinpath("data", "bach_prior.json").read_text("utf-8")
+    data: dict[str, Any] = json.loads(text)
+    return data
+
+
+def bach_prior() -> NumeralPrior:
+    """Return the numeral prior fitted to Bach's four-voice chorales.
+
+    The counts come from :meth:`NumeralPrior.fit` on the 319 chorales of the music21
+    corpus that :class:`ProgressionVoicing` can encode, leaving out the ten test chorales
+    of the experiments (``experiments/progression_fixes``), with smoothing 1. Pass it as
+    ``ProgressionVoicing(melody, prior=bach_prior())``, best with the ``"harmonic"``
+    initializer, to bias chord choices toward Bach's progressions.
+
+    Returns
+    -------
+    NumeralPrior
+        A new prior (changing it does not affect later calls).
+
+    Examples
+    --------
+    >>> prior, options = bach_prior(), ["I", "IV", "vi"]
+    >>> prior.probability("V", "I", options) > prior.probability("V", "IV", options)
+    True
+    """
+    return NumeralPrior.from_dict(_bach_prior_dict())
 
 
 def default_numerals(key: Key) -> tuple[str, ...]:

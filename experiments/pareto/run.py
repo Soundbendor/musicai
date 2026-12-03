@@ -7,13 +7,19 @@ viewpoints of the style model fitted there (``surprisal(style)``). Each chorale 
 with ``FixedRhythmVoices`` and with ``ProgressionVoicing``, two seeds each, population 100
 for 300 generations (the GA budget of the other experiments).
 
+``progression-AC`` (tasks 40-59, added after ``experiments/progression_fixes``) is the
+chords-first genome with the Bach numeral prior and harmonic start, and the violations
+objective counts all nineteen rules (``PhraseCadence`` included). Its runs also record,
+for every front member, the eighteen-rule count (comparable with the other genomes),
+the phrase-cadence failures, the parallels and the tonic share of the chosen chords.
+
 ``summarize`` reads the fronts off at fixed numbers of violations: the lowest surprisal
 reached with at most 0, 2, 5 and 15 violations, next to Bach's own harmonization and the
 weighted-sum GA runs of ``experiments/style_fitness``.
 
 Usage::
 
-    python experiments/pareto/run.py --task 0          # 0-39
+    python experiments/pareto/run.py --task 0          # 0-59
     python experiments/pareto/run.py summarize
 """
 
@@ -25,9 +31,9 @@ import math
 import time
 from pathlib import Path
 
-from musicai.evo import FixedRhythmVoices, ProgressionVoicing
+from musicai.evo import HOLD, FixedRhythmVoices, ProgressionVoicing, bach_prior
 from musicai.evo.pymoo import run, surprisal, violations
-from musicai.fitness import StyleModel, chorale_rules
+from musicai.fitness import ParallelPerfects, PhraseCadence, StyleModel, chorale_rules
 from musicai.io import load_chorale, to_musicxml
 
 HERE = Path(__file__).parent
@@ -45,27 +51,50 @@ TEST = [
     "bach/bwv40.8",
     "bach/bwv86.6",
 ]
-GENOMES = {"fixed": FixedRhythmVoices, "progression": ProgressionVoicing}
+GENOMES = {
+    "fixed": FixedRhythmVoices,
+    "progression": ProgressionVoicing,
+    "progression-AC": ProgressionVoicing,
+}
 SEEDS = 2
 LEVELS = (0, 2, 5, 15)
+TONIC = {"I", "i"}
 
 
 def tasks():
-    return [(n, g, s) for n in TEST for g in GENOMES for s in range(SEEDS)]
+    first = [(n, g, s) for n in TEST for g in ("fixed", "progression") for s in range(SEEDS)]
+    return first + [(n, "progression-AC", s) for n in TEST for s in range(SEEDS)]
+
+
+def details(solution):
+    """Eighteen-rule violations, cadence failures, parallels and tonic share of a member."""
+    rules18 = chorale_rules(aggregate="penalty", interior_cadences=False)
+    numerals = [x for x in solution.genotype[0] if x != HOLD]
+    return {
+        "v18": len(rules18.evaluate(solution.score).violations),
+        "cadence": len(PhraseCadence()(solution.score).violations),
+        "parallels": len(ParallelPerfects()(solution.score).violations),
+        "tonic": sum(x in TONIC for x in numerals) / max(1, len(numerals)),
+    }
 
 
 def one(task, population, generations):
     name, kind, seed = tasks()[task]
     style = StyleModel.load(STYLE / "style_model.json")
-    genome = GENOMES[kind](load_chorale(name))
-    objectives = {"violations": violations(chorale_rules()), "bits": surprisal(style)}
+    ac = kind == "progression-AC"
+    bach = load_chorale(name)
+    genome = ProgressionVoicing(bach, prior=bach_prior()) if ac else GENOMES[kind](bach)
+    objectives = {
+        "violations": violations(chorale_rules(interior_cadences=ac)),
+        "bits": surprisal(style),
+    }
     t = time.time()
     front = run(
         genome,
         objectives,
         population=population,
         generations=generations,
-        init="tonic",
+        init="harmonic" if ac else "tonic",
         seed=seed,
     )
     row = {
@@ -76,6 +105,8 @@ def one(task, population, generations):
         "evaluations": front.evaluations,
         "front": front.table(),
     }
+    if ac:
+        row["details"] = [details(m) for m in front]
     (OUT / "runs").mkdir(parents=True, exist_ok=True)
     (OUT / "runs" / f"{task:02d}.json").write_text(json.dumps(row))
     if seed == 0:
@@ -83,7 +114,7 @@ def one(task, population, generations):
         stem = f"{name.split('/')[-1]}_{kind}"
         to_musicxml(front[0].score, OUT / "scores" / f"{stem}_fewest.musicxml")
         to_musicxml(front[-1].score, OUT / "scores" / f"{stem}_likeliest.musicxml")
-    print(json.dumps({k: v for k, v in row.items() if k != "front"}), len(front), flush=True)
+    print(json.dumps({k: row[k] for k in ("chorale", "genome", "seed")}), len(front), flush=True)
 
 
 def best_at(front, level):
