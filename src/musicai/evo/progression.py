@@ -29,6 +29,7 @@ from __future__ import annotations
 import abc
 import functools
 import json
+import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -96,7 +97,8 @@ class NumeralPrior:
     Raises
     ------
     ValueError
-        If ``smoothing`` is not positive or a count is negative.
+        If ``smoothing`` is not positive and finite, or a count is negative, infinite
+        or NaN.
 
     See Also
     --------
@@ -114,14 +116,14 @@ class NumeralPrior:
     __slots__ = ("_counts", "_smoothing")
 
     def __init__(self, counts: Mapping[str, Mapping[str, float]], smoothing: float = 1.0) -> None:
-        if not smoothing > 0:
-            msg = f"smoothing must be positive, got {smoothing}"
+        if not 0 < smoothing < math.inf:
+            msg = f"smoothing must be positive and finite, got {smoothing}"
             raise ValueError(msg)
         table: dict[str, dict[str, float]] = {}
         for prev, row in counts.items():
             for n, c in row.items():
-                if c < 0:
-                    msg = f"counts must be non-negative, got {c} for {prev} -> {n}"
+                if not 0 <= c < math.inf:
+                    msg = f"counts must be non-negative and finite, got {c} for {prev} -> {n}"
                     raise ValueError(msg)
                 table.setdefault(str(prev), {})[str(n)] = float(c)
         self._counts = table
