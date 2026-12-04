@@ -19,6 +19,8 @@ Cost is cluster time plus my work: **S** = days, **M** = one to two weeks,
   one n-gram model (Goodhart).
 - **Cost.** M (GPU for the judge; the GA reruns are about 300 jobs on `share`).
 - **Venue.** Methodology section of R2; on its own, a short paper.
+- **Status.** Done 2026-12-03 (`experiments/judge/PLAN.md`, Result): both judges validated, and
+  they rank the methods as the fitness model does (Spearman 0.98); the gains hold up.
 
 ## R2. Representation over rules: how to encode harmony for search
 

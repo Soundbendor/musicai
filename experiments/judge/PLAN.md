@@ -56,3 +56,30 @@ judges that the searches never see and checks whether the M4 and A+C gains survi
 `split.py` (halves), `fit_style.py` (fitness model on A, J-ngram on B), `net.py` and
 `train_net.py` (J-net), `validate.py` (judge checks), `run.py` (GA reruns and scoring),
 `results/summary.md`.
+
+## Result (2026-12-03)
+
+Tables: `results/validation.md` (judges), `results/summary.md` (the 240 reruns judged),
+`results/stats.md` (paired tests).
+
+- **Both judges validated** (every seed of J-net and J-ngram ranks Bach above all four
+  corruptions on 10/10 chorales, in the severity order). J-disc was not built: two judges
+  from different model families already agree, so it stays an option for R3.
+- **The rankings agree.** Over the eight methods, fitness bits (half A) and J-ngram
+  (half B) have Spearman 0.98, and fitness bits and J-net 0.98. The searches are not
+  merely pleasing the model they optimize: the M4 and A+C gains hold up under judges
+  they never saw.
+- **The gains under J-net** (bits per lower-voice onset; Bach 1.74): rules only 4.38 →
+  chords first 3.61 → with A+C 3.24; rules plus style 3.35 → 2.77 → 2.38; NSGA-II
+  chords first 2.29 → with A+C 1.96. From the note-by-note rules-only GA to NSGA-II with
+  A+C closes about 90% of the gap to Bach.
+- **A small sign of fitting the fitness model:** NSGA-II with A+C scores below Bach on the
+  model it optimizes (3.43 against 3.51) but not under either judge (J-ngram 3.51 against
+  3.44, J-net 1.96 against 1.74).
+- **A+C fixes cadences** (failures per chorale 2.4 → 0.0 for the weighted GA, 1.5 → 0.3
+  for NSGA-II) and improves J-net in every pairing (by 0.33–0.43 bits). Style in a
+  weighted fitness still costs 10–15 rule violations per chorale; NSGA-II keeps 4–5.
+- **No paired test reaches p < 0.05 after Holm correction, and none could:** with ten
+  chorales the smallest two-sided Wilcoxon p is 2/1024, so 40 Holm-corrected tests floor
+  at 0.078. Many comparisons go the same way on 10/10 chorales. R2 uses twenty chorales
+  (floor about 8 × 10⁻⁵) and ten seeds for this reason.
