@@ -2,7 +2,8 @@
 
 MusicAI's demonstration task is four-part harmonization in the style of the Bach chorales. The
 371 chorales in the music21 corpus load as MusicAI scores (this needs the `io` extra,
-`pip install musicai[io]`):
+`pip install musicai[io]`; ten of them are also bundled with the base package, see
+{doc}`built_in`):
 
 ```python
 from musicai.io import chorales, load_chorale
