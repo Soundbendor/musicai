@@ -35,8 +35,9 @@ runs NSGA-II. Pin a commit or the `v0.8.0` tag: the API may change before 1.0.
    (non-chord tones removed), `functions`, `keys`; `RomanNumeral.analyze(chord, key)`).
    Step through BWV 269 and label each chord: Roman numeral, function, passing and neighbor
    tones. Render with `musicai.io.to_svg`. Live: under a second.
-4. **Bach breaks the rules** (`chorale_rules()`, 19 rules; `RuleSet.evaluate(score)` returns
-   located `Violation`s with rule, offset, voices and message). Mark them on the score. Even Bach
+4. **Bach breaks the rules** (`chorale_rules()`, 19 rules; `RuleSet.evaluate(score)` returns a
+   `Report`; its `.violations` property holds located `Violation`s with rule, offset, voices and
+   message). Mark them on the score. Even Bach
    collects 2–33 per chorale, and each one can be read and judged. Live: well under a second.
 5. **Spot the real Bach** (`corrupt` and `bits`). Show the real chorale beside a corrupted one,
    let the visitor guess, then reveal the style model's verdict. On all ten chorales the model
