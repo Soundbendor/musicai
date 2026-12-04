@@ -428,7 +428,7 @@ def motifs() -> dict[str, tuple[Voice, Key]]:
     """
     return {
         "BACH": (Voice("Bb4q A4q C5q B4q"), Key("F major")),
-        "Beethoven 5": (Voice("r8 G4e G4e G4e Eb4h"), Key("C minor")),
+        "Beethoven 5": (Voice("re G4e G4e G4e Eb4h"), Key("C minor")),
         "Ode to Joy": (Voice("E4q E4q F4q G4q G4q F4q E4q D4q"), Key("C major")),
         "Frere Jacques": (Voice("C4q D4q E4q C4q"), Key("C major")),
         "Old Hundredth": (Voice("G4h G4q F#4q E4q D4q G4q A4q B4h"), Key("G major")),

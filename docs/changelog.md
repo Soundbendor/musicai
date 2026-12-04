@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fix: the `"Beethoven 5"` motif in `musicai.examples.motifs()` opened with a maxima rest
+  (`r8`) instead of an eighth rest; it is now `re G4e G4e G4e Eb4h`.
+- Docs: a tour of the built-in examples in the user guide.
+
 ## 0.8.0 (2026-12-03, preliminary release)
 
 - M0: repository scaffolding, CI, documentation skeleton and test setup.
