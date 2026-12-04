@@ -291,3 +291,12 @@ def test_motifs_are_in_key_and_work_with_gp() -> None:
 def test_bach_motif_spells_bach() -> None:
     voice, _ = motifs()["BACH"]
     assert str(voice) == "Bb4q A4q C5q B4q"  # B-flat, A, C, B natural (German H)
+
+
+def test_motifs_are_short() -> None:
+    # A typo once made Beethoven's opening rest a maxima ("r8"): no motif has a long rest.
+    for name, (voice, _) in motifs().items():
+        assert voice.duration <= Duration(4), name
+        assert all(e.duration <= Duration(1, 2) for e in voice.events if isinstance(e, Rest)), name
+    voice, _ = motifs()["Beethoven 5"]
+    assert str(voice) == "re G4e G4e G4e Eb4h"
