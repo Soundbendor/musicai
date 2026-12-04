@@ -6,6 +6,7 @@
 theory_primer
 scores
 chorales
+built_in
 harmonizing
 reproducing_2011
 revisiting_2011
