@@ -7,7 +7,7 @@ Cloud is slower, so keep live runs at or below these sizes.
 
 Install: `pip install "musicai[render,moo] @ git+https://github.com/Soundbendor/musicai@<commit>"`.
 The base package has no dependencies. `render` (Verovio) draws scores as SVG and `moo` (pymoo)
-runs NSGA-II. Pin a commit or the `v0.8.0` tag: the API may change before 1.0.
+runs NSGA-II. Pin a commit or the `v0.8.1` tag: the API may change before 1.0.
 
 ## Built-in data (`musicai.examples`)
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.1 (2026-12-04)
 
 - Fix: the `"Beethoven 5"` motif in `musicai.examples.motifs()` opened with a maxima rest
   (`r8`) instead of an eighth rest; it is now `re G4e G4e G4e Eb4h`.
@@ -74,7 +74,7 @@
 - Second audit pass (70 tests on the prior and cadence rule): `PhraseCadence` skips the
   melody's final note even when lower voices move under it; `NumeralPrior` rejects NaN and
   infinite values.
-- Audit (1,208 bug-hunt tests in `tests/audit/`, findings in `AUDIT.md`). Changes: a
+- Audit (1,208 bug-hunt tests in `tests/audit/`). Changes: a
   `ChordEvent` needs at least two pitches; `Scale` and `Key` reject unspellable tonics when
   constructed; `JustIntonation` accepts a pitch string; `str` and `repr` of scale degrees and
   events no longer raise past the named accidentals and durations; the augmented-leap rule

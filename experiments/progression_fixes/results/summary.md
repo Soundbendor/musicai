@@ -28,7 +28,7 @@ Eight runs failed on a music21 corpus-cache race and were rerun unchanged.
   was not written.
 - By root motion, 5 percent of Bach's interior phrase endings are not cadences, against 39
   to 56 percent in M4; 65 percent of his are approached by a falling fifth, M4's 19 to 39
-  (`calibration.txt`; rerun after the final-fermata fix in `AUDIT.md`). These classes count
+  (`calibration.txt`; rerun after the audit's final-fermata fix). These classes count
   vi–V as a half cadence; `PhraseCadence` does not. The runs here used the first version of
   the rule, which also failed deceptive cadences (V–vi); since decision 78 it accepts them,
   and Bach fails it at 5 percent over all 351 chorales (`experiments/bach_calibration`).
