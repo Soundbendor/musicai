@@ -31,3 +31,4 @@ experiments/*/results/*_model.json
 /experiments/PLAN.md
 /experiments/*/PLAN.md
 WAITING-ON-PATRICK.md
+/experiments/harmonizers/results/controls/
