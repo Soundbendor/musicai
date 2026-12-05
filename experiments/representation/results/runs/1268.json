@@ -1,0 +1,1 @@
+{"task": 1268, "chorale": "bach/bwv347", "config": "pareto-prog", "seed": 8, "violations": 3, "cadence_failures": 2, "bits_A": 3.031275456217931, "seconds": 1235.2, "evaluations": 29667, "front": [[1.0, 3.078571884277791], [2.0, 3.0565601553030963], [3.0, 3.031275456217931]]}

@@ -1,0 +1,1 @@
+{"task": 512, "chorale": "bach/bwv176.6", "config": "prog-rules", "seed": 2, "violations": 3, "cadence_failures": 5, "bits_A": 5.29923821054791, "seconds": 1114.1, "evaluations": 25917}
