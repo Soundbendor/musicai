@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.2 (2026-12-05)
+
+- Fix: `RomanNumeral.analyze(None, key)` raised `AttributeError`; it now returns `None`, so
+  the entries of `Context.harmonies` (which are `None` where no chord reading exists) can
+  be passed to it directly.
+- Docs: `Context.harmonies` says when an entry is `None`.
+
 ## 0.8.1 (2026-12-04)
 
 - Fix: the `"Beethoven 5"` motif in `musicai.examples.motifs()` opened with a maxima rest
