@@ -117,3 +117,7 @@ def test_bad_numerals(bad: str) -> None:
 def test_cadence_enum() -> None:
     assert Cadence.PERFECT_AUTHENTIC.value == "PAC"
     assert "V" in Cadence.HALF.description
+
+
+def test_analysis_of_no_chord() -> None:
+    assert RomanNumeral.analyze(None, Key("C major")) is None

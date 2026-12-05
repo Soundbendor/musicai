@@ -257,7 +257,10 @@ class Context:
         anticipations (off the beat, approached by step, then repeated) is removed, if what
         is left is a recognized chord or part of the chord just before or after (an
         embellished or incomplete
-        chord). ``None`` means no such reading exists.
+        chord). ``None`` means no such reading exists: a dissonant sonority whose extra
+        voices do not move like non-chord tones (in the ten bundled chorales, 21 of their
+        verticalities, in 7 chorales). Check for ``None`` before using an entry;
+        :meth:`~musicai.theory.RomanNumeral.analyze` returns ``None`` for it.
         """
         return tuple(c for c, _ in self._reductions)
 

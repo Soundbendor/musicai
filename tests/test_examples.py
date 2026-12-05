@@ -22,7 +22,16 @@ from musicai.examples import (
 )
 from musicai.fitness import Context, RuleSet, StyleModel, chorale_rules
 from musicai.score import Note, Rest, Score, Voice
-from musicai.theory import Duration, KeyMap, Meter, MeterMap, Offset, TimeSignature, TimeSymbol
+from musicai.theory import (
+    Duration,
+    KeyMap,
+    Meter,
+    MeterMap,
+    Offset,
+    RomanNumeral,
+    TimeSignature,
+    TimeSymbol,
+)
 
 pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
 
@@ -300,3 +309,14 @@ def test_motifs_are_short() -> None:
         assert all(e.duration <= Duration(1, 2) for e in voice.events if isinstance(e, Rest)), name
     voice, _ = motifs()["Beethoven 5"]
     assert str(voice) == "re G4e G4e G4e Eb4h"
+
+
+def test_harmonies_analyze_without_error() -> None:
+    """Every bundled chorale's harmonies can be analyzed, including ``None`` entries."""
+    nones = 0
+    for name in chorales():
+        ctx = Context(chorale(name))
+        for chord, key in zip(ctx.harmonies, ctx.keys, strict=True):
+            RomanNumeral.analyze(chord, key)
+            nones += chord is None
+    assert nones > 0

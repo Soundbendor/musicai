@@ -7,7 +7,7 @@ durations, keys, meters and voices. These are typed values with well-defined ari
 (`QUARTER + EIGHTH == QUARTER.dotted()`, `C4 + M3 == E4`). The algebra is designed so that genetic
 algorithms and genetic programming can search over music directly.
 
-**Status:** preliminary release, in development (version 0.8.1). The API may change before 1.0.
+**Status:** preliminary release, in development (version 0.8.2). The API may change before 1.0.
 
 ```python
 >>> from musicai.score import Voice
@@ -36,7 +36,7 @@ Texture(['G4q A4q B4h', 'G3w'])
 Not yet on PyPI. Install a tagged version from GitHub:
 
 ```bash
-pip install "musicai @ git+https://github.com/Soundbendor/musicai@v0.8.1"
+pip install "musicai @ git+https://github.com/Soundbendor/musicai@v0.8.2"
 ```
 
 Extras: `io` (music21), `render` (Verovio), `evo` (DEAP), `moo` (pymoo), `all`.

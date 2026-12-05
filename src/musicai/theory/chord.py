@@ -359,20 +359,22 @@ class RomanNumeral(Immutable):
         self._set("_secondary", RomanNumeral(m["sec"]) if m["sec"] else None)
 
     @classmethod
-    def analyze(cls, chord: Chord, key: Key) -> RomanNumeral | None:
+    def analyze(cls, chord: Chord | None, key: Key) -> RomanNumeral | None:
         """Name a chord's function in a key (no secondary functions).
 
         Parameters
         ----------
-        chord : Chord
-            The chord.
+        chord : Chord or None
+            The chord. ``None`` (as in :attr:`musicai.fitness.Context.harmonies`, where no
+            chord reading exists) gives ``None``.
         key : Key
             The key.
 
         Returns
         -------
         RomanNumeral or None
-            The numeral, or ``None`` if the chord is not a supported tertian chord.
+            The numeral, or ``None`` if there is no chord or it is not a supported tertian
+            chord.
 
         Examples
         --------
@@ -380,8 +382,10 @@ class RomanNumeral(Immutable):
         RomanNumeral('ii7')
         >>> RomanNumeral.analyze(Chord("B3 D4 F4 Ab4"), Key("c minor"))
         RomanNumeral('viio7')
+        >>> RomanNumeral.analyze(None, Key("C major")) is None
+        True
         """
-        if chord.root is None or chord.quality is None or chord.inversion is None:
+        if chord is None or chord.root is None or chord.quality is None or chord.inversion is None:
             return None
         q = chord.quality
         spec = _QUALITY_SPELLING.get(q)
