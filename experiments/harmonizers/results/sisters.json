@@ -1,0 +1,73 @@
+{
+ "bach/bwv153.1": [],
+ "bach/bwv17.7": [
+  {
+   "chorale": "bach/bwv389",
+   "half": "A",
+   "ratio": 0.91
+  }
+ ],
+ "bach/bwv248.12-2": [],
+ "bach/bwv267": [],
+ "bach/bwv269": [],
+ "bach/bwv281": [],
+ "bach/bwv347": [],
+ "bach/bwv38.6": [],
+ "bach/bwv40.8": [],
+ "bach/bwv86.6": [],
+ "bach/bwv11.6": [
+  {
+   "chorale": "bach/bwv43.11",
+   "half": "B",
+   "ratio": 0.923
+  }
+ ],
+ "bach/bwv176.6": [],
+ "bach/bwv20.11": [
+  {
+   "chorale": "bach/bwv397",
+   "half": "B",
+   "ratio": 1.0
+  }
+ ],
+ "bach/bwv258": [
+  {
+   "chorale": "bach/bwv114.7",
+   "half": "A",
+   "ratio": 1.0
+  },
+  {
+   "chorale": "bach/bwv256",
+   "half": "A",
+   "ratio": 0.929
+  },
+  {
+   "chorale": "bach/bwv257",
+   "half": "A",
+   "ratio": 0.923
+  }
+ ],
+ "bach/bwv259": [],
+ "bach/bwv329": [],
+ "bach/bwv341": [],
+ "bach/bwv367": [],
+ "bach/bwv37.6": [
+  {
+   "chorale": "bach/bwv348",
+   "half": "A",
+   "ratio": 0.926
+  }
+ ],
+ "bach/bwv398": [
+  {
+   "chorale": "bach/bwv45.7",
+   "half": "A",
+   "ratio": 0.918
+  },
+  {
+   "chorale": "bach/bwv94.8",
+   "half": "B",
+   "ratio": 0.911
+  }
+ ]
+}
