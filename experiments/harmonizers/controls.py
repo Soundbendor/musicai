@@ -12,6 +12,7 @@ Usage (``musicai`` env)::
 from __future__ import annotations
 
 import difflib
+import itertools
 import json
 import pickle
 import statistics
@@ -28,8 +29,6 @@ HERE = Path(__file__).parent
 OUT = HERE / "results"
 R2 = HERE.parent / "representation" / "results"
 sys.path.insert(0, str(HERE.parent / "judge"))
-import itertools
-
 from run import measure  # noqa: E402
 
 CONTROLS = {
