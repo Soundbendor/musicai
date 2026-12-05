@@ -1,4 +1,4 @@
-"""R1 step 4: rerun the key searches with the half-A fitness model (``PLAN.md``, step 5).
+"""R1 step 4: rerun the key searches with the half-A fitness model.
 
 Every configuration of M4 and ``progression_fixes`` that matters for the comparison, on
 the ten test chorales, three seeds each, with the M4 settings (population 100, 300

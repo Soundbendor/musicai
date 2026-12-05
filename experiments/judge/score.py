@@ -1,6 +1,6 @@
 """R1 step 5: score every rerun and Bach with every judge, and summarize.
 
-Judges (``PLAN.md``): J-net (mean over the trained seeds, bits of lower-voice note onsets),
+Judges: J-net (mean over the trained seeds, bits of lower-voice note onsets),
 J-ngram (the n-gram style model of half B). For reference, the half-A fitness model's bits
 as the searches saw them. Writes ``results/judged.json`` and ``results/summary.md``.
 

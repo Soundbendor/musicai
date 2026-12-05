@@ -1,4 +1,4 @@
-"""R2: R1's pipeline on a fresh split, with twenty test chorales and ten seeds (``PLAN.md``).
+"""R2: R1's pipeline on a fresh split, with twenty test chorales and ten seeds.
 
 R2 reuses R1's scripts in ``experiments/judge`` unchanged and points them at
 ``experiments/representation/results``. The ten R1 test chorales stay test chorales; ten
