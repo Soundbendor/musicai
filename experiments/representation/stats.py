@@ -1,4 +1,4 @@
-"""Paired tests between configurations, per chorale, for R1 or R2 (``PLAN.md``).
+"""Paired tests between configurations, per chorale, for R1 or R2.
 
 Reads ``judged.json`` (written by ``score.py``), averages each configuration over its
 seeds on every chorale, and compares planned pairs of configurations with a two-sided

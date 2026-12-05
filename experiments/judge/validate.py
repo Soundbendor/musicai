@@ -1,4 +1,4 @@
-"""R1 step 3: check that each judge prefers Bach to corrupted Bach (``PLAN.md``, step 4).
+"""R1 step 3: check that each judge prefers Bach to corrupted Bach.
 
 On the ten test chorales, the lower voices are corrupted in four ways, keeping the melody
 and every rhythm:

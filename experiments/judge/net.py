@@ -7,7 +7,7 @@ in the bar. The model predicts every token from the ones before it. A harmonizat
 judged by the mean bits of its alto, tenor and bass tokens (the soprano is given), so
 lower is more like the chorales the model was trained on.
 
-Needs the ``musicai-judge`` conda env (PyTorch). See ``PLAN.md``.
+Needs the ``musicai-judge`` conda env (PyTorch).
 """
 
 from __future__ import annotations

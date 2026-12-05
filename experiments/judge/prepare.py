@@ -2,7 +2,7 @@
 
 Half A trains the fitness model and numeral prior the searches use; half B trains the judges
 (here the n-gram judge, J-ngram; ``train_net.py`` trains J-net on the same half). The ten
-test chorales of the earlier experiments are in neither half. See ``PLAN.md``.
+test chorales of the earlier experiments are in neither half.
 
 Usage::
 
