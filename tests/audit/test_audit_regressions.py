@@ -1,4 +1,4 @@
-"""Regression tests for the audit findings in AUDIT.md (2026-12)."""
+"""Regression tests for the audit findings (2026-12)."""
 
 from fractions import Fraction
 

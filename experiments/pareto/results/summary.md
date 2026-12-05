@@ -73,4 +73,4 @@ the Pareto search keeps the cadence fix without bringing parallels back, which t
 sum could not. The tonic share of these members is 44 percent, higher than the rules-only
 A+C GA (39) and Bach (32): the style objective pulls back toward the tonic, which an n-gram
 model rates as likely. As above, bits come from the model being optimized, so "at Bach's
-3.36 bits" still needs an independent judge (`experiments/PLAN.md`, R1).
+3.36 bits" still needs an independent judge (experiment R1).
