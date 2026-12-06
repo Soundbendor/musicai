@@ -70,8 +70,16 @@ def main():
     style = StyleModel.load(R2 / "style_A.json")
     test = json.loads((R2 / "split.json").read_text())["test"]
     rows = []
+    skipped = []
     for source, chorale, seed, score in harmonizations(test):
-        for form, s in (("written", score), ("homorhythmic", homorhythmic(score))):
+        try:
+            homo = homorhythmic(score)
+        except ValueError:  # a lower voice starts with a rest: no homorhythmic form
+            skipped.append((source, chorale, seed))
+            homo = None
+        for form, s in (("written", score), ("homorhythmic", homo)):
+            if s is None:
+                continue
             judged = [judge_bits(n, s, device) for n in nets]
             row = {"source": source, "chorale": chorale, "seed": seed, "form": form}
             row.update(measure(s, style))
@@ -82,7 +90,9 @@ def main():
         if len(rows) % 200 == 0:
             print(len(rows), flush=True)
     (OUT / "judged.json").write_text(json.dumps(rows))
-    print(f"{len(rows)} rows")
+    print(f"{len(rows)} rows; {len(skipped)} runs without a homorhythmic form:")
+    for k in sorted({x[0] for x in skipped}):
+        print(" ", k, sum(1 for x in skipped if x[0] == k))
 
 
 if __name__ == "__main__":
