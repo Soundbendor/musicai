@@ -12,13 +12,14 @@ from fractions import Fraction
 
 from musicai.evo import FixedRhythmVoices
 from musicai.score import Note, Part, Rest, Score, Voice
-from musicai.theory import Duration, Offset
+from musicai.theory import Duration, Key, Offset, Pitch
 
 STEPS = 16  # per whole note
 BEAT = 4  # steps per quarter-note beat
 NAMES = ("Alto", "Tenor", "Bass")
 
-Column = list[tuple[int | None, bool]]
+# a step's pitch is a MIDI number, or a spelled pitch name to keep as written
+Column = list[tuple[int | str | None, bool]]
 
 
 def columns(score: Score) -> list[Column]:
@@ -87,13 +88,19 @@ def from_columns(template: Score, cols: list[Column], *, respell: bool = True) -
                 events.append(Rest(length, fermata=held))
             else:
                 key = template.key_map.key_at(Offset(Fraction(start, STEPS)))
-                pitch = own.get(midi) or key.spell(Fraction(midi))
+                pitch = _pitch(midi, key, own)
                 events.append(Note(pitch, length, fermata=held))
             start = i
         parts.append(Part(Voice(events), name=name))
     return Score(
         parts, meter=template.meter_map, key=template.key_map, metadata=dict(template.metadata)
     )
+
+
+def _pitch(value: int | str, key: Key, own: dict[int, Pitch]) -> Pitch:
+    if isinstance(value, str):
+        return Pitch(value)
+    return own.get(value) or key.spell(Fraction(value))
 
 
 def homorhythmic(score: Score) -> Score:
