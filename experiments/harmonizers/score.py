@@ -31,7 +31,13 @@ from run import measure  # noqa: E402
 from validate import ngram_bits  # noqa: E402
 
 OURS = ("rules", "AC-rules", "pareto-AC")
-BASELINES = {"DP": "dp", "DeepBach-A": "deepbach_A", "Coconet-A": "coconet_A"}
+BASELINES = {
+    "DP": "dp",
+    "DeepBach-A": "deepbach_A",
+    "Coconet-A": "coconet_A",
+    "DeepBach released (leaked)": "deepbach_released",
+    "Coconet port released (leaked)": "coconet_released",
+}
 
 
 def harmonizations(test):

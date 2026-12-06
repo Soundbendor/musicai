@@ -9,7 +9,7 @@ here get the soprano, key signature, meter and fermatas only.
 Usage (``musicai-judge`` env, one GPU)::
 
     python experiments/harmonizers/deepbach_run.py train
-    python experiments/harmonizers/deepbach_run.py sample      # 20 chorales x 10 seeds
+    python experiments/harmonizers/deepbach_run.py sample --chorale 0      # 0-19, ten seeds each
 """
 
 from __future__ import annotations
@@ -35,6 +35,7 @@ ROOT = HERE.parents[1]
 R2 = HERE.parent / "representation" / "results"
 WORK = ROOT / "logs" / "deepbach_A"  # tensor cache and weights (git-ignored)
 OUT = HERE / "results" / "deepbach_A"
+RELEASE = ROOT / "logs" / "deepbach_released" / "x" / "resources"
 sys.path.insert(0, str(ROOT / "reference" / "deepbach"))
 
 from DatasetManager.chorale_dataset import ChoraleDataset  # noqa: E402
@@ -45,10 +46,13 @@ from DeepBach.voice_model import VoiceModel  # noqa: E402
 
 # upstream predates music21 7, which dropped Stream.flat
 music21.stream.Stream.flat = property(lambda self: self.flatten())
-# upstream predates weights_only loading; the only files read here are ones it wrote
-torch.load = functools.partial(torch.load, weights_only=False)
+# upstream predates weights_only loading. Files written here are loaded in full; the
+# downloaded release is only ever loaded with weights_only=True (see ``released``)
+_load = torch.load
+torch.load = functools.partial(_load, weights_only=False)
 
 SEEDS = 10
+ITERATIONS = 500
 SIZES = {
     "note_embedding_dim": 20,
     "meta_embedding_dim": 20,
@@ -182,21 +186,52 @@ def lower_columns(data, tensor):
     return columns, odd
 
 
-def sample(iterations):
-    os.chdir(WORK)
-    data, model = build()
+def released():
+    """The published weights and vocabulary, with the notated key signature as input.
+
+    The download is untrusted, so nothing in it is unpickled beyond tensors and the
+    upstream classes named here.
+    """
+    torch.load = functools.partial(_load, weights_only=True)
+    os.chdir(RELEASE)
+    known = [
+        ChoraleDataset,
+        FermataMetadata,
+        KeyMetadata,
+        TickMetadata,
+        music21.corpus.chorales.Iterator,
+    ]
+    name = "ChoraleDataset([0, 1, 2, 3],bach_chorales,['fermata', 'tick', 'key'],8,4)"
+    with torch.serialization.safe_globals(known):
+        data = torch.load(RELEASE / "dataset_cache" / "datasets" / name)
+    data.metadatas = [FermataMetadata(), TickMetadata(subdivision=4), SignatureKey()]
+    return data, DeepBach(dataset=data, **SIZES)
+
+
+def sample(only, published):
+    if published:
+        data, model = released()
+        out = HERE / "results" / "deepbach_released"
+    else:
+        os.chdir(WORK)
+        data, model = build()
+        out = OUT
     model.load()
     model.cuda()
     for sub in ("runs", "scores"):
-        (OUT / sub).mkdir(parents=True, exist_ok=True)
-    task = 0
-    for name in split()["test"]:
+        (out / sub).mkdir(parents=True, exist_ok=True)
+    for c, name in enumerate(split()["test"]):
+        if only is not None and c != only:
+            continue
         piece = music21.corpus.parse(name)
         top, unknown = soprano(data, piece)
         metadata = data.get_metadata_tensor(piece)
         length = len(top)
         template = load_chorale(name)
+        # upstream's default is 500 iterations for 64 ticks: keep that many per tick
+        iterations = round(ITERATIONS * length / 64)
         for seed in range(SEEDS):
+            task = c * SEEDS + seed
             random.seed(seed)
             np.random.seed(seed)
             torch.manual_seed(seed)
@@ -222,10 +257,9 @@ def sample(iterations):
                 "unknown_soprano": unknown,
                 "ticks": length,
             }
-            (OUT / "runs" / f"{task:03d}.json").write_text(json.dumps(row))
-            (OUT / "scores" / f"{task:03d}.pkl").write_bytes(pickle.dumps(score))
+            (out / "runs" / f"{task:03d}.json").write_text(json.dumps(row))
+            (out / "scores" / f"{task:03d}.pkl").write_bytes(pickle.dumps(score))
             print(json.dumps(row), flush=True)
-            task += 1
 
 
 def main():
@@ -233,12 +267,13 @@ def main():
     ap.add_argument("phase", choices=["train", "sample"])
     ap.add_argument("--epochs", type=int, default=8)
     ap.add_argument("--batch", type=int, default=256)
-    ap.add_argument("--iterations", type=int, default=500)
+    ap.add_argument("--chorale", type=int, help="one test chorale (0-19); default all")
+    ap.add_argument("--released", action="store_true", help="sample with the published weights")
     a = ap.parse_args()
     if a.phase == "train":
         train(a.epochs, a.batch)
     else:
-        sample(a.iterations)
+        sample(a.chorale, a.released)
 
 
 if __name__ == "__main__":
