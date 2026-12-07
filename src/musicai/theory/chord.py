@@ -424,12 +424,18 @@ class RomanNumeral(Immutable):
         RomanNumeral('V7/V')
         >>> RomanNumeral.analyze(Chord("E4 G#4 B4 D5"), Key("C major"), secondary=True)
         RomanNumeral('V7/vi')
+        >>> RomanNumeral.analyze(Chord("E3 G#3 B3"), Key("e minor"), secondary=True)
+        RomanNumeral('I')
         >>> RomanNumeral.analyze(None, Key("C major")) is None
         True
         """
         if chord is None:
             return None
         if not secondary or _in_key(chord.pitch_names, key):
+            return cls._diatonic(chord, key)
+        if chord.root == key.tonic and chord.quality is not None and not chord.quality.is_seventh:
+            # A triad on the tonic with a chromatic third (Picardy, or the major tonic of a minor
+            # key) is the tonic, not a secondary dominant.
             return cls._diatonic(chord, key)
         found = cls.candidates(chord, key)
         return found[0] if found else cls._diatonic(chord, key)
@@ -449,7 +455,8 @@ class RomanNumeral(Immutable):
             return []
         scored: list[tuple[int, int, RomanNumeral]] = []
         for number in range(2, 8):
-            target = _TARGET[key.mode][number - 1]
+            table = _TARGET[Mode.MAJOR if key.mode is Mode.MAJOR else Mode.MINOR]
+            target = table[number - 1]
             local = Key(key.degree(number), Mode.MAJOR if target[0].isupper() else Mode.MINOR)
             if not _in_key(chord.pitch_names, local):
                 continue

@@ -1,0 +1,37 @@
+@0 F major: I
+@1/2 F major: V6
+@3/4 F major: V42/IV
+@1 F major: IV6
+@5/4 F major: V
+@3/2 F major: V6
+@13/8 F major: V
+@7/4 F major: I  [PAC]
+@2 F major: IV
+@9/4 F major: I6
+@5/2 F major: ii7
+@21/8 F major: viio6
+@11/4 F major: I
+@23/8 F major: I6
+@25/8 F major: V
+@13/4 F major: I  [PAC]
+@15/4 F major: ?
+@4 F major: I
+@17/4 F major: viiø7/V
+@35/8 F major: V65/V
+@9/2 F major: V
+@75/16 F major: V7
+@19/4 F major: vi
+@39/8 F major: vi6
+@5 F major: iii
+@41/8 F major: iii42
+@21/4 F major: vi65
+@11/2 F major: V/V
+@23/4 F major: V  [HC]
+@6 F major: I
+@25/4 F major: ii7
+@51/8 F major: viio6
+@13/2 F major: I6
+@27/4 F major: ii65
+@7 F major: V
+@115/16 F major: V7
+@29/4 F major: I  [PAC]
