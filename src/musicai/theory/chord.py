@@ -290,6 +290,32 @@ _RN_RE = re.compile(
 _ACC_ALTER = {"": 0, "b": -1, "bb": -2, "#": 1, "##": 2}
 
 
+_TARGET = {
+    Mode.MAJOR: ("I", "ii", "iii", "IV", "V", "vi", "viio"),
+    Mode.MINOR: ("i", "iio", "III", "iv", "V", "VI", "VII"),
+}
+# Rank of a secondary reading: dominant (V) and leading-tone (viio) chords first.
+_RELATION = {
+    (5, ChordQuality.DOMINANT_SEVENTH): 0,
+    (5, ChordQuality.MAJOR): 0,
+    (7, ChordQuality.DIMINISHED_SEVENTH): 1,
+    (7, ChordQuality.HALF_DIMINISHED_SEVENTH): 1,
+    (7, ChordQuality.DIMINISHED): 1,
+}
+
+
+def _in_key(names: Iterable[PitchName], key: Key) -> bool:
+    """Return True if every pitch name is a degree of the key (minor may raise degree 7)."""
+    for name in names:
+        d = key.degree_of(name)
+        if d.alter == 0:
+            continue
+        if key.mode is Mode.MINOR and d.number == 7 and d.alter == 1:
+            continue
+        return False
+    return True
+
+
 class RomanNumeral(Immutable):
     """A Roman-numeral chord function, independent of any particular key.
 
@@ -359,8 +385,16 @@ class RomanNumeral(Immutable):
         self._set("_secondary", RomanNumeral(m["sec"]) if m["sec"] else None)
 
     @classmethod
-    def analyze(cls, chord: Chord | None, key: Key) -> RomanNumeral | None:
-        """Name a chord's function in a key (no secondary functions).
+    def analyze(
+        cls, chord: Chord | None, key: Key, *, secondary: bool = False
+    ) -> RomanNumeral | None:
+        """Name a chord's function in a key, including secondary functions.
+
+        A chord whose pitches all belong to ``key`` is named diatonically. Otherwise the
+        chord is read as a secondary function: it is named in the scale of each other degree
+        of ``key``, and the best reading is written ``numeral/target`` (``V7/V``, ``viio6/ii``).
+        Readings are ranked: a dominant (``V``) or leading-tone (``viio``) chord in the
+        tonicized key first, then the other diatonic functions.
 
         Parameters
         ----------
@@ -369,12 +403,16 @@ class RomanNumeral(Immutable):
             chord reading exists) gives ``None``.
         key : Key
             The key.
+        secondary : bool, default False
+            If true, chords outside ``key`` are read as secondary functions. The default keeps
+            the chord-first genome and the fitness code unchanged; diatonic readings (with
+            chromatic roots such as ``bVI``) are the same either way.
 
         Returns
         -------
         RomanNumeral or None
-            The numeral, or ``None`` if there is no chord or it is not a supported tertian
-            chord.
+            The best numeral, or ``None`` if there is no chord or it is not a supported tertian
+            chord. Use :meth:`candidates` for all readings.
 
         Examples
         --------
@@ -382,10 +420,52 @@ class RomanNumeral(Immutable):
         RomanNumeral('ii7')
         >>> RomanNumeral.analyze(Chord("B3 D4 F4 Ab4"), Key("c minor"))
         RomanNumeral('viio7')
+        >>> RomanNumeral.analyze(Chord("D4 F#4 A4 C5"), Key("C major"), secondary=True)
+        RomanNumeral('V7/V')
+        >>> RomanNumeral.analyze(Chord("E4 G#4 B4 D5"), Key("C major"), secondary=True)
+        RomanNumeral('V7/vi')
         >>> RomanNumeral.analyze(None, Key("C major")) is None
         True
         """
-        if chord is None or chord.root is None or chord.quality is None or chord.inversion is None:
+        if chord is None:
+            return None
+        if not secondary or _in_key(chord.pitch_names, key):
+            return cls._diatonic(chord, key)
+        found = cls.candidates(chord, key)
+        return found[0] if found else cls._diatonic(chord, key)
+
+    @classmethod
+    def candidates(cls, chord: Chord | None, key: Key) -> list[RomanNumeral]:
+        """All secondary readings of a chord in ``key``, best first (empty if none).
+
+        A chord inside ``key`` has no secondary reading and gives an empty list.
+
+        Examples
+        --------
+        >>> [str(r) for r in RomanNumeral.candidates(Chord("D4 F#4 A4 C5"), Key("C major"))]
+        ['V7/V', 'VII7/iii']
+        """
+        if chord is None or _in_key(chord.pitch_names, key):
+            return []
+        scored: list[tuple[int, int, RomanNumeral]] = []
+        for number in range(2, 8):
+            target = _TARGET[key.mode][number - 1]
+            local = Key(key.degree(number), Mode.MAJOR if target[0].isupper() else Mode.MINOR)
+            if not _in_key(chord.pitch_names, local):
+                continue
+            reading = cls._diatonic(chord, local)
+            if reading is None or reading.degree.alter != 0:
+                continue
+            rank = _RELATION.get((reading.degree.number, reading.quality), 2)
+            text = f"{reading.figure}/{target}"
+            scored.append((rank, number, cls(text)))
+        scored.sort(key=lambda item: (item[0], item[1]))
+        return [item[2] for item in scored]
+
+    @classmethod
+    def _diatonic(cls, chord: Chord, key: Key) -> RomanNumeral | None:
+        """Name a chord by its root's degree in ``key`` (chromatic roots allowed, no secondary)."""
+        if chord.root is None or chord.quality is None or chord.inversion is None:
             return None
         q = chord.quality
         spec = _QUALITY_SPELLING.get(q)

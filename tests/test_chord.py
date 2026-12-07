@@ -121,3 +121,25 @@ def test_cadence_enum() -> None:
 
 def test_analysis_of_no_chord() -> None:
     assert RomanNumeral.analyze(None, Key("C major")) is None
+
+
+@pytest.mark.parametrize(
+    ("pitches", "key", "numeral"),
+    [
+        ("D4 F#4 A4 C5", "C major", "V7/V"),
+        ("A3 C#4 E4 G4", "C major", "V7/ii"),
+        ("F#3 A3 C4", "C major", "viio/V"),
+        ("E4 G#4 B4 D5", "C major", "V7/vi"),
+        ("D3 F#3 A3 C4", "a minor", "V7/VII"),
+    ],
+)
+def test_secondary(pitches: str, key: str, numeral: str) -> None:
+    rn = RomanNumeral.analyze(Chord(pitches), Key(key), secondary=True)
+    assert rn == RomanNumeral(numeral)
+
+
+def test_secondary_leaves_diatonic_chords_alone() -> None:
+    assert RomanNumeral.candidates(Chord("C4 E4 G4"), Key("C major")) == []
+    assert RomanNumeral.analyze(Chord("A3 C4 E4"), Key("C major"), secondary=True) == RomanNumeral(
+        "vi"
+    )
