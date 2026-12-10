@@ -9,6 +9,8 @@ Function                                    Needs        Extra
 :func:`to_musicxml`                         nothing
 :func:`from_music21`, :func:`to_music21`    music21      ``musicai[io]``
 :func:`load_chorale`, :func:`chorales`      music21      ``musicai[io]``
+:func:`read_dcml_table`, :func:`attach`    nothing          DCML TSV tables
+:func:`write_attached`                      nothing          DCML TSV tables
 :func:`to_svg`                              Verovio      ``musicai[render]``
 ==========================================  ===========  ======================
 
@@ -20,8 +22,23 @@ For example:
 1
 """
 
+from musicai.io.dcml import attach, write_attached
+from musicai.io.dcml import read_table as read_dcml_table
+from musicai.io.midi import read_score, to_midi
 from musicai.io.music21 import chorales, from_music21, load_chorale, to_music21
 from musicai.io.musicxml import to_musicxml
 from musicai.io.render import to_svg
 
-__all__ = ["chorales", "from_music21", "load_chorale", "to_music21", "to_musicxml", "to_svg"]
+__all__ = [
+    "attach",
+    "chorales",
+    "from_music21",
+    "load_chorale",
+    "read_dcml_table",
+    "read_score",
+    "to_midi",
+    "to_music21",
+    "to_musicxml",
+    "to_svg",
+    "write_attached",
+]
