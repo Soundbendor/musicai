@@ -1,0 +1,7022 @@
+Title:	   Counterpoint simplified : a text-book in simple strict
+	   counterpoint / by Francis L. York
+Author:    York, Francis Lodowick, 1861-
+Publisher: Boston : O. Ditson company ; c1907.
+
+Find this book online: https://hdl.handle.net/2027/hvd.32044041203894
+
+Digitized by:  Google
+Original from: Harvard University
+
+This file was downloaded from HathiTrust Digital Library.
+Find more books at https://www.hathitrust.org.
+
+Public Domain
+https://www.hathitrust.org/the-collection/search-access/access-use-policy/#pd
+
+We have determined this work to be in the public domain, meaning that it is
+not subject to copyright. Users are free to copy, use, and redistribute the
+work in part or in whole. It is possible that current copyright holders,
+heirs or the estate of the authors of individual portions of the work, such
+as illustrations or photographs, assert copyrights over these portions.
+Depending on the nature of subsequent use that is made, additional rights
+may need to be obtained independently of anything we can address.
+
+Generated at Oregon State University through HathiTrust on 2026-12-08 04:14
+GMT
+
+This file has been created from the computer-extracted text of scanned page
+images. Computer-extracted text may have errors, such as misspellings,
+unusual characters, odd spacing and line breaks.
+
+
+
+## p. (#1) ##################################################
+
+
+COUNTERPOINT
+SIMPLIFIED
+FRANCIS L. YORK
+THE
+MUSIC
+STUDENTS A
+LIBRARY
+
+
+## p. (#2) ##################################################
+
+
+
+## p. (#3) ##################################################
+
+
+DATE DUE
+OCT 25 1967
+MAR 10-1972
+DEC 20 1974
+JAN 4 1982
+GAYLORD
+PRINTED IN U.S.A.
+
+
+## p. (#4) ##################################################
+
+
+
+## p. (#5) ##################################################
+
+
+A TEXT-BOOK IN SIMPLE
+STRICT COUNTERPOINT
+COUNTERPOINT SIMPLIFIED
+
+BY
+FRANCIS L. YORK, M. A.
+THE
+MUSIC
+STUDENTS
+LIBRARY
+BOSTON
+NEW YORK
+OLIVER DITSON COMPANY
+CHAS. H. DITSON & Co.
+CHICAGO
+LYON & HEALY
+PHILADELPHIA
+J. E. DITSON & Co.
+
+
+## p. (#6) ##################################################
+
+
+
+## p. (#7) ##################################################
+
+TO
+MR. CALVIN BRAINERD CADY,
+OF BOSTON, MASS.
+THIS LITTLE BOOK IS
+AFFECTIONATELY INSCRIBED
+
+
+## p. (#8) ##################################################
+
+14 327,28
+HARVARD UNIVERSTY
+NOV 1062
+A KUTIN LOLD MUSIC LIBRARY
+-
+THE au
+the discov
+ture of th
+to have p
+✓ in as conv
+All refe
+not denyi
+difficulty
+will secure
+who comr
+C-clef tha
+average st
+practical w
+music alor
+progression
+compositio
+polyphonic
+useless.
+The aut
+in the chap
+circumstan
+point and
+speaking o
+of doubt to
+called licen
+selves, belc
+in a school
+
+
+## p. (#9) ##################################################
+
+PREFACE.
+THE author of the present little treatise does not lay claim to
+the discovery of any new principles in Counterpoint. In the na-
+ture of the case there can be none. All he hopes to have done is
+to have put the old well-known principles of Strict Counterpoint
+in as convenient and as concise a form as possible.
+All reference to the C-clef has been intentionally omitted; while
+not denying the value of its use nor unduly exaggerating the
+difficulty of learning it, the author is convinced that more students
+will secure a general knowledge of Counterpoint and that those
+who commence its study will go farther without the use of the
+C-clef than with it. The present treatise is intended for the
+average student of music who feels that he ought to know in a
+practical way what is meant by Counterpoint, and be able to think
+music along the lines of voice progression rather than harmonic
+progression, and at least partially to understand the principles of
+composition that underlie the works of the great masters of
+polyphonic writing.
+For such students detail is worse than
+useless.
+The author is well aware that many of the progressions forbidden
+in the chapters on Strict Counterpoint are allowable under certain
+circumstances. The line of demarkation between Strict Counter-
+point and Free or Modern Counterpoint is not well defined In
+speaking of Strict Counterpoint it has been thought best in case
+of doubt to lean rather toward the strictest usage than to allow so-
+called licenses to creep in. Such licenses, however good in them.
+selves, belong rather to Composers' Counterpoint, and if mentioned
+in a school text-book, tend to confuse the mind of the student.
+V
+
+
+## p. (#10) #################################################
+
+PREFACE.
+The examples are all taken from standard authorities and due
+dit given, except in the case of those that are unmarked. For
+> latter the author is responsible.
+The author's best thanks are due to Prof. Frederic H. Pease of
+› Michigan State Normal College and to Mr. R. L. Dick of the
+troit Conservatory of Music for their valuable suggestions and
+ticisms. Among others the following works on Counterpoint
+ve been used as references and due acknowledgment is hereby
+de.
+"Counterpoint," by Fétis, Cherubini, MacFarren, Haupt, Richter,
+out, Bridge, Pearce. Saunders' Examples in Strict Counterpoint:
+dassohn, Ouseley, and Gladstone.
+It is hoped that the two chapters on Free Counterpoint will give
+e student an idea of this connecting link between the old style
+d the new, and influence him to take up the study of composition
+a more comprehensive way.
+DETROIT, July 20, 1907.
+FRANCIS L. YORK.
+Introduction
+Pri
+voic
+tria
+CHAPTER
+I. Two-
+Not
+use
+one
+for
+II. Two-p
+Tw
+:
+seco
+!
+Cac
+Thi
+III. Two-1
+Fou
+son
+Imy
+Nin
+IV. Two-I
+Syn
+war
+and
+Syr
+cor
+V. Two-1
+Flo
+Eig
+Ler
+VI. Three
+Ger
+abl
+VII. Three
+All
+fou
+
+
+## p. (#11) #################################################
+
+CONTENTS.
+Introduction
+CHAPTER
+Principles of Variety, Clearness and Euphony; Movement of a single
+voice, by degrees, by leaps; Harmonic suggestions, only consonant
+triads in a and b positions allowed; Modulation.
+I. Two-part Counterpoint, First Species
+Note against note; The Cantus Firmus; Only consonances to be
+used; Forbidden consecutives; Overlapping; The Tritone; Only
+one Cadence possible; The Minor Mode in Counterpoint; Example
+for correction; Models.
+II. Two-part Counterpoint, Second Species
+Two notes against one; The initial rest; The dissonance on the
+second beat; The Changing Tone; Forbidden Consecutives; Possible
+Cadences; Implied C-position or a chord; In the Minor Mode;
+Three notes to one; Examples for correction; Models.
+6
+III. Two-part Counterpoint, Third Species
+Four notes against one; Place in the measure of concords and dis-
+sonances; Implied C-position or 8 chord; Forbidden consecutives;
+Implied Tritone; New form of Changing Tone; Six, Eight and
+Nine notes against one; Examples for correction; Models; Exercises.
+IV. Two-part Counterpoint, Fourth Species
+Syncopated Counterpoint; Syncopation defined; Resolution down-
+ward; Retardation; Dissonances available as Suspensions above
+and below; Breaking the Syncopation; Forbidden Consecutives,
+Syncopation in triple time; Ornamental Resolution; Examples for
+correction; Models.
+V. Two-part Counterpoint, Fifth Species
+Florid Counterpoint; How the various Species are combined;
+Eighth notes; Initial rhythms allowed; Ornamental Resolutions;
+Length of tied notes; Examples for correction; Models.
+VI. Three-part Counterpoint
+General observations; Voices equidistant; Complete chord desir-
+able; Forbidden consecutives; The interval of the fourth allowed.
+VII. Three-part Counterpoint, First Species
+All notes of the same value; The intervals of the augmented
+fourth and diminished fifth; Examples for correction; Models.
+vii
+PAGE
+1
+6
+15
+27
+37
+48
+56
+60
+
+
+## p. (#12) #################################################
+
+CONTENTS.
+TER
+Three-part Counterpoint, Second Species
+Cantus, Additional Part and Counterpoint in the Second Species;
+The Additional Part; Forbidden Consecutives; Cadence of Fourth
+Species sometimes used; Examples for correction; Models.
+PAGE
+65
+Three-part Counterpoint, Third Species
+74
+Cantus, Additional Part and Counterpoint in Third Species;
+Harmony complete on first or third beat; Rules for consecutives;
+Examples for correction; Models.
+Three-part Counterpoint, Fourth Species
+83
+Cantus, Additional Part and Counterpoint in the Fourth Species;
+The real Harmony on the second half of the measure; Suspensions
+to be reckoned from the Bass; Breaking the Syncopation; The use
+of the Pedal Point; Examples for correction; Models.
+Three-part Counterpoint, Fifth Species
+Cantus, Additional Part and Counterpoint in the Fifth Species;
+Examples for correction; Models.
+91
+Four-part Counterpoint
+98
+Cantus, Two Additional Parts, and Counterpoint in any Species;
+Similarity to Harmonic writing; Examples for correction and for
+imitation.
+Five or more parts, Various Species
+Greater freedom allowed; Order in which voices should be added;
+Examples in First and in Fifth Species.
+Three or more parts, Combined Counterpoint
+Various ways of combining the different Species; Large number of
+ways possible; Lowest moving part the real Bass; Change of
+harmony within the measure; Use of dotted notes; Examples
+of Combined Counterpoint.
+Canti Firmi for Exercises
+Free Counterpoint
+118
+122
+129
+132
+Called by various names; Chief differences between Strict and Free
+Counterpoint; The V, as a consonant chord; Illustrations from
+Mendelssohn and from Saint-Saëns; Passing tone on the accent;
+Dissonances taken by a leap, left by a leap, left unresolved,
+resolved to other dissonances; The Cantus varied; Examples of
+Free Counterpoint.
+Free Counterpoint Continued
+141
+ndix.
+One Dissonance prepared by another; Irregular resolutions of sus-
+pensions; Distinction between accompaniment and Counterpoint;
+When to apply the rules of Harmony and when to apply the rules
+of Counterpoint; Illustrations of Free Counterpoint.
+COUN
+Counterpoin
+they may be sa
+ing together of
+simple themes
+is Counterpoin
+ent object) resc
+a given melody
+below the give
+Counterpoin
+tion. It was t
+ers to sing to
+Counterpoint th
+of voices or part
+ning to accusto
+think, so to say
+perpendicularly
+primarily a ser
+only under care
+There are th
+writing of Cou
+First, the Pr
+stant aim of the
+matter from wh
+arpeggios as su
+lodic tones; v
+voice is merely
+ces, and nearly
+149
+1
+
+
+## p. (#13) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+INTRODUCTION.
+Counterpoint is the art of so writing two or more melodies that
+they may be satisfactorily performed at the same time. All weav-
+ing together of melodies, from the simplest combination of two
+simple themes to the most complex polyphony of a Wagner score
+is Counterpoint. But the study of Strict Counterpoint (our pres-
+ent object) resolves itself into building one or more melodies upon
+a given melody. The added melody or melodies may be above or
+below the given melody.
+Counterpoint was the earliest form of artistic musical composi-
+tion. It was the outgrowth of the simplest attempts of two sing-
+ers to sing together without producing discordant effects. In
+Counterpoint then, we are primarily concerned with the movement
+of voices or parts, and the student should endeavor from the begin-
+ning to accustom himself to follow each part in its movement, to
+think, so to say, horizontally, instead of thinking as in Harmony,
+perpendicularly. It is to be remembered too, that Counterpoint is
+primarily a series of consonances, dissonances being introduced
+only under careful restrictions.
+There are three most important principles to be observed in all
+writing of Counterpoint.
+First, the Principle of Variety, by which is meant that the con-
+stant aim of the writer of Counterpoint is to avoid monotony, no
+matter from what cause it may arise. Thus broken chords and
+arpeggios as suggesting rather a single harmony than several me-
+lodic tones; voices moving a third or a sixth apart, by which one
+voice is merely a copy of the other; repetitions of figures; sequen-
+ces, and nearly stationary parts are all undesirable.
+1
+
+
+## p. (#14) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+econd, the Principle of Clearness. Nothing must be intro-
+ed which would tend to obscure the movement of each voice
+onfuse one voice with another voice, or to give the Counter-
+t the effect of aimless wandering. Fig. 1a. Thus, crossing
+verlapping of parts, voices moving out of their proper range
+C. 16), and formless melodies are all to be avoided.
+a.
+с.
+The compass
+fourth.
+No note sho
+A forbidden
+two leaps as, C
+a. 7th.
+etc.
+b. Soprano.
+2.
+Third, the Principle of Euphony. One important function of
+ic is to please the ear, and although the pleasure derived from
+Counterpoint is of a different character from that which we
+From beautiful Harmony, still the composition must always be
+-sounding.
+As Counterpoint deals chiefly with melodies, the student should
+e his Counterpoint as if for voices, keeping within the range
+ne voice for which he is writing and observing the following
+estions as to the progression of each voice or part.
+Movement of a Single Voice.
+The smoothest progression of a voice is always by degrees, i. e.,
+-wise progression; but movement by a skip of a major or mi-
+third, perfect 4th, perfect 5th, minor 6th, or octave is good.*
+ip of a diminished 4th, or diminished 5th, or of a major 6th
+re. Most chromatic intervals, most diminished intervals, all
+nented intervals, all 7ths and all intervals greater than an oc-
+are forbidden.
+The diminished fifth is used,
+in the interval by degrees.
+Fig. 1c.
+but only when the part returns
+This is to be used but sparingly.
+All the part
+unless such p
+the same chord
+As a rule,
+Fig. 3a.
+a.
+3.
+After prog
+to an accented
+Although i
+intervals and n
+The leap of the octave on the leading tone, Te, is forbidden.
+are made clear
+
+
+## p. (#15) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+3
+c.
+2
+not
+The compass of each part should rarely exceed an octave and a
+fourth.
+No note should be repeated. (Principle of Variety.)
+A forbidden melodic progression is not bettered by taking it in
+two leaps as, C-b, c-f-b; c-g, c-e-g
+a. 7th.
+2.
+7th.
+Aug. 5th.
+Aug. 5th.
+All the parts should not move in the same direction at once,
+unless such progression is brought about by a re-distribution of
+the same chord. Fig. 2c.
+b.
+not good.
+2
+C. allowed.
+-0-
+0
+8
+8
+응
+​As a rule, two leaps in the same direction should not be used.
+Fig. 3a.
+3.6
+a.
+b. avoid.
+good.
+After progressing by degrees do not leap in the same direction
+to an accented tone. (Fig. 36.)
+Harmonic Suggestions.
+Although in Counterpoint, our attention is taken up rather by
+intervals and melodic progressions than by chords, still many points
+are made clearer by referring to chords and chord progressions.
+
+
+## p. (#16) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+There are but two classes of chords possible in Counterpoint:
+1st. The consonant triads (major or minor, not diminished)
+1 root in the lowest part (uninverted or a position).
+2d. The major, minor and diminished triads with the third
+he lowest part (first inversion, b position or 6-3 chord).
+The VII (on the leading tone), is never used and III. (the
+liant with root lowest) is to be avoided.
+he c position (1) of any chord is absolutely forbidden.
+'his gives us for use the I and I; II and II: III only, IVa
+IVb, Va and Vb; VI₂ and VI, and VII only. Owing to the
+able character of the scale, it is more difficult to determine the
+nonies to be used in the minor mode. The chords that are
+sible are given in the following Figure. Those enclosed in pa-
+heses are not to be used. Those in brackets are possible. The
+ers are those ordinarily used. Other references to Harmony
+be found in later chapters.
+2.
+usually the key-
+tonic chord. Th
+Little attentio
+possible theoreti
+the student will
+other whose roo
+III, etc. Such
+chords are in th
+I
+11° III+ III IV IV V
+V
+8
+Ib
+(
+000
+II
+ШЬ IVb IV
+Vb
+000
+VI VII VII°
+#
+Vb VIb 110 VIIb
+It is a fundamental idea in Counterpoint that but one consonant
+ct shall appear in a measure. This is most easily attained if we
+rict ourselves to one chord in a measure. This will become
+mer as the student progresses.
+Modulation to the nearest major or minor keys is allowed, but
+Hulations should not be frequent nor for many measures, nor to
+s requiring the addition of more than one sharp or flat.
+The last note in all kinds of Counterpoint must always repre-
+an authentic cadence, i. e., the last note in the lowest part
+t always be the key-note. The last note in the upper voice is
+
+
+## p. (#17) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+5
+usually the key-note: if not, it must be at any rate part of the
+tonic chord. The complete cadence should occur only at the end.
+Little attention is paid to chord progression as such, it being
+possible theoretically for any chord to go to any other. However,
+the student will succeed best if he avoids moving any chord to any
+other whose root lies next in the scale, as e. g., II, I; V, IV; IV,
+III, etc.
+Such progressions are, however, much softened if the
+chords are in the b-position (g).
+
+
+## p. (#18) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+CHAPTER I.
+TWO-PART COUNTERPOINT. FIRST SPECIES.
+ounterpoint may be written in two, three or more parts, but
+ne present, we shall confine our attention to Counterpoint
+en in two parts.
+a writing two-part Counterpoint, a melody is given to the stu-
+to which he is to fit another melody. The first melody is gen-
+short, written without change of key, entirely in whole notes
+s called Cantus Firmus (Latin) or Canto Fermo (Italian).
+melody must never be altered by the student.
+he second melody (written to fit the first) is the Counterpoint
+may be written in five different ways, each way being called
+cies of Counterpoint. It is of course understood that each
+Les may also be written in three or more parts.
+■ the First Species, the Counterpoint is written either above
+low the Cantus Firmus, in notes of the same value as the Can-
+irmus. If we take the following short melody as a Cantus
+us,
+avoid confusion
+his teacher to v
+pencil.
+In adding t
+mus only conco
+bidden. Wer
+major and mind
+Thus the follo
+sevenths, augm
+mented fourth
+The studen
+garded as a dis
+The first ne
+i. e., a perfect
+If below the
+If above, it ma
+The last int
+5.
+First notes.
+or
+a.
+4.
+ay write above and below it, the following Counterpoints.
+b.
+C. F.
+-0-
+-0-
+C. F.
+Last n
+C. F.
+not
+C. F.
+0
+e student will get the best results from his work if he will write
+vo parts on separate staves as above. The given part, (Can-
+irmus) should always be marked with the letters C. F. to
+The student
+are usable as m
+that are allowed
+by one voice wi
+
+
+## p. (#19) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+7
+avoid confusion. The student is advised in submitting exercises to
+his teacher to write the Cantus Firmus in ink, the Counterpoint in
+pencil.
+In adding the new melody (Counterpoint) to the Cantus Fir-
+mus only concords may be used. Dissonances of all kinds are for-
+bidden. We may use then, major and minor thirds, perfect fifths,
+major and minor sixths, perfect octaves and unisons; no others.
+Thus the following intervals are all forbidden; seconds, fourths,
+sevenths, augmented and diminished intervals (including the aug-
+mented fourth Fah to Te and the diminished fifth Te to Fah).
+The student should make special note that the fourth is re-
+garded as a dissonance and is forbidden.
+The first note of the Counterpoint must be a perfect concord,
+i. e., a perfect fifth, octave or unison.
+If below the Cantus Firmus, it must be an octave or unison.
+If above, it may be an octave, unison or fifth.
+The last interval is always an octave or unison. Fig. 5.
+First notes.
+or
+or
+or
+or
+C. F. or
+or
+or
+not
+0-
+-0-
+-0-
+-0-
+5.
+-0-
+-0-
+-0
+-0-
+9:0
+C. F.
+not
+Last notes.
+C. F.
+or
+or
+or
+or
+not
+not
+not
+D
+D
+-0-
+-0-
+The student must distinguish clearly between the intervals that
+are usable as melodic intervals, i. e., by a single voice, and those
+that are allowed as harmonic intervals, i. e., the intervals formed
+by one voice with another.
+
+
+## p. (#20) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+Parallel fifths and octaves are forbidden, also consecutive fifths
+d octaves in contrary motion.
+The octave on the leading tone (Te) is forbidden.
+Concealed fifths and octaves are forbidden.
+All bad.
+Any succes
+the scale, Fah,
+the interval co
+ally condemne
+5
+5 8
+8
+5
+5
+5
+8
+effect of the tr
+skip. Fig. 96
+6
+a. Forbi
+9.
+Sixths
+8
+The unison is used only in the first and last measures.
+thirds are more desirable than fifths or octaves, but the best
+ult is obtained by a judicious use of both. The progression of
+nird to a fifth when the parts move by degrees is to be avoided.
+To be avoided.
++
++
+Allowed.
+Measures 2 and 3 are especially bad as they contain the Tritone.
+below. Page 9.
+More than three thirds or three sixths should not be used con-
+atively. Two are better than three. Contrary motion is best
+should be relieved by some parallel motion. (Principle of
+iety.) Oblique motion requires one voice to remain stationary
+is, therefore, forbidden. (Principle of Variety.)
+Parts should not cross, as this would produce confusion as to
+gressions. (Principle of Clearness.)
+One voice should not leap past the tone just left by another
+ee. (Principle of Clearness.) Such movement is called Over-
+ing (Fig. 8a). Avoid repeating a melodic figure (Fig. 86)
+moving arpeggio-like as at Fig. 8c (Principle of Variety).
+a. All bad.
+b.
+There is b
+in Fig. 10.
+10.
+19:
+C.F.
+2
+This cadenc
+the middle.
+Te (the lead
+Doh. If appro
+it may move in
+When writin
+Minor Scale (on
+but the interval
+11.
+
+
+## p. (#21) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+9
+c.
+Any succession of chords, one of which contains the fourth of
+the scale, Fah, and the other the leading tone, Te (the tritone, i. e.,
+the interval comprising three major seconds as F-G-A-B) is usu-
+ally condemned by writers on Counterpoint (Fig. 9a) but the bad
+effect of the tritone disappears if either or both parts move by a
+skip. Fig. 96. (Principle of Euphony.)
+a. Forbidden.
+8
+8
+b. Allowed.
+3
+8
+There is but one cadence possible. It is given in various forms
+in Fig. 10.
+10.
+C.F.
+a
+-0-
+19
+a
+C.F.
+-0-
+-0-
+-0-
+-0-
+This cadence must occur only at the end of the exercise, not in
+the middle.
+Te (the leading tone) generally, though not necessarily, goes to
+Doh. If approached from below it usually ascends, if from above,
+it may move in either direction.
+When writing in the minor mode, the tones of the Harmonic
+Minor Scale (only the 7th of the scale sharpened) had best be used,
+but the interval of the augmented second must not occur.
+11.
+N.B.
+
+
+## p. (#22) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+0
+the natural (minor) 7th occur in the Cantus Firmus, treat
+E it were the third of the minor V or make a transition to the
+the relative major.
+2
+c. 7th.
+C.F.
+a: I
+C:V
+b
+a: I
+V
+IVb
+I
+ercise. As an exercise the student should write counter-
+both above and below several of the Canti Fermi given on
+29, the number to be written and the Canti to be selected is
+the instructor. It is suggested, however, that only by writ-
+arge number of exercises, can the student become at all pro-
+- The following models should be thoroughly studied before
+zercises are written. By playing them repeatedly and by
+- carefully the progressions used, the student will begin to
+contrapuntally and will appreciate the peculiar flavor that
+s to contrapuntal writing.
+C.F.
+Fig. 13a, b
+a third instea
+cadence. In
+augmented fo
+the soprano p
+mented fourth
+other errors a
+NOTE. In th
+acknowledged ma
+those recommend
+Such irregularitie
+was a slow growt
+later on were four
+have different ide
+fast rules. All t
+usually best. In
+and avoid them f
+α.
+3
+0
+C.F.
+C.F.
+0
+a
+0
+4+
+8
+5
+5
+4
++
+0
+a
+5
+4
+3
+3
+3
+8
+-0-
+-0-
+9
+8
++
+
+
+## p. (#23) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+11
+c.
+7th.
+C.F.
+4+
++
+4
+8
+2
+Fig. 13a, b, c, contains numerous errors. Fig. 13a begins with
+a third instead of a perfect concord, and ends without a proper
+cadence. In the bass of Fig. 136, the melodic interval of the
+augmented fourth, and the stationary c-c is bad. In Fig. 13c,
+the soprano progression of a major seventh by two leaps, the aug-
+mented fourth, the dissonance in measure five are all bad. The
+other errors are easily seen.
+NOTE. In the Model Exercises given throughout this book, many of them by
+acknowledged masters, there will frequently be found progressions differing from
+those recommended to the student. In many cases these have been marked.
+Such irregularities arise from several causes. Like all arts the art of Counterpoint
+was a slow growth, and at one time in its history progressions were forbidden that
+later on were found possible under certain circumstances. Different writers, too,
+have different ideas as to what is desirable. No art can be tied down to hard and
+fast rules. All that can be given the student is a general indication of what is
+usually best. In the Models, it is sufficient if he take note of the irregularities
+and avoid them for the present.
+오오
+​+
++
++
+8
+Ν. Β.
+9:0
+८
+८
+FRANCO (of Cologne).
+-6
+-0-
+8
+
+
+## p. (#24) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+C.F.
+This bit of Counterpoint shows how far our rules were followed
+tual composition by the old writers. The original, a chant
+ten about A. D. 1200 contains notes of various lengths, here
+ced throughout to whole notes. Notice the repeated notes,
+change to the Second Species, and the concealed octave. The
+Dosition is divided into two parts, measures 1-12 and 13-21,
+e the octaves, measures 12-13, are not considered, the two
+5 being regarded as distinct.
+C.F.
+-0-
+6
+C.F.
+C.F.
+2
+44
+-0-
+a
+a
+a
+a
+C.F.
+2
+C.F.
+6
+a
+0
+a
+0
+a
+2.
+0
+0
+a
+a
+6
+2
+10
+a
+6
+a
+6
+C.F.
+The succes
+results in the
+mode as above
+C.F.
+0-
+C.F.
+
+
+## p. (#25) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+13
+C.F.
+C.F.
+2
+2
+0
+a
+a
+a
+0
+6
+2
+-or
+6
+6
+The succession of two major thirds which in the major mode
+results in the Tritone and is forbidden, is allowed in the minor
+mode as above, the interval from E to A being a perfect 4th.
+correct.
+C.F.
+2
+C.F.
+0-
+C.F.
+6
+-0-
+0
+a
+a
+-0-
+a
+a
+0
+2.
+-0-
+#
+
+
+## p. (#26) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+C.F.
+2
+-0-
+2.
+0
+TWO-F
+In the Seco
+each one in the
+tus Firmus in
+The last note
+It is possib
+with a half res
+ciple of Clear
+on the first on
+concord as in
+terpoint is be
+above.
+The first n
+same rules as
+nances; thirds
+The second
+a dissonance.
+a skip. If a d
+i. e., it may be
+passing tones.
+is more desiral
+A leap is b
+between the la
+lowing measur
+a. Corre
+14.
+
+
+## p. (#27) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+15
+CHAPTER II.
+TWO-PART COUNTERPOINT. SECOND SPECIES.
+In the Second Species, the Counterpoint has two notes against
+each one in the Cantus Firmus. Thus when written against a Can-
+tus Firmus in whole notes, the Counterpoint will be in half notes.
+The last note of the Counterpoint, however, must be a whole note.
+It is possible and even preferable to begin the Counterpoint
+with a half rest, giving but one half note to the first measure (Prin-
+ciple of Clearness). The first note of the Counterpoint, whether
+on the first or on the second half of the measure, must be a perfect
+concord as in the First Species, i. e., unison or octave if the Coun-
+terpoint is below; unison, fifth or octave if the Counterpoint is
+above.
+The first note of each following measure is governed by the
+same rules as in the First Species, i. e., we must have only conso-
+nances; thirds, sixths, octaves or fifths.
+The second note in each measure may be either a consonance or
+a dissonance. If a consonance, it may be approached or left by
+a skip. If a dissonance, it must be approached and left by degrees,
+i. e., it may be a passing tone and, if so, must follow the rules for
+passing tones. A dissonance on the second half of the measure
+is more desirable than a consonance.
+A leap is better between the two notes of the measure than
+between the last note of one measure and the first note of the fol-
+lowing measure. Fig. 14.
+a. Correct.
+dd
+14.
+8
+3
+4
+6
+8
+3
+6
+8
+0
+
+
+## p. (#28) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+b. All bad.
+3
+Aug. 4th.
+8
+8
+5
+5
+Ince a fourth is regarded in Counterpoint as a dissonance, the
+ent must be careful not to approach or leave it by a skip.
+Bad.
+C.F.
+Good.
+C.F.
+4
+4
+4
+4
+C.F.
+The variety of passing tone sometimes called changing tone is
+able for use. A changing tone is a dissonant tone that ful-
+all the conditions of a passing tone but returns to the tone
+which it started instead of moving on in the same direction.
+e is also another variety of changing tone described on page 30.
+D
+C.F.
+1.
+:
+be regarded as
+should be ster
+the third meas
+The unison
+(except in firs
+the second hal
+18.
+Correct.
+C.F.
+Concealed
+voices must n
+the Second S
+of one measur
+19.
+Students a
+parallel fifths
+be of use in de
+1. Parallel
+note of one me
+These are p
+α
+C.F.
+s but one chord is to be used in a measure, we must not at-
+ot to use as consonant tones in the same measure, two tones
+h cannot belong to the same chord.
+Bad.
+17. &
++
++
+Tere G and A, first measure, although both consonant with C,
+ot both belong to the same harmony; hence A must be re-
+ed as dissonant to the prevailing harmony of the measure and
+20.
+2. Parallel f
+notes of consec
+b.
+
+
+## p. (#29) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+17
+be regarded as a dissonant tone. For this reason its progression
+should be stepwise. The same applies to the notes E and Fin
+the third measure.
+The unison should be avoided in the first half of the measure
+(except in first and last measures) but it may rarely be used on
+the second half of the measure.
+Correct.
+18.
+C.F.
+Bad.
+Concealed fifths or octaves are forbidden, or in other words two
+voices must not take a fifth or an octave in parallel motion. In
+the Second Species this can only occur between the second half
+of one measure and the first half of the next.
+19.
+6
+C.F.
+Students always are in doubt as to what progressions constitute
+parallel fifths or octaves in this species. The following rules will
+be of use in determining what is bad.
+1. Parallel fifths or octaves must not occur between the second
+note of one measure and the first note of the next measure.
+These are parallel fifths or octaves, pure and simple.
+α.
+d
+2
+20.
+5 5
+5
+5
+8
+8
+C.F.
+2. Parallel fifths or octaves must not occur between the first
+notes of consecutive measures.
+b.
+5
+5
+8
+8
+2.
+
+
+## p. (#30) #################################################
+
+18
+COUNTERPOINT SIMPLIFIED.
+3. Parallel fifths or octaves must not occur between the second
+notes of consecutive measures.
+a.
+As the in
+Counterpoin
+notes form t
+is forbidden.
+form a comp
+21.
+5
+5
+2
+8
+8
+This rule is sometimes relaxed if either of these notes is not
+an harmonic tone but merely a passing tone.
+23
+b.
+Allowed.
+5
+5
+5
+5
+The Cadences used in the Second Species, two-voiced Counter-
+point, are as follows:
+22.
+a
+-0-
+-0-
+C.F.
+&
+-0-
+-0-
+C.F.
+and when th
+the progress
+is regarded a
+which is for
+the second b
+den.
+The same
+minor mode,
+observed.
+The seve
+key-note. H
+downward, it
+24a, or, in st
+monic tone, a
+There are no others possible.
+Canti Firmi are sometimes written in which the penultimate
+note is some other than Ray, (the second of the scale). This
+would give rise to various other cadences, but the present treatise
+does not include such Canti Firmi.
+:
+24.
+a.
+
+
+## p. (#31) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+19
+As the interval of the fourth is regarded as a dissonance in
+Counterpoint, it is not possible to use a chord whose two lower
+notes form that interval; i. e., a chord in the C-position (1) chord)
+is forbidden. Although in two-voiced Counterpoint we cannot
+form a complete chord, still we can imply one,
+23.
+Ic
+Ic
+and when the implied chord is a C-position chord as in Fig. 23,
+the progression should be avoided. In Fig. 23, if the first chord
+is regarded as a I chord, the bass note gives us the fifth in the bass
+which is forbidden. If we regard the chord as a III, (chord)
+the second bass note is a dissonance taken by a skip, also forbid-
+den.
+b
+The same rules hold good when writing Counterpoint in the
+minor mode, but the following additional suggestions should be
+observed.
+The seventh of the scale should be a minor second from the
+key-note. However, when used as a passing tone progressing
+downward, it may appear at the distance of a major second, Fig.
+24a, or, in step-wise progression, it may even be used as an har-
+monic tone, as in Fig. 246.
+24.
+a.
++
++
+b.
++
+
+
+## p. (#32) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+c.
++
+d.
++
+27.
+a. Bad.
+D
+The sixth of the scale is a minor sixth when used as an Har-
+mic tone. Fig. 24a. As a passing tone it may be a major
+th. Fig. 24c. It is also possible to use the major sixth in the
+Lence as at Fig. 24d.
+The use of the augmented second from the minor sixth to the
+jor seventh is of course forbidden.
+25.6
+Counterpoint of the Second Species is sometimes written with
+ee notes to a measure instead of two.
+There are but few modifications of the previous rules that need
+De observed in this kind of writing. The last measure of the
+anterpoint should contain a note of equal value to the note in
+Cantus Firmus. The first measure should usually begin with
+est and in any case the first note must be a perfect concord.
+The second and third notes may both be passing tones, but, if
+both must move onward by degrees in the direction in which
+y start.
+9:F
+Oblique mo
+The follow
+2
+C.F.
+Good.
+26.
+Bad.
+When the Counterpoint is below do not use the fifth of the chord
+either highest or lowest note in the measure, unless it is treated
+■ passing tone.
+2
+CF.
+
+
+## p. (#33) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+21
+a. Bad.
+Bad.
+Good.
+27.
++
++
++
+Oblique motion to a unison is bad.
+b.
+The following are two illustrations of three notes to one.
+OUSELEY.
+3
+2
+C.F.
+0
+9:3
+2
+CF.
+-0-
+SAUNDERS.
+-0.
+-0.
+
+
+## p. (#34) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+a.
+-0.
+a.
+c.
+The student is advised not to write Counterpoint of this kind
+til he has written Counterpoint of the Third Species.
+The student should write under the direction of his teacher many
+amples of the Second Species of Counterpoint. The following
+11 show both what to avoid and what to imitate.
+9:2
+The follow
+C.F.
+b.
+a. C.F.
+3 8
+8
+4
+I
+C
+6
+6
+0
++
+8
+8
+8
+8 9th.
+-0-
+diss.
++
+8 diss. 8
+-0
+C.F.
+C.F.
+In Fig 28a first measure, the counterpoint should not begin
+th the third in the Bass. In measure 4, a C-position chord is
+tlined. In measure 5, the dissonance is left by a skip. The
+-ss progression in the last two measures is very bad. In Fig.
+3 the errors are explained by the marks. In Fig. 28c the
+adent should find and correct the numerous errors.
+C.F.
+* F is better
+of Variety.
+
+
+## p. (#35) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+23
+(
+c.
+b
+2
+The following may be used as models.
+C.F.
+FG
+-
+a
+6
+C.F.
+C.F.
+2
+G
+T
+0
+2
+a
+6
+*
+0
+-0-
+6
+0-
+* F is better than D#, as the latter gives two progressions of 4ths. Principle
+of Variety.
+
+
+## p. (#36) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+The voices would combine better if the Soprano were an 8ve
+ver or the Bass an 8ve higher. The same observation applies
+the following:
+The two
+mended.
+C.F.
+a
+a
+0
++
+5
+a
+The D in measure 8 would have made a concealed 5th with the
+xt note.
+Hence the correction.
+-
+C.F.
+a
+OUSELEY.
+9
+Correc
+C.F. 5
+The fifth
+C.F.
+C.F
+C.F.
+Ν.Β.
+The two n
+
+
+## p. (#37) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+25
+The two melodic 4ths and the tritone are not to be recom-
+mended.
+Correct.
+C.F. 5
+5
+a
+2.
+The fifths are allowable since the second is a passing tone.
+C.F.
+a
+C.F
+-
+C.F.
+daddo
+-0-
+-0-
+6
+2
+6
+2
+2
+-6
+-0-
+9:
+a
+3
+3
+The two major thirds are allowed as no tritone results.
+
+
+## p. (#38) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+fo
+C.F.
+-
+C.F.
+-6
+عام
+b
+This counterpoint is rather in Ed than in C minor.
+-0-
+TW
+In the T
+point to on
+course cont
+in the Cant
+As in th
+terpoint, mu
+terpoint is
+above).
+The firs
+all species o
+likely to beg
+Counterpoin
+tus Firmus.
+The first
+The other thr
+is best to hav
+cords, they a
+move by degr
+cord with the
+ing harmony.
+29.
+Bad.
+If two pass
+as strictly by
+
+
+## p. (#39) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+27
+CHAPTER III.
+TWO-PART COUNTERPOINT. THIRD SPECIES.
+In the Third Species, four notes are written in the Counter-
+point to one in the Cantus Firmus. The last measure will of
+course contain but one note and that of equal value to the note
+in the Cantus Firmus.
+As in the First and Second Species, the first note of the Coun-
+terpoint, must be a perfect concord (unison or octave if the Coun-
+terpoint is below; unison, fifth or octave if the Counterpoint is
+above).
+The first measure may begin with a quarter rest. In fact, in
+all species of Counterpoint, except the First, the Counterpoint is
+likely to begin with a rest, as this gives more piquancy to the
+Counterpoint and distinguishes it more completely from the Can-
+tus Firmus. (Principles of Variety and of Clearness).
+The first note of every following measure must be a concord.
+The other three notes may be either concords or passing tones but it
+is best to have at least one passing tone in each measure. If con-
+cords, they are free to move by skips. If passing tones, they must
+move by degrees. As in the Second Species, a note may be a con-
+cord with the Cantus Firmus and still be dissonant to the prevail-
+ing harmony. Hence, such a note must not move by skip.
++
++
+29.
+Bad.
+Bad.
+Good.
+Good.
+If two passing tones follow each other their progression is just
+as strictly by degrees.
+
+
+## p. (#40) #################################################
+
+COUNTERPOINT SIMPLIFIED.
++
+30.
+Bad.
+Good.
+void forming arpeggio or broken chord groups, or repetitions
+figure.
+Avoid any succession of tones that would seem to define a
+-sition() chord. If when writing the lower part, the student
+avoid placing the fifth of the chord as the highest or lowest
+of the measure, he will have little trouble with the C-position
+ds.
+Bad.
+D
+Any bad
+take care to
+two octaves.
+passing note
+No figure
+the tritone,
+cause the fi
+the notes of
+34.
+a. A
+In the cac
+ing tone, exc
+The best
++
++
++
+After a progression by degrees, do not skip in the same direc-
+to an accented note.
+a. Bad.
++
+Good.
+skip in contrary motion is good.
++
+35.
+C.
+C.F.
+6
+
+
+## p. (#41) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+29
+b.
+Any bad effect of consecutives will be entirely avoided if we
+take care to place at least four notes between any two fifths or any
+two octaves. More freedom is allowed if one or both notes are
+passing notes.
+No figure should be allowed to begin and end with the notes of
+the tritone, or even to be defined by them. Fig. 346 is good be-
+cause the figure, although containing the tritone, does not have
+the notes of the tritone as outside notes.
+a. Avoid.
+34.
+b. Good.
+In the cadence, the penultimate note should always be the lead-
+ing tone, except that the cadence at Fig. 356 is allowed.
+The best cadences are :
+35.
+C.F.
+C.F.
+-0-
+a
+2
+-0-
+b.
+
+
+## p. (#42) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+Sometimes a dissonant (passing) tone instead of moving on-
+d by a degree, leaps the interval of a third, the part then re-
+ning to the note over which the leap was made; as Fig. 36.
+36.
+3d./
+38.
+α.
+Such use is also called a changing note, (see Chapter II, page
+Fig. 16) the voice simply changing about but making no prog-
+. The form given above (Fig. 36) in which the last note of
+group is the same as the first, is better than the following,
+37a, though either may be used.
+α.
+6
+Not.
+-0-
++
+b. Allowed.
++
++
+c. Very bad.
++
++
+00
+As in the former species, the voices should not overlap, (Prin-
+e of Clearness) nor may a note be repeated. It is best too,
+the voices do not cross though this is sometimes allowed.
+nciple of Clearness.)
+The unison may occur as the first or the last note of the Coun-
+oint but elsewhere it should not appear on either the primary
+econdary accent (first or third note of the measure) Fig. 376.
+ust not be taken by parallel motion. Fig. 37c.
+ix, eight and nine notes may also be written to the measure
+ais species but no new rules are needed. It is recommended
+the student now return to Chapter II and write a number of
+nterpoints with three notes against one.
+The next three illustrations show many things that are to be
+ded. The illustrations following are intended as models.
+9
+1. Impe
+3. Skip in
+4th. 4. D
+cealed 8ve
+writers).
+10. Paralle
+taken by a
+b.
+C.F.
+Let the st
+Also in the f
+
+
+## p. (#43) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+31
+a.
+C.F.
+a
+38.
+1
+2
+3 45
+6
+7
+8
+9
+10 11 12
+13
+14
+1. Imperfect interval in bass. 2. Dissonance on the accent.
+3. Skip in same direction after step-wise progression, also aug.
+4th. 4. Dissonance left by skip. 5. Leap of aug. 4th. 6. Con-
+cealed 8ve. 7. Implied C-position (this is allowed by some
+writers). 8. Dissonance by a skip. 9. I. and repeated figure.
+10. Parallel 5ths. 11. Dissonance left by skip. 12. Dissonance
+taken by a skip. 13-14 and 6-9 octaves on accent.
+b.
+C.F.
+Let the student discover and correct the errors in the above.
+Also in the following.
+
+
+## p. (#44) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+C. C.F.
+#
+As an Exercise, the student should write many examples of Coun-
+point in this Species, both above and below, as the teacher may
+ect, choosing his Canti from those on pages 129, 130, 131.
+C.F.
+#
+The C is smoother than the Ch in the third measure.
+C.F.
+In the fo
+would sugge
+If the G is
+C.F.
+C.F.
+
+
+## p. (#45) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+33
+In the following, 6th measure, Għ and Få are possible but
+would suggest C: I. The Gf emphasizes the key of a minor.
+If the G is used the F is a necessity. Why?
+C.F.
+C.F.
+FÉTIS. Arr.
+
+
+## p. (#46) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+*
+C.F.
+-0-
+SAUNDERS.
+The following illustrates the use of the major and the minor
+venth in the minor mode. In the first measure B would be
+d. In measure 3 as a changing tone B is much the better.
+the end Bt is necessary for a cadencé.
+C.F.
+品
+​+
++
++
++
+2
+C.F.
+2
+C.F.
++
+At in measur
+the key of Eb ad
+owing to the str
+
+
+## p. (#47) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+35
+9
+C.F.
+C.F.
+6
+At in measure 7 would be very rough, and the transition to
+the key of Eb adds interest. The cadence is irregular but good
+owing to the strong progression of the Bass.
+1
+
+
+## p. (#48) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+2
+#
+C.F.
+*
+C.F.
+TWO-P
+In this Sp
+very importa
+the same time
+appears on th
+this means w
+we have twic
+Firmus thus
+as a half note
+following mea
+39.
+C.F
+Such notes
+the prolongati
+The first h
+consonant witl
+measure must
+reverses the r
+where the first
+Species, the fi
+the Fourth S
+Harmony.
+
+
+## p. (#49) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+37
+CHAPTER IV.
+FOURTH SPECIES.
+TWO-PART COUNTERPOINT.
+In this Species, we again have note against note but with the
+very important difference that instead of the tones appearing at
+the same time, i. e. struck together, each tone in the Counterpoint
+appears on the second half of the tone in the Cantus Firmus. By
+this means with the same number of notes as in the First Species,
+we have twice the rhythmical variety. The note in the Cantus
+Firmus thus coming on the second half of the measure, is written
+as a half note and tied to another half note on the first part of the
+following measure. Thus;
+39.
+C.F.
+Such notes are said to be syncopated. Syncopation, then, is
+the prolongation of an unaccented note into an accented note.
+The first half of the note in the Counterpoint must always be
+consonant with the Cantus Firmus; that is the second half of each
+measure must be consonant. The student will notice that this
+reverses the method employed in writing in the Second Species
+where the first half of each measure is consonant. In the Second
+Species, the first half of the measure defines the Harmony. In
+the Fourth Species, the second half of the measure defines the
+Harmony.
+
+
+## p. (#50) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+G
+1st Species.
+2d Species.
+(sometimes cal
+been used in th
+9
+I
+V
+Ib VII
+I
+I
+V
+Ib
+0
+८
+terpoint. Thu
+coming on the
+they are wrong,
+should always
+C.F.
+terpoint of the
+4th Species.
+are correct. Se
+b.
+८
+VII
+I
+I
+V
+Ib
+VII
+I
+5
+6
+0
+The first mea
+The ninth measure of Fig. 40 though correct is not to be espec-
+7 recommended.
+If the note of the Counterpoint thus tied over (suspended) is
+onant with the note in the Cantus Firmus when the latter
+ers, it is called a suspension, and it must resolve by a degree to
+nsonance on the second half of the measure. If the note of
+Counterpoint forms a consonance on the first of the measure,
+free to progress by a skip. Thus;
+a.
+half rest, thoug
+Second Species)
+Counterpoint m
+when above, oct
+The last note
+length with the
+consonance.
+In the Caden
+be the leading t
+The last measur
+in order to intr
+any of the caden
+41.
+9-8
+7-
+6 4-3 6 8 6 3
+0
+C.F.
+t will be seen by the above that suspensions always resolve
+nwards one degree. It is however, possible to use the interval
+he fifth on the accent when followed by the sixth. In this
+we may regard the fifth as a dissonance resolving upward
+a.
+42.
+C.F.
+
+
+## p. (#51) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+39
+(sometimes called a retardation) or concede that two chords have
+been used in the measure contrary to the usual practice of Coun-
+terpoint. Thus in Fig. 416 the progressions are correct, the fifths
+coming on the unimportant part of the measure. In Fig. 41c
+they are wrong, as here they represent the Harmony. The student
+should always reduce Counterpoint of the Fourth Species to Coun-
+terpoint of the First Species to determine whether his progressions
+are correct. See Fig. 40.
+b.
+etc. c.
+5
+6
+5
+6
+5
+6
+6
+5
+6 5
+6 5
+etc.
+The first measure of the Counterpoint generally begins with a
+half rest, though two half notes (making the first measure of the
+Second Species) are allowed. In either case, the first note of the
+Counterpoint must be a perfect consonance; octave, unison or fifth
+when above, octave or unison when below.
+The last note, as in all kinds of Counterpoint, must be of equal
+length with the note in the Cantus Firmus and must be a perfect
+consonance.
+In the Cadence the last note but one of the Counterpoint, must
+be the leading tone whether it is above or below. (Fig. 42a.)
+The last measure but one is often written in the Second Species
+in order to introduce the cadence properly. When this is done
+any of the cadences given in the Second Species may be used.
+a.
+C.F.
+b.
+C.F.
+C.F.
+42.
+2d Species.
+C.F.
+C.F.
+Sometimes.
+
+
+## p. (#52) #################################################
+
+0
+COUNTERPOINT SIMPLIFIED.
+The consonances which form the second half of each measure
+except first and last measure) must of course be those given in
+he First Species, i. e. unisons, thirds, fifths, sixths and octaves.
+Counterpoint of this species will be more interesting if a major-
+cy of the measures contain a dissonance on the first half. (Prin-
+iple of Variety.)
+When the Counterpoint is above, the suspensions that may be
+sed are:
+Nine to eight, (never two to one) seven to six, four to three
+nd rarely five to six. Of these seven to six is the best. See
+Fig. 41.
+Seven
+When the Counterpoint is below we may use two to three, four
+five and five to six. Of these two to three is the best.
+eight is not allowed.
+second speci
+such breakin
+never be res
+ties.
+Any prog
+taves in the
+the Fourth S
+45.
+All
+C.F.
+3.
+2
+3
+4
+5
+5
+6
+The interval of the fourth must be treated strictly as a disso-
+ance, but the following Fig. 44a is not regarded as a C-position
+) chord and may be used freely.
+b.
+But the
+consecutive f
+As the secon
+ear is not off
+portant notes
+46 as a mode
+46.
+α.
+44.
+correct.
+bad. 4th.
+It is sometimes almost or quite impossible to continue the syn-
+opation for any length of time. If so, it is allowable to break
+me syncopation for not more than two measures and write in the
+5
+
+
+## p. (#53) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+41
+second species. In writing a Counterpoint to a very long Cantus
+such breaking of the syncopation is even desirable, but it should
+never be resorted to for the purpose of avoiding ordinary difficul-
+ties.
+Any progression that would produce consecutive fifths or oc-
+taves in the First Species is not bettered by the syncopation of
+the Fourth Species.
+1st S.
+45.
+All bad.
+C.F.
+a
+4th S.
+Equally bad.
+C.F.
+But the following progression, Fig. 46, although producing
+consecutive fifths on the accented part of the measure is allowed.
+As the second half of the measure contains the real harmony, the
+ear is not offended by the fifths used as dissonances or as unim-
+portant notes. The student, however, is not advised to use Fig.
+46 as a model.
+46.
+이
+​5
+5
+5
+5
+6
+5
+5
+5
+5
+5
+9
+BRIDGE.
+
+
+## p. (#54) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+A concealed fifth as below is bad.
+47.
+C.F.
+C.F.
+50.
+a.
+1
+C.F
+a
+The unison may be used in the first and last measures. Also
+th moderation in other measures as in Fig. 48.
+1st Measure.
+Last.
+1. Two
+as preparati
+5. Dissonan
+sonance as
+b. C.F.
+3.
+C.F.
+Counterpoint of the Fourth Species is occasionally written in
+ple time. Here the suspended dissonance regularly resolves
+- the second beat. By a process similar to the use of changing
+nes spoken of in the Third Species, the dissonant tone may first
+ap to a consonant tone (on the second beat) and then resolve
+gularly on the third beat. Such resolution is called an Orna-
+ental Resolution. Fig. 496.
+a. C.F.
+b.
+In measu
+chord, the p
+tone. The
+in this and t
+。
+C.F.
+As heretofore the student should study carefully the following
+odels before writing Counterpoint of his own to the Canti given.
+e first four are models of what to avoid.
+C.F
+2
+
+
+## p. (#55) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+43
+a.
+50.
+1
+C.F.
+2
+3
+4
+5
+6
+7
+8
+a
+a
+a
+2. Dissonance used
+1. Two chords implied in one measure.
+as preparation and also as resolution. 3-4. Parallel octaves.
+5. Dissonance taken by a skip, also used as a preparation. 7. Dis-
+sonance as resolution also left by a skip. 7-8. Wrong cadence.
+b. C.F.
+6
+In measure 6 although the chord is apparently a C position ($)
+chord, the progression is good as G is not regarded as an harmonic
+tone. The student should find and correct the numerous mistakes
+in this and the following exercise.
+c.
+D
+C.F.
+2
+0
+0
+
+
+## p. (#56) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+Find at least eleven errors in the following:
+d. C.F.
+C.F.
+C.F.
+2.
+2
+کم
+6
+0
+3
+3
+3
+3
+6
+9:
+C.F.
+9:
+This Dir
+fifth and six
+descending
+C.F.
+2
+C.F.
+
+
+## p. (#57) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+45
+C.F.
+D. 4th.
+SAUNDERS.
+This Diminished 4th is allowed in the Minor Mode. In the
+fifth and sixth measures the minor sixth and seventh are used in
+descending progression.
+C.F.
+C.F.
+Fux.
+
+
+## p. (#58) #################################################
+
+5
+COUNTERPOINT SIMPLIFIED.
+-
+44
+4
+44
+C.F.
+品
+​4:6
+49
+a
+3
+3
+3
+3
+-0-
+The counterpoint is written in the Dorian Mode (At) thus
+oiding the tritone Ab-D.
+C.F.
+9:
+C.F.
+a
+or
+2.
+6
+2
+6
+#
+9:
+C.F.
+6
+6
+Pi
+C.F.
+
+
+## p. (#59) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+47
+2
+C.F.
+9
+9
+49
+4:6
+C.F.
+6
+2.
+0
+a
+6
+FÉTIS.
+ALBRECHTSBERGER.
+9
+9
+
+
+## p. (#60) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+51.
+a.
+CHAPTER V.
+TWO-PART COUNTERPOINT. FIFTH SPECIES.
+The Fifth Species of Counterpoint is a combination of all the
+chers and approaches more nearly to actual composition than any
+the other four. It is commonly called Florid Counterpoint as
+is an elaborate form of Counterpoint. The student will succeed
+est in writing this Species if he regards it as written on the
+ourth Species as a basis, using the Fourth Species, especially
+ith ornamental resolutions and other elaborations, more fre-
+uently than the others.
+The First Species will be found only in the last measure.
+The Second Species, though its use is correct, does not often
+ecur except at the cadence.
+The Third Species had best not be used for more than two
+easures, more often for a single measure or for part of a meas-
+e.
+The Fourth Species, as stated above, occurs very frequently,
+metimes in strict form, more often combined with the other
+pecies, or with ornamental resolutions. (See Figures 52 and 53
+low.)
+In this Species especially must the student keep clearly in
+ind the Principle of Variety.
+It is best not to use more than two measures of the same
+pecies in succession. It is especially desirable that the combina-
+on of Species occur in the same measure. A mere succession of
+fferent species in different measures will not make good Florid
+ounterpoint.
+Avoid the repetition of the same figure. (Fig. 51a.) Princi-
+e of Variety.
+Avoid the repetition of the same rhythm. (Fig. 516.) Princi-
+e of Variety.
+८
+The use (
+and recomme
+and 53.
+52.
+9
+The Cour
+as in the oth
+part of the fi
+following rhy
+d
+in any measu
+53.
+The Orna
+
+
+## p. (#61) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+49
+٢٠
+51.
+1
+a.
+b.
+The use of eighth notes on the second or fourth beat is allowed
+and recommended but only by stepwise progression. Figures 52
+and 53.
++
+52.
+9
+The Counterpoint should begin with a Perfect Concord just
+as in the other Species, either a half or a quarter rest on the first
+part of the first measure being allowed. We may have then the
+following rhythms in the first measure:
+* d d x d d d - d |,-d|dd|
+,
+ddddd The
+d
+The following rhythm is not good
+in any measure ;
+lad
+The Ornamental Resolutions spoken of above are as follows:
+53.
+α.
+b.
+c.
+
+
+## p. (#62) #################################################
+
+-0
+COUNTERPOINT SIMPLIFIED.
+d
+e.
+f.
+g.
+C.F.
+9:0
+When the tie is used, the first of the two notes must always
+e as long as the second, and is usually longer. Thus a half note
+may be tied to another half, or to a quarter, but a quarter must
+Lever be tied to a half note. A dotted half or a dotted quarter
+Lote is not allowed.
+When a half note is preceded in the same measure by notes
+f less value, it should always be tied to the following note. This
+ule is however, disregarded at the cadence.
+4.
+Not.
+Not.
+Good.
+Good in Cadence.
+9:0
+9:
+८
+C.F.
+The Cadence may be of the Second or (preferably) of the
+Tourth Species. If the latter, ornamental resolutions may be
+sed.
+The following are examples of Counterpoint written in this
+-pecies. The student is again urged to play them over repeatedly
+nd to examine them with the closest attention that he may be-
+ome familiar with the methods of thought of the old contrapun-
+Ests. The first one is full of errors, which should be corrected
+y the student, the others are intended as models.
+Exercises should be written as in the other Species under the
+upervision of the teacher.
+Counterpoint of this Species is also written in Triple and in
+Compound Time. No new rules are required.
+C.F.
+
+
+## p. (#63) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+51
+6
+6
+C.F.
+C.F.
+C.F.
+N.B.
++
++
+FÉTIS.
+a
+CHERUBINI.
+HARVARD UNIVERSITY
+EDA KUHN LORB MUND LIBRARY
+CAMBLICGE 3.0, MASS.
+
+
+## p. (#64) #################################################
+
+2
+COUNTERPOINT SIMPLIFIED.
+C.F.
+44
+19
+C.F.
+a
+a
+6
++
+a
+2
+C.F.
+6
+오​?
+C.F.
+
+
+## p. (#65) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+53
+G
+9:
+C.F.
+오​?
+C.F.
+CHERUBINI.
+8?
+4
+Ν.Β.
+8
+요​?
+8
+Ν.Β.
+#R
+Fux.
+
+
+## p. (#66) #################################################
+
+54
+COUNTERPOINT SIMPLIFIED.
+bo
+9
+6
+9:
+C.F.
+-
+Ν.Β.
+C.F.
+a
+Ν.Β.
+ها
+bo
+Ν.Β.
+ALBRECHTSBERGER.
+6
+a
+Ν.Β.
+-0-
+FÉTIS.
+9:
+C.F.
+C.F.
+This Counte
+
+
+## p. (#67) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+55
+9:
+C.F.
+a
+9:
+6
+C.F.
+64
+?
+No 3d on the
+accent.
+0-
+This Counterpoint may be written an octave higher.
+
+
+## p. (#68) #################################################
+
+6
+COUNTERPOINT SIMPLIFIED.
+55.6
+009-
+CHAPTER VI.
+THREE-PART COUNTERPOINT.
+In Three-Part Counterpoint, a melody (Cantus Firmus) is
+-iven to which we are to fit two Counterpoints.
+Counterpoint in three parts may be written in each of the five
+pecies. Also in certain combinations of species. The following
+re general observations applicable to all species of three-part
+Counterpoint.
+Counterpoint written with three voices approaches more nearly
+o harmonic writing, and for that reason the rules of Harmony
+must receive more attention than heretofore. Still the progression
+f each individual voice is to be regarded as of the highest import-
+nce, and in all cases where there may be a conflict between pro-
+ressions that are desirable harmonically and those that are desir-
+ble melodically the latter should always take precedence. As
+'étis says: "Perfection consists in uniting full harmony to the
+reatest purity of voice movement." In general, we may say that
+he rules of Two-Part Counterpoint apply with equal force to the
+uter voices in Three-Part Counterpoint, and the student before
+writing in each Species should review the rules for that Species
+1 Two-Voiced Counterpoint.
+The only chords possible are those previously given, but with
+hree voices the chords may be complete, while with but two
+oices they are necessarily incomplete. These chords are as fol-
+ows: The first inversion (b-position) of each triad of the scale
+nd the a-position (uninverted chord) on each degree of the scale
+xcept the seventh or leading tone. The chord on the Mediant
+III, the third of the scale) is also to be avoided when not in-
+erted. The III+ of the minor mode with augmented fifth can-
+ot be used at all.
+The Harn
+not more th
+equidistant.
+lowest and t
+The lower v
+apart. (Pri
+56.
+Ve
+It is desira
+in most kinds
+page 4. If th
+ing motion of
+Either the
+on the first of
+doubled. The
+the third of the
+57.
+The student
+chord are on the
+Parallel Fifth
+
+
+## p. (#69) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+57.
+:
+55.
+&
+II
+111 IV
+V
+8
+2
+88
+VI Іь нь I IV V VI VII
+The Harmonic effect is best when the contiguous voices are
+not more than an octave apart and when the voices are about
+equidistant. It is better to have the wider interval between the
+lowest and the middle voice than between the two upper voices.
+The lower voices may be occasionally a tenth or even a twelfth
+apart. (Principle of Euphony).
+Very good. Allowed.
+All bad.
+८
+6
+0
+-0-
+-0-
+-0-
+56.
+-0--0-
+-0-
+-0-
+9:
+a
+D
+0
+8
+8--2
+See
+It is desirable to have one complete chord in each measure ;
+in most kinds of Counterpoint on the first of the measure.
+page 4. If this cannot be secured without sacrificing a free flow-
+ing motion of the voices, the fifth of the chord may be omitted.
+Either the root or the third of the chord may be doubled, but
+on the first of the measure the leading tone, (Te) must not be
+doubled. The third of the minor chords is better doubled than
+the third of the major chords.
+57.
+Good.
+Bad. Good.
+9
+The student will not go far wrong ng if the doubled notes in any
+chord are on the first, fourth or fifth of the scale.
+Parallel Fifths and Octaves are forbidden.
+
+
+## p. (#70) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+Concealed Fifths and Octaves are to be avoided. They are al-
+wed at the cadence and when they are produced by the re-dis-
+bution of the same chord. They are especially to be avoided
+tween the outer parts ;
+Bad.
+Cadence.
+Good.
+8-8
+Parallel.
+B.
+Good. 8 Concealed, good,
+same chord.
+Avoid,
+outer parts.
+8 8
+5
+5
+secure a bet
+more than t
+The inte
+quently a ne
+in the b-po
+between the
+two upper v
+when the ch
+It is usual for the last note in the highest voice to be the key-
+te, but in three or more parts the last note may be the third of
+e scale.
+The unison between any two parts is to be used only in the first
+_d last measures.
+The first measure may contain a chord with the third omitted
+at it is best to have the chord complete or omit both third and
+th thus beginning with unison or octave, Fig. 59a, and in any
+se the first chord must have the root in the Bass.
+Allowed in
+a. first measure.
+Better.
+b. Bad.
+Doubtful.
+9.
+not
+00
+-0-
+or
+All the parts should very seldom move in the same direction.
+g. 596. However if such motion is simply the result of a re-
+stribution of a chord there is no bad effect as Fig. 58 fourth
+easure.
+The voices may occasionally cross (Principle of Variety) to
+60.
+
+
+## p. (#71) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+59
+secure a better melodic progression, but should not remain crossed
+more than two measures. (Principle of Clearness.)
+The interval of the fourth, heretofore forbidden, is now fre-
+quently a necessity between the upper voices when the chord is
+in the b-position (first inversion). The fourth must not occur
+between the lowest voice and either upper voice, only between the
+two upper voices, neither mustit occur on the first of the measure,
+when the chord is incomplete. Fig. 60b.
+a.
+b.
+Allowed in
+Second Species.
+Good.
+Bad.
+60.
+4th.
+-0-
+A. 4th.
+
+
+## p. (#72) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+CHAPTER VII.
+HREE-PART COUNTERPOINT. FIRST SPECIES.
+the parts are in notes of the same value as those of the
+Firmus.
+y chord except the first and last should be a complete chord
+le.
+he rules given in the preceding chapter hold good.
+leading note (Te) must not be doubled.
+der to avoid a bad progression, a note may be repeated in
+the upper voices. Such repetition is not so good in the
+art.
+interval of the fourth between the two upper voices is
+e VII (the first inversion of the chord on the leading tone)
+er voices may be at the interval either of the augmented
+r the diminished fifth, but such intervals must not occur
+the lowest part and either upper part.
+C.F. 1
+b
+b
+0
+Measure
+Soprano. 2.
+between Bas
+6. Tenor a 4
+ends on 3d.
+being too far
+Find error
+८
+61.
+Good.
+Bad.
+9
+C.F.
+following are models to be carefully studied and with the
+n of the first two, are to be imitated by the student in his
+He should in this and the following species of Three-
+Counterpoint, write a considerable number of exercises
+e Canti given on pages 129, 130, 131.
+C.F.
+८
+Crossing
+
+
+## p. (#73) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+61
+19
+9-
+0
+0
+2
+1
+2
+C.F.
+3
+4
+5
+-0-
+6
+7
+8
+9.
+b
+a
+2
+2
+Measure 1 begins badly with 3d in Bass. 2-3-4. Stationary
+Soprano. 2. Bass goes above Tenor. 4-5. Concealed octaves
+between Bass and Soprano. 5. No chord. 5-6. Parallel 8ves.
+6. Tenor a 4th from Bass. 7. Dim. 5th from Bass. 8. Soprano
+ends on 3d. Badly written as a whole the Soprano and Tenor
+being too far apart.
+Find errors in the following:
+96
+6
+6
+2
+C.F.
+9
+6-
+C.F.
+9
+2.
+a
+2
+2
+-0-
+-6-
+-6
+-0-
+20
+Ν.Β.
+-0-
+a
+Ν.Β.
+2
+-6
+CHERUBINI.
+6
+Crossing the Bass by an upper part should be avoided.
+a
+
+
+## p. (#74) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+FÉTIS.
+-6
+a
+0-
+0-
+a
+a
+a
+C.F.
+11
+H
+2.
+0-
+0-
+C.F.
+0-
+2
+-0-
+2.
+44
+a
+a
+2
+a
+a
+0
+This Cou
+notes in me=
+the sixth an
+ure C-D-E.
+E in the Alt
+a
+2.
+a
+a
+a
+a
+0
+a
+b
+2
+a
+-0-
+a
+a
+a
+9
+2
+-0-
+a
+2
+C.F.
+2
+Q
+9
+a
+a
+C.F.
+b
+C.F.
+a
+a
+6
+a
+a
+This Co
+a
+6-
+#
+a
+2
+a
+9
+2
+2
+-0-
+a
+-or
+C.F.
+0
+The tied
+a
+C.F.
+2
+5
+
+
+## p. (#75) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+63
+40
+44
+0
+C.F.
+2.
+a
+-0-
+a
+2
+6
+2.
+a
+6
+a
+This Counterpoint is much improved by substituting the small
+notes in measure 6. As written first, the tritone occurs between
+the sixth and the seventh measure, and the repetition of the fig-
+ure C-D-E, C-D-E in the Alto is not good. The repetition of
+E in the Alto, measures 5-6, may be allowed.
+2
+a
+C.F.
+2
+0
+2
+Q
+a
+2
++
+6
+2
+a
+Ha
+Fux.
+2
+9
+This Counterpoint by Fux is written in the Dorian mode.
+6
+-0-
+-0-
+2
+2
+6
+2
+C.F.
+The tied notes are not to be imitated.
+ALBRECHTSBERGER.
+2
+
+
+## p. (#76) #################################################
+
+=
+COUNTERPOINT SIMPLIFIED.
+C.F.
+b
+0-
+C.F.
+0
+0
+a
+6
+a
+0
+a
+2
+2
+2
+-0-
+a
+a
+a
+a
+b
+or
+-0-
+1
+1
+THREE
+All the r
+In this f
+terpoint to
+Counterpoin
+follows the
+part is called
+Cantus Firn
+The seco
+The followin
+ond Species.
+The Cou
+even when t
+ure. Fig. 6
+1
+The Unis
+ond Species
+half of the m
+The secor
+dissonant wi
+progression
+consonant wi
+
+
+## p. (#77) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+65
+!
+CHAPTER VIII.
+THREE-PART COUNTERPOINT. SECOND SPECIES.
+All the rules given in Chapter VI hold good.
+In this form of writing we have two voices written in Coun-
+terpoint to the given Cantus Firmus. One part is written in
+Counterpoint of the First Species against the Cantus Firmus and
+follows the rules of Three-Part Counterpoint, First Species. This
+partis called the Additional Part. It must always begin with the
+Cantus Firmus.
+The second contrapuntal part is written in the Second Species-
+The following observations cover special cases arising in the Sec-
+ond Species.
+The Counterpoint may form a fourth with the upper voice
+even when the chord is incomplete if this occur in the first meas-
+ure.
+Fig. 606 (page 59).
+The Unison may be used between the Counterpoint of the Sec-
+ond Species and either of the other parts, but only on the second
+half of the measure.
+62.
+6
+not
+The second half of the measure in the Second Species may be
+dissonant with either or both of the other voices provided the
+progression is correct, but the first half of the measure must be
+consonant with both of the other voices.
+
+
+## p. (#78) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+In Fig. 636, in the first measure the B although consonant
+th E is dissonant with C. In the second measure the A though
+nsonant with C is a fourth from the bass note E and so incor-
+t.
+a.
+Correct.
+b.
+not
+a.
+Bad.
+65.
+8
+63.
+-0-
+-0-
+If the Counterpoint begins with a rest, the Additional Part
+a the Cantus Firmus usually form a perfect concord, unison,
+h or octave.
+If the Counterpoint begins with a rest its first note may be
+y note of the chord, root, third or fifth, provided it is in the
+per or middle voice. This was not allowed in two voiced
+unterpoint.
+a. Good.
+b.
+Doubtful.
+The rules
+relaxed in thr
+introducing su
+ially we shou
+an octave in
+The Cader
+this should be
+6
+이
+​-
+-0-
+As in Two Voiced writing, Second Species, all dissonant tones
+ast be approached and left by degrees.
+Consecutive Fifths and octaves on the first of successive meas-
+es must not occur between any two parts. Fig. 65a.
+1
+The next
+intended as m
+C.F.
+
+
+## p. (#79) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+67
+65.
+N
+a.
+b. Bad.
+Bad.
+Bad.
+Bad.
+9
+8
+7 8
+0
+8
+8
+5
+5
+a
+2
+a
+The rules against Concealed Fifths and Octaves are somewhat
+relaxed in three-part writing in this Species, but we should avoid
+introducing such progressions in any conspicuous way and espec-
+ially we should avoid the progression of a seventh or a ninth to
+an octave in parallel motion. Fig. 656.
+The Cadence is sometimes written in the Fourth Species but
+this should be resorted to only in cases of necessity. Fig. 66.
+C.F.
+66.
+-0-
+The next two illustrations are full of errors. The others are
+intended as models.
+C.F.
+-0-
+8
+8
+-0-
+
+
+## p. (#80) #################################################
+
+8
+COUNTERPOINT SIMPLIFIED.
+8
+8
+Errors. Begins with the third in the Bass. Measure 2-3
+arallel octaves. Measure 4 Bass crosses Tenor, also makes a I..
+leasure 5 Dissonance on the accent. Measure 6 concealed
+ctave in outer voices, also mediant chord. 7-8 Octaves. 9
+Doubled leading tone. 9-10 consecutive unisons.
+Find at least ten errors in the following.
+9:
+16
+C.F.
+6
+品
+​b
+2
+C.F.
+-0-
+Pi
+C.F.
+1
+9
+The Tenor
+on C.
+
+
+## p. (#81) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+69
+G
+G
+49
+99
+b
+약
+​C.F.
+C.F.
+-0-
+-9-
+-0-
+1
+2
+2
+-0-
+-0-
+a
+م م
+-0-
+-0-
+1
+2
+III
+0
+-0-
+약
+​or
+Both cadences
+are irregular.
+-0-
+-0-
+Ν.Β.
+-0-
+-0-
+CHERUBINI.
+1
+2
+3
+-0-
+No. 3d.
+The Tenor would be much better if it was not so stationary
+on C.
+
+
+## p. (#82) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+#
+#
+C.F.
+$6
+2
+ALBRECHTSBURGER.
+S
+2
+60
+2
+Ν.Β.
+4th Species.
+a
+2
++
++
+6
+a
+4th Species.
+3
+Di
+ஆ
+C.F.
+C.F.
+b
+C.F.
+In the sixth and seventh measures the counterpoint is
+ramped.
+The dimin
+mode. The p
+then to a dimi
+
+
+## p. (#83) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+71
+2
+a
+2
+C.F.
+--
+a
+a
+C.F.
+4th Species.
++
+tore
+fore
+SAUNDERS.
+P5
+D5
+-3
+10
+The diminished fourth, measure 2-3, is good in the minor
+mode. The progression by parallel motion to a perfect fifth and
+then to a diminished fifth is doubtful.
+
+
+## p. (#84) #################################################
+
+2
+COUNTERPOINT SIMPLIFIED.
+C.F.
+-0-
+6
+6
+FÉTIS
+-0-
+5
+6
+9-
+८
+5
+TO
+Although the leap of the fourth in the sixth measure is thought
+by some to overcome the bad effect of the parallel fifths, the stu-
+lent should not imitate such progressions.
+&
+هد
+C.F.
+a
+2
+BEETHOVEN.
+6
+Di
+이이
+​1010
+ம
+H
+
+
+## p. (#85) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+73
+2
+-0-
+a
+Fux.
+C.F.
+|
+|
+|
+|
+G
+|
+6
+
+
+## p. (#86) #################################################
+
+4
+COUNTERPOINT SIMPLIFIED.
+CHAPTER IX.
+THREE-PART COUNTERPOINT. THIRD SPECIES.
+The rules for writing the Third Species of Counterpoint in three
+arts are practically the same as in two parts, bearing in mind the
+oints of difference between two and three-part writing that we
+ave already learned. As in three-part writing of the Second
+pecies, we have an Additional Part written in the First Species.
+The rules in Chapter VI hold good in this Species.
+The leading tone, Te, is sometimes doubled in this Species when
+uch doubling is brought about in the midst of the measure by the
+noving part.
+67.
+Correct.
++
+The upper parts may cross for a few notes to secure a better
+movement of the voices.
+Neither upper part may go below the lowest part. (Principles
+f Variety and of Clearness.)
+As usual in three-part Counterpoint, we should try to have the
+armony complete on the first of the measure. Failing in this, we
+may still secure a complete chord in each measure by completing
+he chord on the third quarter note.
+The
+ing the
+Conc
+should b
+It ma
+tween p
+of the fi
+Paral
+consecut
+nor from
+the next
+Avoic
+quarter
+70.
+68.
++
+-0-
+VIb
+Ivb
+When
+would su
+If the
+the progr
+ters. Fi
+
+
+## p. (#87) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+75
+The student should refresh his memory as to the rules for writ-
+ing the Third Species which he learned in two-part writing.
+Concealed Fifths and Octaves are less rigorously excluded, but
+should be avoided when possible.
+It may not always be possible to place four quarter notes be-
+tween perfect fifths or octaves. If not, try to make one (or both)
+of the fifths or octaves a passing tone.
+Allowed.
+-0
+69.
+5
+5
+Parallel Fifths and Octaves must not occur on the first notes of
+consecutive measures, on the third quarters of consecutive measures,
+nor from the fourth quarter of one measure to the first quarter of
+the next.
+Avoid a step-wise progression to a unison unless the part in
+quarter notes is crossing the other.
+Avoid.
+Good.
++
++
++
++
+70.
+-0
+-0-
+When the Third Species is in the bass, avoid a figure that
+would suggest a c-position ( chord).
+If the fifth of the chord comes on the second or fourth quarters,
+the progression may be allowed, but not on the first or third quar-
+ters. Fig. 71.
+
+
+## p. (#88) #################################################
+
+6
+COUNTERPOINT SIMPLIFIED.
+71.
+Bad.
+D
+Bad.
+Possible, but not
+recommended.
+Ic
+6
+The first of the following illustrations contains numerous errors.
+The others are intended as models.
+Find the errors marked in the following, and write out in cor-
+ected form.
++
++
++
++
++
+N.
+In me
+At N.B.
+In me
+the third
+C.F.
+9:
+2#
+C.F.
++
++
++
++
++
+?
+C.F
+Ν.Β.
+BEETHOVEN.
+
+
+## p. (#89) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+77
+3.
+-3
+Ν.Β.
+In measure four the dissonant passing tone G is left by a leap.
+At N.B. the c-position chord is suggested.
+In measure eleven the third of the chord does not appear until
+the third quarter.
+2
+이이
+​b
+C.F.
+CHERUBINI.
+##
+
+
+## p. (#90) #################################################
+
+8-
+COUNTERPOINT SIMPLIFIED.
+2
+C.F.
+44
+44
+4-4
+a
+C.F.
+Ν.Β.
+8
+-0-
+C.F
+Fux. Arг.
+8
+a
+a
+See first note on page 77 for N.B.
+2.
+26
+C.F.
+
+
+## p. (#91) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+79
+C.F.
+1:2
+99.
+44
+品
+​40
+bb
+C.F.
+FÉTIS.
+a
+9-
+2
+a
+SAUNDERS.
+
+
+## p. (#92) #################################################
+
+80
+COUNTERPOINT SIMPLIFIED.
+9:
+6
+-0-
+C.F.
+9
+2
++
+Irregular Cantus.
++
+2
+FÉTIS.
+C.F.
+
+
+## p. (#93) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+81
+Π
+Π
+Π!!Π!
+Π
+b
+이이
+​C.F.
+4
+No 3rd.
+-0-
+-9-
+ها
+8
+8
+
+
+## p. (#94) #################################################
+
+82
+COUNTERPOINT SIMPLIFIED.
+In the ninth and tenth measures the octaves, although there
+are but two quarters between them, produce no bad effect. The
+case would have been different if the notes forming the octaves
+had in both cases been the lowest note of the group.
+C.F.
+2:
+a
+-0-
+TH
+The
+The
+First Spe
+In w
+the secon
+of that
+sions, di
+that are
+progress
+on the se
+half in t
+The
+the chord
+when the
+The s
+the part
+pension
+and sopr
+not 9, 8.
+The no
+voices at
+
+
+## p. (#95) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+83
+nere
+The
+ves
+目
+​目
+​CHAPTER X.
+THREE-PART COUNTERPOINT. FOURTH SPECIES.
+The general observations of Chapter VI still hold good.
+The Additional Part will be as before in Counterpoint of the
+First Species.
+In writing the Fourth Species, it must be kept in mind that
+the second half note in the measure represents the real harmony
+of that measure. For this reason progressions, doublings, omis-
+sions, discords, etc., are permitted on the first half of the measure
+that are forbidden on the first half in the other species. Similarly
+progressions, doublings, omissions, discords, etc., are here forbidden
+on the second half of the measure that are allowed on the second
+half in the other species.
+The note taken by the additional part will be determined by
+the chord that is to appear on the second half of the measure
+when the suspension is resolved.
+The suspension must always be reckoned between the bass and
+the part written in the Fourth Species. Thus in Fig. 72a, the sus-
+pension is between bass and soprano 9, 8, and not between alto
+and soprano 7, 6. In Fig. 72b, it is the suspension of 4, 3 and
+not 9, 8.
+:
+a. Good.
+b. Bad.
+72.
+-0-
+9.8.
+8
+4.3.
+The note of Resolution must not appear in either of the other
+voices at the same time with the suspension. Fig. 726. This
+
+
+## p. (#96) #################################################
+
+84
+COUNTERPOINT SIMPLIFIED.
+rule does not apply to the suspension 9,8. The suspension at 72a
+is 9, 8. Din the soprano against C in the Bass is correct, while
+at Fig. 726, although the suspensions are good of themselves, we
+must not allow the resolution tone C to appear in the tenor, for the
+suspension is not 9, 8 on G (which would be correct) but 4, 3 on E.
+If the Fourth Species is in the bass, the suspensions and reso-
+lutions must be correctly written with both the upper parts.
+C.
+Good.
+Bad.
+0
+0
+72.
+b
+8
+2
+3
+4
+5
+3
+8
+Ν.Β.
+7
+8
+6
+TO
+3
+2
+3
+2
+3
+5
+3
+2
+3
+Find t
+C. F.
+Find th
+C.F
+Fifths and Octaves on the second half of consecutive measures
+are strictly forbidden.
+It is allowed to break the syncopation for a measure or two, thus
+writing in the Second Species. It is also allowed that the part
+written in the Fourth Species should begin with a rest of a measure
+and a half. It is also allowable to introduce one half rest in the
+midst of the Counterpoint. Mozart is credited with saying that
+in a case of difficulty in Counterpoint, he introduced a rest or
+made the leap of the octave.
+From this point onward it is allowed to introduce a Pedal Point
+in the Bass. This should not extend for many measures and the
+two upper parts must be written strictly according to the rules of
+two-part Counterpoint – as if the bass part did not exist.
+The Pedal Point must begin and end with a concord.
+The Pedal Point should be either the Tonic or the Dominant
+tone.
+The two following illustrations are full of errors. The others
+are intended as models.
+이이
+​C.F.
+-6-
+८
+
+
+## p. (#97) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+85
+72a
+Find the errors in the following:
+hile
+we
+the
+E.
+eso-
+C. F.
+res
+us
+art
+ire
+the
+nat
+or
+int
+the
+of
++
+2
+Find the errors in the following:
+C.F.
+ant
+C.F.
+ers
+6
+a
+a
+2.
++
+a
+-6-
+a
++
+-0-
+++
+8
+a
++
+FÉTIS.
++
+
+
+## p. (#98) #################################################
+
+98
+COUNTERPOINT SIMPLIFIED.
+2
+-
+C.F.
+0
+a
+2
+a
+6
+G
+-6-
+-0-
+-0-
+-0-
+a
+9:
+G
+C.F
+-6-
+-6-
+2
+6
+a
+FETIS.
+a
+-0-
+C.F.
+9
+2.
+C.
+
+
+## p. (#99) #################################################
+
+COUNTERPOINT SIMPLIFIED.
+87
+G
+ப
+#
+C.F.
+100
+6
+요​?
+9:
+C.F.
+46
+9
+6
+2
+5
+-0-
+3d.
+
+
+## p. (#100) ################################################
+
+88
+COUNTERPOINT SIMPLIFIED.
+2
+2:
+G
+##
+-
+C.F.
+9:2
+9:
+C.F.
+a
+a
+a
+Ν.Β.
+Ν.Β.
+8-
+-
+a
+C.
+C.F.
+
+
+## p. (#101) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+89
+2
+6
+6
+2.
+டி
+2
+9:
+目
+​目
+​C.F.
+6
+-
+C.F.
+2
+#
+a
+Ν.Β.
+CHERUBINI.
+-0-
+-0-
+SAUNDERS.
+
+
+## p. (#102) ################################################
+
+90
+COUNTERPOINT SIMPLIFIED.
+Pedal Point.
+a
+TI
+The
+cerned.
+governe
+The
+in the p
+The
+relaxed.
+the bass
+however
+best avo
+Fig.
+page 75.
+73
+The s
+illustrati
+
+
+## p. (#103) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+91
+E
+CHAPTER XI.
+THREE-PART COUNTERPOINT. FIFTH SPECIES.
+The rules in Chapter VI apply so far as the three parts are con-
+cerned. The motion of the Counterpoint in the Fifth Species is
+governed by the rules of the Fifth Species in Two Parts.
+The Additional Part in the First Species should be written as
+in the preceding forms.
+4
+The rule regarding the c-position or chords is here slightly
+relaxed. Fig. 73a, although introducing the fifth of the chord in
+the bass and on the third quarter is regarded as correct. It has,
+however, the disadvantage of the arpeggio progression which is
+best avoided. (Principle of Variety.)
+Fig. 736 is a similar use to that mentioned in Chapter IX,
+page 75.
+73.
+a.
+b.
+5th
+5th
+The student should find and correct the errors in the following
+illustration. The other illustrations are intended as models.
+6
+
+
+## p. (#104) ################################################
+
+92
+COUNTERPOINT SIMPLIFIED.
+6
+C.F.
+-0-
+a
+2
+目
+​BRIDGE.
+2
+Beginning with the third of the chord lowest is not to be rec-
+ommended. Neither are the constant repetitions in the Tenor.
+More suspensions are also desirable.
+८
+C.
+C.F
+
+
+## p. (#105) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+93
+GE.
+目
+​C.F.
+C.F.
+4
+C.F.
+be rec-
+Tenor.
+6
+2
+6
+MACFARREN.
+Fux.
+
+
+## p. (#106) ################################################
+
+94
+COUNTERPOINT SIMPLIFIED.
+G
+G
+2.
+C.F.
+C.F.
+a
+6
+2
+9:
+G
+9:
+-0-
+C.
+a
+
+
+## p. (#107) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+95
+6
+目
+​6
+G
+目
+​a
+2
+C.F.
+目
+​6
+9:
+###
+a
+FÉTIS.
+
+
+## p. (#108) ################################################
+
+96
+COUNTERPOINT SIMPLIFIED.
+*
+C.F.
+9:0
+9
+G
+C.F.
+-
+Ν.Β.
+ALBRECHTSBERGER.
+a
+Ν.Β.
+2.
+a
+Fux.
+9:
+C.F.
+
+
+## p. (#109) ################################################
+
+COUNTERPOINT SIMPLIFIED
+97
+R.
+目
+​G
+이
+​C.F.
+D
+#
+#
+이이
+​6
+-6
+X.
+#
+Ν.Β.
+9
+SAUNDERS.
+to
+3d.
+
+
+## p. (#110) ################################################
+
+98
+COUNTERPOINT SIMPLIFIED.
+CHAPTER XII.
+FOUR-PART COUNTERPOINT.
+In Four-Part Counterpoint, we have a melody given (Cantus
+Firmus) to which we are to fit three new melodies (counter-
+points). It is usual to write the Cantus Firmus and Two Addi-
+tional Parts in the First Species, the fourth part may then be
+written in any of the five Species. It is this form that we will
+study first.
+Four-Part Counterpoint in the First Species differs little from
+simple four-part Harmony. Only the chords already given, how-
+ever, may be used and each voice should have more individuality
+than is necessary in Harmony. Thus, repeating a note is not
+advisable, nor should we follow the rule in Harmony that a tone
+in common between two chords should remain in the same voice.
+It is generally best to write as if for a quartette of mixed
+voices, Soprano, Alto, Tenor and Bass, and each part should not
+exceed the range of the voice for which it is written. In any
+case, whether written for mixed quartette, for ladies' voices (first
+and second Soprano, first and second Alto), or for mens' voices
+(first and second Tenor, first and second Bass), the voices should
+be about equidistant. If they are not, the resulting harmony will
+be thin and weak, the quartette will split into two duets or into
+a solo and trio. However, if a wide interval must exist any-
+where, it is least objectionable between Tenor and Bass. Fig.
+74a, b.
+4
+Each
+should be
+voice sho
+It is
+omit the
+As in
+next and
+doubled f
+three-part
+most satis
+Euphony.
+Paralle
+Fifths a
+Concea
+or three p
+the outer
+between o
+α.
+a
+Good.
+b. Bad.
+a
+0-
+74.
+-0-
+-0-
+a
+2
+8
+000
+000
+i
+The firs
+chord, only
+fifth omitte
+It is bes
+note, but ei
+
+
+## p. (#111) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+99
+antus
+nter-
+Addi-
+en be
+will
+from
+how-
+ality
+not
+tone
+oice.
+ixed
+not
+any
+first
+ices
+Duld
+will
+into
+any-
+Fig.
+Each chord should contain three different notes and the unison
+should be avoided, i. e. each chord should be complete and each
+voice should have a tone of different pitch. Fig. 74a, b.
+It is possible, though not desirable and seldom necessary, to
+omit the fifth of the chord when the chord is uninverted.
+Not so good.
+Possible. Better.
+75.
+8
+-0-
+2
+ע
+As in Harmony, the root is the best tone to double, the fifth
+next and the third least, but in minor chords the third may be
+doubled freely. The leading tone is not to be doubled. As in
+three-part writing, the first, fourth and fifth of the scale are the
+most satisfactory tones to double in all chords. (Principle of
+Euphony.)
+Parallel Fifths and Octaves are forbidden between any two parts.
+Fifths and Octaves by contrary motion are scarcely better.
+Concealed Fifths and Octaves are used more freely than in two
+or three part writing, but should be avoided especially between
+the outer voices. Concealed octaves at the Cadence are common
+between outer voices.
+76.
+6
+Good.
+Doubtful.
+-9-
+2
+The first and last measures may contain either a complete
+chord, only Octaves and Unisons or a chord with either third or
+fifth omitted.
+It is best that the last note in the highest voice be the key
+note, but either note of the I chord may be used.
+
+
+## p. (#112) ################################################
+
+100
+COUNTERPOINT SIMPLIFIED.
+When the Cantus is in the Bass the penultimate chord is VII.
+When the Cantus is in an upper voice, the penultimate chord is
+usually the Va
+The repetition of a note is to be avoided, but a single repeti-
+tion (not more) in the inner parts is entirely good. Repeated
+notes in the Soprano give a very weak effect and in the Bass they
+should be treated as a Pedal Point. (Principle of Variety.)
+A Change of Harmony between successive measures is desira-
+ble; if not possible there should be sufficient motion of the voices
+to give interest to the progression. (Principle of Variety.)
+77.
+a.
+Not good.
+a
+b. Good.
+a
+-9-
+-9-
+-0-
+a
+a
+Fig. 7
+voices, F
+the word
+tone is av
+The fo
+avoided a
+Find
+poor voic
+a
+Crossing and Overlapping of parts is sometimes necessary, but
+should be used very sparingly. No part should cross the lowest.
+Principle of Clearness.)
+There is no necessity for any extended explanation of the
+different Species in four-part writing. The rules given under two
+and three-part writing are sufficient.
+The student should write a very large number of exercises in
+Four-Part Counterpoint in each of the five Species. The greatest
+Freedom of motion in each voice combined with the smoothest
+harmonic progressions should be his aim.
+78.
+3
+Ν.Β.
+PALESTRINA.
+?
+-0-
+C.F
+C.
+C. F.
+
+
+## p. (#113) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+101
+E
+the
+two
+sin
+test
+nest
+VII.
+d is
+peti-
+ated
+they
+sira-
+ices
+6
+a
+8
+#
+00
+etc.
+-0-
+Fig. 78 is part of a Gloria by Palestrina, written in four
+voices, First Species. The repeated notes are made necessary by
+the words to which they are fitted. Notice at N.B. how the Tri-
+tone is avoided by introducing B-flat.
+The following will serve as models, both as to what should be
+avoided and what should be imitated.
+Find and correct the errors in the following. Notice also the
+poor voice leading.
+?
+but
++
++
+est.
+-0-
+-0-
+a
+0
+C. F.
+Good.
+-0-
+C. F.
+00
+C.F.
+a
+6-
+0
+0
+a
+0
+0
+a
+0
+-0-
++
+0
+100
+2
+a
+a
+-9-
+8
+a
+a
+00
+a
+a
+00
+0
+0
+2
+a
++‡‡
++
++
++
+‡
++
++
+10
+a
+-0-
+-0--
+-0-
+-0-
+8
+2
+0
+2
+a
+0
+-0-
+8
+8
+2
+a
+a
+0
+a
+a.
+00
+-0-
+0-
+0
+2
+a
+a
+00
+00
+FETIS.
+-0-
+Allowed.
+0
+BRIDGE.
+0-
+
+
+## p. (#114) ################################################
+
+102
+COUNTERPOINT SIMPLIFIED.
+0
+#
+-0.
+2
+a
+8
+b
+C. F.
+9:
+00
+Doubtful.
+2
+100
+0
+2.
+BEETHOVEN.
+#
+a
+ALBRECHTSBERGER.
+C.
+-0-
+2
+8
+C.F.
+C.F.
+Since we have note against note the above is in the First Spe-
+cies although it is written chiefly in half notes.
+The T
+tions than
+C.F.
+8
+00
+8
+2 a
+2.
+C.F.
+2
+88
+-6-
+a
+9
+6
+82
+2.
+2.
+6.
+CHERUBINI.
+0
+2
+2
+00
+C.F.
+2
+CHERUBINI.
+00
+88
+88888
+8
++
+-0-
+2
+-0-
+2
+C.F.
+-0--
+8
+0
+00
+8-
+-0-
+8
+2
+-6-
+8
+a
+0
+0-
+b
+8
+C.F.
+00
+0-
+8
+a
+-0-
+3
+a
+00
+00
+5
+2
+8
+a
+a
+6
+a
+a
+-0-
+8
+a
+a
+
+
+## p. (#115) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+103
+a
+0
+8
+0
+0
+0
+-0-
+EN.
+C.F.
+0
+a
+-0
++
++
+2
+a
+2
+0
+0
+a
++
+-0-
+8
+-0-
+8
+a
+a
+昌
+​0
+a
+CR.
+0
+Fux.
+0
+00
+8
+a
+6-
+0
+00
+昌
+​2
+0-
+00
+9
+-0-
+#
+2
+||
+6
+C.F.
+0
+8
+a
+a
+8
+8
+-0-
+昌
+​a
+The Tenor is somewhat monotonous and there are more repeti-
+tions than is desirable.
+Spe-
+NI.
+6
+NI.
+6
+20
+C.F.
+이
+​6
+C.F.
+-6-
+2
+0
+0
+2
+0
+a
+a
+a
+-0-
+a
+-0-
+a
+-0-
+-0-
+0
+-0-
+昌
+​a
+-0-
+a
+0
+FÉTIS.
+6
+-0-
+a
+a
+2
+200
+0
+-0-
+-0-
+a
+a
+-0-
+6
+0
+0-6
+-0
+Ν.Β.
+2
+-0-
+2
+
+
+## p. (#116) ################################################
+
+104
+COUNTERPOINT SIMPLIFIED.
+6
+-9-
+a
+و
+G
+9
+-0--
+a
+C.F.
+C.F.
+6
+6
+0
+2
+a
+a
+C.F.
+8
+8
+0
+a.
+0
+Ν.Β.
+2
+0-
+a
+-0-
+100
+8
+a
+-0-
+a
+a
+TTO
+d
+2
+a
+-0-
+8
+00
+6
+TO
+00
+04
+오
+​-- +
+8
+BRIDGE.
+00
+0
+CHERUBINI.
+2
+G
+
+
+## p. (#117) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+105
+#
+C.F.
+2
+8
+2
+-0-
+-0-
+2
+目
+​a
+8
+E
+EEEE
+C.F
+6
+-0
+8
+-0
+6
+DO
+8
+0-
+00
+ALBRECHTSBERGER.
+a
+8
+CHERUBINI.
+8
+00
+d
+
+
+## p. (#118) ################################################
+
+106
+COUNTERPOINT SIMPLIFIED.
+Correct errors in the following.
+C.F.
+*
+6
++
++
+C.F.
+昌
+​00
+6
++
++
+8
+-9-
++
+-0-
++
+Arpeggio.
+64
++
++
++
+SAUNDERS.
+8
+C
+C.
+
+
+## p. (#119) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+107
+ERS.
+8
+a
+-9-
+BRIDGE.
++
+-0-
+6
+-0-
+C.F.
+9:3
+C.F.
+2.
+0
+a
+2
+6
+2
+-0-
+2
+2
+-0-
+2
+-0-
+FETIS.
+
+
+## p. (#120) ################################################
+
+108
+COUNTERPOINT SIMPLIFIED
+C.F.
+8
+8
+Correct.
+-8-
+00
+5
+8
+Correct.
+8
+8-
+a
+-0-
+88
+8
+8
+5
+Correct.
+8
+-0-
+-0-
+00
+8 Correct. 8
+多
+​The above, though far from being a model counterpoint, illus-
+trates the possibility of using octaves and fifths with fewer than
+four quarters between. The student must not use such progres-
+sions freely.
+C.F.
+-0-
+*
+Leading tone.
+-0-
+王
+​8
+a
+-9-
+-9-
+-0-
+FÉTIS.
+
+
+## p. (#121) ################################################
+
+COUNTERPOINT SIMPLIFIED
+109
+2
+-6
+5
+orrect.
+0
+a
+2
+2
+6
+2
+C.F.
+8
+C.F.
+a
+昌
+​a
+2
+8
+8-0-
+a
+8
+-0
+2
+6
+, illus-
+r than
+rogres-
+ÉTIS.
+5 Correct. 5
+2
+CHERUBINI.
+
+
+## p. (#122) ################################################
+
+110
+COUNTERPOINT SIMPLIFIED.
+Leading tone
+doubled.
+Correct errors in the following. Notice 7-8 in third measure.
+C.F.
++
++
++
++
++
+19:
+C.F.
+Ν.Β.
+6
+a
+-0-
++
++
++
+2
++
+a
+Ν.Β.
+BRIDGE.
+0-
+이
+​
+
+## p. (#123) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+111
+2
+2
+asure.
+RIDGE.
+2
+2
+2
+2
+-0
+9:6
+9.
+9:6
+ALBRECHTSBERGER.
+8
+多
+​8
+C.F.
+Pup pu
+0
+8
+-6-
+2
+C.F.
+2
+2
+00
+2.
+2
+a
+9-
+PEDAL.
+8
+!
+8
+8
+SAUNDERS.
+00
+
+
+## p. (#124) ################################################
+
+112
+COUNTERPOINT SIMPLIFIED.
+G
+G
+6
+C.F.
+2
+--Tenor.
+--Alto..
+C.F.
+C.F.
+-0-
+2
+a
+62
+CHERUBINI.
+9-
+-0-
+-0-
+a
+8
+CHERUBINI.
+Maj. 3d.
+Maj. 3d.
+3d.
+8
+8
+The
+2 Tenor.
+Alto.
+rule (
+written
+tones
+the cho
+never
+
+
+## p. (#125) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+113
+BINI.
+2
+8
+CUBINI.
+1
+3d.
+3d.
+3d.
+The following Counterpoint though violating perhaps but one
+rule (doubling the leading tone) is very poor. A Counterpoint
+written in the second species loses all interest if no dissonant
+tones occur on the second half of the measure. Redistributing
+the chord by means of harmonic tones in the moving part can
+never produce good Counterpoint.
+C.F.
+-9-
+8
+C.F.
+8
+8
+-0-
+-0-
+2
++
+-0-
+00
+6
+SAUNDERS.
+
+
+## p. (#126) ################################################
+
+114
+COUNTERPOINT SIMPLIFIED.
+2.
+0
+8
+Notic
+unison a
+C.F
+C.
+G
+6
+FETIS.
+8
+-0-
+Ν.Β.
+-0-
+8
+-0-
+20
+a
+#
+FETIS.
+00
+8
+8
+3
+3
+3
+-0-
+2
+0
+-0-
+C.F. 5
+5
+8
+8
+-0-
+a
+TO
+-6
+3
+3
+3
+a
+8
+2
+-0-
+C. F
+-
+The repetition of the same figure is not to be recommended.
+10
+-0-
+6
+6
+6
+2
+-0-
+8
+이이
+​6
+6
+G
+
+
+## p. (#127) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+115
+20
+ded.
+2
+TIS.
+3
+TIS.
+2.
+6-
+6
+水
+​2
+Ν.Β.
+a
+8
+G
+C.F.
+a
+G
+00
++
+-0-
+2
+6
+#
+3
+2
+-6-
+८
+MACFARREN.
+a
+Ν.Β.
+3
+Notice the ornamental resolution. In the 6th measure the
+unison approached by degrees is not to be imitated.
+C.F.
+-0-
+-
+8
+a
+9
+Ν.Β.
+00
+6
+2
+SAUNDERS.
+S
+-8
+
+
+## p. (#128) ################################################
+
+116
+COUNTERPOINT SIMPLIFIED.
+C.F.
+-0-
+00
+CHERUBINI.
+bo
+1
+9:
+The concealed 5th between Soprano and Bass, measure 3-4,
+the ending with the third of the chord in Soprano, the Bass crossing
+the Tenor, measure 7, and the poverty of invention in the Tenor of
+measures 6 and 7, should be noted.
+C.F.
+FUX-OUSELEY.
+9:2
+8
+어
+​8
+-90-
+C.F.
+8
+BEETHOVEN.
+Noti
+extraord
+ending
+
+
+## p. (#129) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+117
+8
+OVEN.
+BINI,
+8
+2.
+6
+000
+9
+Notice the monotonous Alto in the first five measures, the
+extraordinary range of the Tenor, the final 3d in Soprano, and the
+ending with voices crossed.
+re 3-4,
+rossing
+enor of
+ELEY.
+
+
+## p. (#130) ################################################
+
+118
+COUNTERPOINT SIMPLIFIED.
+CHAPTER XIII.
+FIVE OR MORE PARTS. VARIOUS SPECIES.
+Counterpoint may be written in any or all of the five Species
+in five or more parts. It is not usual to write for more than eight
+voices. Even eight-voiced Counterpoint is generally written in
+the form of two sets of four-voiced Counterpoint to be performed
+together, as by a double choir of four parts each. The perverse
+ingenuity of the monks of the Middle Ages led them into writ-
+ing Counterpoint for as many as one hundred real parts, but it is
+quite unnecessary to call attention to the uselessness of such
+writing.
+The principal difference between four-part Counterpoint and
+that in five or more parts is that greater freedom is constantly al-
+lowed as the number of voices increases.
+In writing for more than four parts the voices should be
+doubled in the following order: First add a second Soprano (five
+parts), then a second Tenor (six parts), then a second Alto (seven
+parts), then a second Bass (eight parts).
+Concealed Fifths and Octaves, not between outer parts, are
+allowed. Between outer parts they may be used if the Soprano
+moves by degrees and the Bass by a leap.
+Parallel Fifths and Octaves are always forbidden, but in five or
+more parts consecutive octaves and more rarely fifths are some-
+times found in contrary motion.
+Avoid repeating a tone in all species except the first.
+It is perfectly allowable and even necessary for the inner parts
+to cross each other frequently.
+Overlapping cannot always be avoided.
+There are no new chords available.
+Dissonances should be approached and left by degrees (with the
+exceptions already given).
+It is sometimes necessary to approach the Unison by Parallel
+Motion,
+are cros
+The
+Whe
+may be
+The
+If th
+When t
+the Va
+It is
+seven or
+one par
+benefit
+should
+eight pa
+in writin
+points al
+not be o
+Whe
+son and
+in contra
+two Bas
+The f
+Species.
+Wher
+progressi
+two stave
+all his ex
+not only
+mind, but
+
+
+## p. (#131) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+119
+-pecies
+eight
+ten in
+Formed
+erverse
+writ-
+at it is
+f such
+nt and
+atly al-
+ald be
+o (five
+(seven
+ts, are
+oprano
+five or
+some-
+r parts
+ith the
+Parallel
+Motion, but a second should not go to a unison unless the voices
+are crossing.
+The leading tone may not be doubled in less than six parts.
+When writing the Fifth Species, whole, half or quarter rests
+may be used.
+The final chord must be complete.
+If the Cantus is in the Bass, the penultimate chord is the VII.
+When the Cantus is in any other part the penultimate chord is
+the Va
+It is possible to write examples of Counterpoint in five, six,
+seven or eight parts using the Second, Third or Fourth Species in
+one part, the other parts being in the First Species, but the
+benefit is scarcely proportionate to the difficulty. The student
+should write examples of Counterpoint in five, six, seven and
+eight parts all in the First Species and then drill himself thoroughly
+in writing with the same number of parts, but setting the Counter-
+points all in the Fifth Species. The value of such training can
+not be over-estimated.
+When writing in eight parts the progression of octave to uni-
+son and vice versa, or from octave to octave, or from fifth to fifth
+in contrary motion is allowed. This is especially useful in the
+two Bass parts as follows:
+798. 9:00
+8
+The following examples are written only in the First and Fifth
+Species.
+When writing more than four parts, in order to make the
+progression of each part clear, it is necessary to use more than
+two staves. It is again recommended to the student that he write
+all his exercises with a separate staff for each voice. This will
+not only assist in individualizing each voice in the student's
+mind, but will be of great advantage later in score reading.
+
+
+## p. (#132) ################################################
+
+120
+COUNTERPOINT SIMPLIFIED.
+#
+00
+8
+8
+C.F.
+###
+Q
+a
+0
+-0-
+-Q-
+2
+0
+-0-
+2.
+8-
+8
+00
+8
+8
+00
+8
+00
+6
+a
+-0-
+00
+LO
+0
+6
+-0-
+0
+0-
+0-
+2
+a
+6
+00
+-2nd
+C.F.
+-
+9
+CHERUBINI.
+2
+2:5
+a
+a
+88
+-6-
+-0-
+2.
+-0-
+C.F
+The following is the first eight measures of a seven part
+Counterpoint using "Old Hundred" as the Cantus (Tenor II).
+The student should complete the counterpoint for the other
+twenty-four measures.
+#
+G
+8
+C.F.
+-0-
+0
+00
+8
+2
+6
+8
+etc.
+etc.
+2
+6
+a
+6
+3
+etc.
+2.
+Fetc.
+6
+C.F
+
+
+## p. (#133) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+121
+-9-
+BINI.
+09
+n part
+or II).
+other
+8
+-2nd A.
+8
+9
+6
+8
+-0-
+3
+-0-
+2
+C.F.
+b
+-08-
+etc.
+etc.
++
+etc.
+6-
+8
+6
+-6-
+2
+6
+6
+C.F.
+2
+-6-
+a
+0
+D
+BRIDGE.
+-6
+a
+0-
+a
+-9-
+6
+a
+-0-
+咖啡
+​etc.
+9:
+a
+8
+-0-
+-0-
+-0-
+2
+-60-
+a
+2
+8-
+a
+00
+a
+FETIS.
+
+す
+​8
+00
+-6-
+-0-
+2.
+00
+2
+
+
+## p. (#134) ################################################
+
+122
+COUNTERPOINT SIMPLIFIED.
+CHAPTER XIV.
+THREE OR MORE PARTS. COMBINED COUNTERPOINT.
+The five species of Counterpoint may be combined in a variety
+of ways. Such combinations are the most interesting and may be
+the most artistic of all the ways of writing Counterpoint.
+We will consider some of the ways of combining the different
+Species.
+In three-part Counterpoint, we may have against the Cantus
+(which is always to be present and which is in the First Species
+as before,) two parts in the Second, Third, Fourth or Fifth
+Species; one part in the Second and one in either Third, Fourth
+or Fifth Species; one part in the Third and one in the Fourth or
+Fifth; one part in the Fourth and one in the Fifth Species. The
+Cantus itself and any Species of Counterpoint may be in any
+voice. This gives rise to some seventy-five different arrange-
+ments of the Cantus and the different Species.
+In the same way, when writing four-part Counterpoint, we
+may combine Counterpoints of each species with Counterpoints
+of any Species, giving rise to numberless arrangements.
+When writing in several species, the parts may enter at dif-
+ferent times, one Species in the first measure, one in the second,
+etc., but as a rule, the part having the Second or Fourth Species
+will enter on the third beat of the first measure, and the part hav-
+ing the Third Species will enter on the second beat of the first
+measure
+In
+of each
+W
+first, t
+beat o
+it. Fo
+the Ba
+in the
+must b
+Fig. 8
+be cor
+remem
+upper
+80.
+In
+Bass b
+Darec
+All
+Fig. 81
+The di
+followi
+If t
+take dis
+79b.
+C.F.
+etc.
+etc.
+6
+81.
+
+
+## p. (#135) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+123
+DINT.
+Variety
+may be
+fferent
+Cantus
+pecies
+Fifth
+Fourth
+arth or
+The
+n any
+range-
+at, we
+points
+at dif-
+econd,
+pecies
+'t hav-
+e first
+In general the rules already given will govern the movement
+of each voice. The following suggestions will be found helpful.
+When the voices are moving in any species other than the
+first, the lowest moving voice is to be regarded (after the first
+beat of the measure) as the real Bass of the voice moving above
+it. For example: in three-voiced writing, suppose the Cantus in
+the Bass, the Second Species in the Tenor, and the Third Species
+in the Soprano. On the second half of each measure the Soprano
+must be written with reference to the Tenor as its real Bass, In
+Fig. 80a, b, if the Bass were omitted, the two upper parts would
+be correctly written for two-part Counterpoint, only it must be
+remembered that the interval of the fourth is allowed between
+upper parts just as before. Fig. 806, first chord.
+a.
+80.
+S
+6
+C.F.
++
+b.
+Fux.
+etc.
++
+In this example at a the G and B are both dissonant with the
+Bass but are consonant with each other. So also at 6 the F and
+D are dissonant with the Bass.
+All the notes struck at the same time must be consonant. In
+Fig. 81 in the first and second measures this rule is observed.
+The dissonance at N.B. in the third measure comes under the
+following:
+If two voices are moving in contrary motion by degrees they may
+take dissonant tones. The student should not abuse this privilege.
+SAUNDERS.
+0
+ト
+​81.
+etc.
+D
+C.F.
++
++
+Ν.Β.
+
+
+## p. (#136) ################################################
+
+124
+COUNTERPOINT SIMPLIFIED.
+We may write two moving parts in contrary motion by degrees
+until they reach a consonance. Fig. 82a.
+When writing two moving parts one part may take Harmony
+tones by leaps while the other part takes passing tones by degrees.
+But the part that moves by skips must not leap to a tone which
+is dissonant with the passing tone. In Fig. 820 the second note
+is wrong while the fourth is right.
+a
+b!
+WH
+measur
+made t
+If
+sonant
+82.
+G
++
+When writing a Counterpoint of the Fourth Species in an upper
+voice against a Counterpoint of the second Species in the Bass,
+it frequently happens that although the dissonance resolves regu-
+larly down one degree the resolution chord may be changed by
+the motion of the Bass. This is entirely correct.
+The
+parts,
+The
+the diff
+review
+any giv
+The
+is far f
+83.
+II
+Пь
+Ib
+VI
+II VII
+In combining the different Species, especially when the Fifth
+Species is used, it is always best that there be motion somewhere
+all the time. For instance, when the Fifth Species is written
+against itself or against other species, if one voice has a long note
+some other voice should have at the same time short notes.
+we must avoid constant motion in all the parts.
+But
+When the Fifth Species is combined with others we may use
+a dotted half note at the beginning of the measure and even a
+dotted quarter on the third quarter of the measure. It is also
+possible to introduce a whole note at times, especially if it is tied
+to the following note.
+C
+
+
+## p. (#137) ################################################
+
+COUNTERPOINT SIMPLIFIED
+125
+Legrees
+rmony
+egrees.
+which
+When Species are combined, a change of harmony within the
+measure is of very frequent occurrence and no attempt need be
+made to avoid it.
+If an eighth note is used against a quarter, it should be con-
+sonant with it. Fig. 84.
+1 note
+|
+84.
+Bad.
+■ upper
+Bass,
+s regu-
+ged by
+The following are models of Counterpoints in three and four
+parts, the various species being combined in different ways.
+The student should write a large number of exercises combining
+the different species in both three and four voices. He should also
+review carefully the rules for writing each Species before writing
+any given combination.
+The following though written by an acknowledged authority
+is far from being a model.
+9
+VII
+5
+8
+5
+8
+-6-
+0
+20
+e Fifth
+ewhere
+written
+ng note
+C.F.
+5. But
+IV
+may use
+even a
+is also
+is tied
+III
+Fux.
+8
+8
+5
+5
+8
+5
+8
+-6-
+8
+
+
+## p. (#138) ################################################
+
+126
+COUNTERPOINT SIMPLIFIED.
+6
+C.F.
+The absence of passing tones in the Bass, and the repeated
+figure, measures 7-8, are defects.
+didddddddddddd
+ddddd
+9:
+6
+6
+C.F.
+0
+C.F.
+9
+2
+a
+TO
+Th
+Th
+the Te
+
+
+## p. (#139) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+127
+epeated
+6
+G
+C.F.
+SAUNDERS.
+2
+이이
+​a
+५
+C.F.
+9
+Ν.Β.
+6
+CHERUBINI.
+TO
+2
+2
+The student should not imitate the crossing of the Bass by
+the Tenor.
+
+
+## p. (#140) ################################################
+
+128
+COUNTERPOINT SIMPLIFIED.
+Fux.
+6
+C.F
+C.F.
+9
+DO
+५
+Ν.Β.
+Ν.Β.
+BRIDGE.
+)
+9:
+1
+9:
+2
+B
+۱۰۰
+6
+9:
+이이
+​9:
+4
+5
+9:
+Є
+7
+:6
+9
+८
+8
+이이
+​6
+Ν.Β.
+9:
+9
+9:
+9
+1(
+11
+14
+9:2
+40
+
+
+## p. (#141) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+129
+FUX.
+1.
+2.
+a
+3.
+4.
+5.
+9:
+2
+IDGE.
+2.
+9:
+6.
+7.
+9
+8.
+9.
+9
+10.
+9
+11.
+a
+12.
+9
+D
+CANTI FIRMI FOR EXERCISES.
+-0
+a
+a
+
+
+## p. (#142) ################################################
+
+130
+COUNTERPOINT SIMPLIFIED.
+13.
+6
+6-
+14.
+9:
+2
+15.
+6
+16.
+6
+G
+G
+9:
+9:
+G
+17.
+9
+2
+9:
+18.
+9:
+3
+2
+19.
+40-
+6
+20.
+9:
+21.
+9:
+2
+22.
+92
+40
+9:
+G
+23.
+24.
+9:
+3
+的
+​3
+G
+÷
+G
+८
+3
+9:2
+3
+44
+3
+
+
+## p. (#143) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+131
+25.
+26.
+27.
+9:
+G
+G
+28.
+29.
+30.
+2
+4-4-
+6
+G
+31.
+32.
+a
+33.
+34.
+9:2
+44
+35.
+2
+0-
+
+
+## p. (#144) ################################################
+
+132
+COUNTERPOINT SIMPLIFIED.
+Fr
+of par
+allowe
+CHAPTER XV.
+FREE COUNTERPΟΙΝΤ.
+Up to this point we have studied the style of Counterpoint
+usually called Strict Counterpoint. It has also been variously
+called Ancient Counterpoint, Pre-harmonic Counterpoint, and Stu-
+dents' Counterpoint. These names are given it to distinguish it
+from that style of Counterpoint called Free, Modern, Post-har-
+monic or Composers' Counterpoint.
+Broadly speaking, Strict Counterpoint was the only kind of
+composition known and practiced until about the year 1600. From
+that time until the present, the development of the art of composition
+and especially the growing importance of Harmony gradually pro-
+duced a complete change in the point of view of musical composers.
+Thus far, following the historical order, we have studied Counter-
+point exclusively from a melodic standpoint; references to chords
+and to chord progressions have been rare and the chords used have
+been of the simplest construction; dissonances have been allowed
+only as passing tones and as suspensions. In Modern or Free
+Counterpoint, on the other hand, any chord used in Harmony is
+available for use, dissonances enter without preparation, and are
+used with irregular and with interrupted resolutions; chord pro-
+gression determines to a great extent the voice progression. The
+student, however, must remember that he is still studying Counter-
+point. The development of Harmony has given us new material
+for use and given us much greater freedom, but we are still building
+melodies on melodies and not, as in the study of Harmony, study-
+ing chord progressions as such, or the harmonization of a single
+melody.
+All the rules of Harmony that regard progression of voices,
+such as the rules regarding consecutive fifths and octaves, passing
+tones, the preparation and resolution of suspensions, etc., are in
+reality rules of Counterpoint.
+sition
+In
+little
+chief
+mover
+terpoi
+point
+leadin
+chord,
+sevent
+chord
+As
+the ex
+Free C
+extent
+interva
+Now d
+smootl
+progre
+be exc
+scribed
+moven
+introdu
+with t
+unders
+wherev
+of very
+The
+chord a
+Counte
+used pr
+
+
+## p. (#145) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+133
+terpoint
+ariously
+and Stu-
+guish it
+ost-har-
+kind of
+- From
+position
+ally pro-
+mposers.
+Counter-
+chords
+sed have
+allowed
+or Free
+-mony is
+and are
+ord pro-
+1. The
+Counter-
+material
+building
+y, study-
+a single
+voices,
+passing
+., are in
+Free Counterpoint may, of course, be written in any number
+of parts, but great freedom as to omission or doubling of parts is
+allowed, the number of voices may be changed during the compo-
+sition and the Counterpoint may change from one voice to another.
+In the First Species of four-voiced Free Counterpoint we find
+little difference from the writing of Harmony in four parts, the
+chief difference being that we concern ourselves more with the
+movement of each voice; but it differs greatly from Strict Coun-
+terpoint since all the chords that were forbidden in Strict Counter-
+point - with the exception of the VII, the diminished chord on the
+leading tone are now available for use. Thus the C-position
+chord, (2) the chords with the augmented fifth, the chords of the
+seventh, ninth, eleventh, and thirteenth, chromatic and mixed
+chords are all allowed.
+As in the study of Harmony we found that these chords are
+the exception and that they are much less frequently used, so in
+Free Counterpoint we find the same to be true, but to a greater
+extent for the following reason. Dissonant chords imply dissonant
+intervals, as augmented 2ds, 4ths, 5ths, diminished 5ths, 7ths, etc.
+Now dissonant intervals are exactly those that are least suited to
+smooth flowing melody, and so long as a smooth flowing melodic
+progression is our object, the use of these intervals and chords will
+be exceptional. Dissonant intervals, too, require a certain pre-
+scribed progression, but this very fact limits the freedom of the
+movement of the voices. Thus the use of dissonant chords tends to
+introduce unmelodic progressions and at the same time interferes
+with the movement of the voices. For these reasons it will be
+understood that although the dissonant chords may be used freely
+wherever there is a good opportunity, such opportunities are not
+of very common occurrence.
+There is one very important exception to the above: the V
+chord although forbidden in Strict Counterpoint, is used in Free
+Counterpoint with as great freedom as in Harmony, - in fact, it is
+used practically as if it were a consonant chord.
+
+
+## p. (#146) ################################################
+
+134
+COUNTERPOINT SIMPLIFIED.
+In Free Counterpoint, First Species, we shall also find that our
+liberty is somewhat less as to the possible progression of chords.
+In Strict Counterpoint, theoretically, any chord may go to any
+other. In Free Counterpoint, the feeling for harmonic progression
+is much stronger, and the Natural or Normal Progression of the
+chords with the same liberties that were allowed in Harmony -
+becomes the basis of our writing.
+One of the first rules in Harmony, namely, that tones common
+to two chords should remain in the same voice, does not hold in
+Free Counterpoint. Except when a chord is repeated, a tone that is
+common to two chords should, if possible, be taken by different voices.
+Let the student now refer to page 101 and compare the examples
+there given with the following. He will notice in each the same
+care in the movement of the voices, but much greater freedom as
+to the chords used in the examples of Free Counterpoint than in
+the other. The illustration by Mendelssohn is for four vocal parts
+and is the better model for the student to follow. The one by
+Saint-Saëns is written for orchestra and is an extreme example of
+the use of dissonant chords, and chords foreign to the key. The
+few irregularities in voice progression, for example in measures
+5-6, the student can readily explain for himself.
+b
+e
+OO
+00
+(
+d
+-6
+TO
+TO
+100
+MENDELSSOHN.
+#
+In t
+tion of
+Progre
+
+
+## p. (#147) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+135
+Lat our
+hords.
+o any
+-ession
+of the
+Ony
+ommon
+old in
+that is
+voices.
+00
+RITO
+bo
+amples
+Le same
+lom as
+Chan in
+al parts
+one by
+mple of
+-. The
+easures
+SOHN.
+6
+G
+bd
+bg
+STO
+20
+6
+6
+-6-
+ه
+ها
+A
+6-
+-0-
+2
+SAINT-SAËNS.
+8υα...
+99.00
+etc.
+In the Second, as well as in the following Species, the prohibi-
+tion of more than one harmony in a measure is largely removed.
+Progressions like the following are entirely correct:
+
+
+## p. (#148) ################################################
+
+136
+COUNTERPOINT SIMPLIFIED.
+α.
+8
+2
+8
+85.
+08
+a
+2
+2.
+In
+in the
+still fu
+howev
+onward
+seconds
+I IVC I
+Ic V7
+I II VII I I VI IIIb
+The doubling of the third of a major chord, especially when
+the chord is in the b position (3) is to be more carefully avoided,
+and the doubling of the leading tone is strictly forbidden in less
+than five parts. Much more freedom is allowed in the repetition
+of notes, and such repetition (as we shall see in the Fourth
+Species), is at times even desirable. The following is good; also
+the second and third measure of Fig. 86a.
+b.
+It is also possible to use passing tones on the accented part of
+the measure instead of reserving them strictly for the weak beat
+as in Strict Counterpoint. As at a, Fig. 86.
+α.
++
+b.
+8
+-0-
++
+C.
++
+harmon
+87.6
+An a
+Fig. 88
+tone and
+regularly
+tone of th
+below the
+appear w
+of at least
+nant chor
+or to some
+(g). Cor
+86.
+-0-
+-0-
+8
+It is even possible to take the accented dissonance by a leap as
+at b, Fig. 86. In the use of chromatic dissonances as at b, Fig. 86,
+third measure, there is no effect of cross relation. Such progres-
+sions would not be tolerated for a moment in Strict Counterpoint.
+The dissonance on the unaccented beat may be taken by a leap,
+but, if so, it must be resolved by a step of a second. Fig. 86d.
+d.
+88.
+-0-
+с.
+
+
+## p. (#149) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+137
+2
+I
+IIIb
+ly when
+avoided,
+1 in less
+epetition
+Fourth
+Dod; also
+d part of
+eak beat
++
+In the Third Species of Free Counterpoint the liberties allowed
+in the use of dissonant passing tones in the Second Species are
+still further increased. Chromatic passing tones are used freely;
+however, it is best after using a step of a minor second to progress
+onward in the same direction, and after two consecutive minor
+seconds the part must proceed onward by minor seconds until a
+harmony tone is reached. Thus:
+Good.
+87.
+Bad.
+Bad.
+Good.
+Good.
+An accented dissonant tone may be prepared like a suspension.
+Fig. 88 (a). It may be anticipated, i. e., taken as a consonant
+tone and then struck again as a dissonance (b). It may resolve
+regularly like a suspension (a), or unlike that, it may move to any
+tone of the following chord (c). It may leap to the tone above or
+below the note of resolution before taking the latter (d). It may
+appear with the note of resolution provided it is at the interval
+of at least an octave (e). As the V, is here practically a conso-
+nant chord, a dissonant tone may resolve to the seventh itself (f)
+or to some other tone of the V chord the same as to a consonance
+(g). Compare Fig. 88c.
+y a leap as
+b, Fig. 86,
+ch progres-
+unterpoint.
+by a leap,
+Fig. 86d.
+88.
+c.
+a.
+d.
++
+b.
+2
+00
+8
+e.
++
+
+
+## p. (#150) ################################################
+
+138
+COUNTERPOINT SIMPLIFIED.
+f.
+g.
+2
+Augmented intervals and diminished intervals used melodically
+are allowed in Free Counterpoint, the augmented second and aug-
+mented fourth and the diminished fifth and diminished seventh
+being the most frequent. These intervals are more commonly
+found when they can be formed of tones that lie in the scale,
+either in the major scale (as augmented fourth and diminished
+fifth) or in the minor scale (as augmented second, diminished
+fourth and diminished seventh). When they occur as chromatic
+intervals the dissonant interval is usually brought about by the
+part leaping to a tone used as a dissonant passing tone or appog-
+giatura. Fig. 89.
+89.
+8
+2
+2
+In
+dent
+anoth
+90.
+6
+음
+​The following may be used as a model in two-part writing,
+Second Species. The example, page 134 by Mendelssohn may be
+regarded as a model of four-part writing in the First Species.
+It
+ing il
+entire
+rise t
+Ο
+
+
+## p. (#151) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+139
+odically
+nd aug-
+seventh
+mmonly
+ne scale,
+minished
+ninished
+hromatic
+t by the
+or appog-
+rt writing,
+Ohn may be
+pecies.
+1
+BACH.
+etc.
+In writing in more than two parts it will be well for the stu-
+dent to place the Counterpoint now in one voice and now in
+another as in the following short illustration :
+C.F.
+90.
+-
+8
+-0-
+It is also allowed to vary the Cantus rhythmically. The follow-
+ing illustrations from Richter show how a Cantus originally written
+entirely in whole notes may be varied rhythmically, thus giving
+rise to much more interesting Counterpoint.
+Original.
+-0-
+9:00000000000
+
+
+## p. (#152) ################################################
+
+140
+COUNTERPOINT SIMPLIFIED.
+As varied.
+2
+८
+In First, Second and Fourth Species, Two parts.
+A
+C.F.
+3
+2
+In
+still h
+note
+evade
+Such
+refers
+Third Species, Two parts.
+-0.
+It
+disson
+even
+3
+C.F.
+92.
+etc.
+Ir
+the c
+93.
+TI
+above
+prope
+
+
+## p. (#153) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+141
+CHAPTER XVI.
+FREE COUNTERPOINT CONTINUED.
+In the Fourth Species of Free Counterpoint, although the rule
+still holds good that forbids the preparation of a suspension by a
+note that is shorter than the dissonance, it is quite possible to
+evade this rule by simply repeating the note instead of tying it.
+Such use really belongs to the Fifth Species, but as the exception
+refers to the use of the suspension it is given here.
+91.
+It is perfectly allowable in Free Counterpoint to prepare one
+dissonance by another, as for example, a passing tone. Fig. 92a,
+even taking the dissonance by a leap as at Fig. 926.
+a.
++
++
+b.
+92.
+-0-
+8
+00
+8
+6
+66
++
+8
+etc.
+In resolving, the suspended dissonance may go to any tone of
+the chord first and then return to its proper resolution tone. Thus:
+etc.
+-
+93.
+The suspended tone may also leap a third to the tone a second
+above or below the tone of resolution and then proceed to its
+proper resolution tone. Thus :
+
+
+## p. (#154) ################################################
+
+142
+COUNTERPOINT SIMPLIFIED.
+94.
+This use also belongs rather to the Fifth Species than to the
+Fourth.
+The following from Bach is a very instructive example of the
+use of irregular resolutions :
+BACH.
+5
+8
+3
+8
+3
+4
+5
+The
+See
+Tw
+similar
+7
+2.
+67 67
+6
+2.
+In the Fifth Species of Free Counterpoint we at last reach
+actual composition as practised by the great masters. To be sure,
+a knowledge of this sort of writing does not yet equip the student
+for the writing of a modern composition. For this the study of
+Double and Triple Counterpoint, Imitation, Canon, Fugue, Mu-
+sical Forms and the treatment of accompanying voices is necessary.
+But he will find many phrases and even whole passages in classical
+compositions for the composing of which a knowledge of Free
+Counterpoint, Fifth Species, is ample.
+As the Fifth Species is but a combination of the other four
+species, the modifications of the rules of Strict Counterpoint
+already given cover nearly all the points necessary for writing
+Free Counterpoint of the Fifth Species.
+The repetition of a complete chord, either consonant or dissonant,
+is allowed, not, of course, when variety is required, but for the
+sake of emphasis.
+Similarly to the anticipation of a dissonance by a note of less
+value already spoken of, a consonant note may be anticipated by
+a shorter note. Thus:
+of mor
+may a
+and b
+97.
+The
+move
+the du
+not be
+W
+arpegg
+the ch
+approa
+instea
+
+
+## p. (#155) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+143
+95.
++
+to the
+of the
+The anticipatory tone is also available for use. Thus:
+96.
+-0-
+BACH.
+st reach
+be sure,
+student
+study of
+ue, Mu-
+ecessary.
+classical
+of Free
+her four
+aterpoint
+• writing
+issonant,
+t for the
+e of less
+pated by
+See also the ending of the example by Mendelssohn, page 134.
+Two parts may proceed at the same time in passing notes by
+similar motion, a third or a sixth apart, and the former prohibition
+of more than three thirds or sixths no longer holds. Two parts
+may also take appoggiatura tones in a similar way. Fig. 97a
+and b shows examples of such passing and appoggiatura tones.
+97.
+a.
+b.
+The use of discords makes it possible for the dissonant tone to
+move to some other tone of the chord, leaving to another voice
+the duty of resolving the dissonance. Such progressions would
+not be allowed in Strict Counterpoint. Fig. 98.
+98.
+0700
+0000
+When a part moves continually through the tones of a chord,
+arpeggio fashion, the result can not be called Counterpoint, but if
+the chord tones are interspersed with non-harmonic tones the part
+approaches more nearly to the dignity of an independent voice
+instead of being merely an accompaniment. Whether we apply
+
+
+## p. (#156) ################################################
+
+144
+COUNTERPOINT SIMPLIFIED.
+the rules of Harmony or of Counterpoint to such progressions will
+depend entirely on the degree of independence the voice assumes.
+The following rule may assist the student in determining such
+cases:
+When several parts work together to produce one idea, the re-
+sult is Harmony and the rules of Harmony apply. When each of
+several parts conveys its own individual idea, the result is Coun-
+terpoint, and the rules of Counterpoint are to be observed.
+The student should write a large number of exercises in Free
+Counterpoint, Fourth and Fifth Species, especially in four parts.
+The following illustrates the methods used by different composers
+in weaving together melodies :
+6
+#3
+-0--0-
+-0-
+9:3
+4
+PALESTRINA.
+-0-
+-0- -6
+5
+BACH.
+
+
+## p. (#157) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+145
+essions will
+ce assumes.
+ining such
+lea, the re-
+nen each of
+It is Coun-
+'ed.
+Des in Free
+four parts.
+composers
+LESTRINA.
+BACH.
+..
+b
+C
+8
+3
+3
+2
+GUILMANT.
+CHOPIN.
+etc.
+
+
+## p. (#158) ################################################
+
+146
+COUNTERPOINT SIMPLIFIED.
+9
+8
+912*
+89
+DG
+199
+C.F.
+C.F.
+C.F.
+89
+etc.
+C.F.
+09
+D. SCARLATTI.
+BEETHOVEN.
+b
+7
+C.F.
+etc.
+G
+D
+이이
+​b
+6
+b
+b
+ण
+
+
+## p. (#159) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+147
+CARLATTI.
+44
+44
+C.F.
+C.F.
+etc.
+EETHOVEN.
+40
+49
+ம
+*
+음
+​*
+C.F.
+ま
+​6
+bo
+C.F.
+etc. to
+9:
+8
+C.F.
+VON WEBER.
+C.F.-
+C.F.-
+
+
+## p. (#160) ################################################
+
+148
+COUNTERPOINT SIMPLIFIED.
+b
+C.F.
+b
+b
+C.F.
+C.F.-
+C.F.
+-C.F.
+C.F.
+The
+Cantus
+Counte
+Cantus
+is abov
+quarte
+new vo
+Next
+the Fi
+In the
+Count
+It wil
+used i
+In
+។
+SCHUMANN.
+9200
+C.F.
+used
+facilita
+musica
+name.
+tone
+circle
+on the
+vibrat
+or La
+"Seco
+8 88
+C.F.
+"Thr
+ond o
+
+
+## p. (#161) ################################################
+
+COUNTERPOINT SIMPLIFIED.
+149
+C.F.
+The example by Beethoven shows various treatments of a
+Cantus. First we have the Cantus in the upper part with
+Counterpoint mostly in First Species in the lower part. Then the
+Cantus is changed over to the lower part while the Counterpoint
+is above, first in the Fourth Species, then in the First, though in
+quarter notes. Next the Cantus is in the upper voice, but two
+new voices appear, making a Counterpoint in the Fourth Species.
+Next we have the Cantus lowest, the Tenor in Counterpoint of
+the First Species with it, the two upper voices in Fourth Species.
+In the next part we go back to two voices again, having the
+Counterpoint in the Third Species first below, and then above.
+It will be noticed that the Cantus is slightly changed when it is
+used in the lower voice.
+APPENDIX.
+In the foregoing chapters the Tonic Sol-Fa syllables have been
+used to a very limited extent. It is believed that their use
+facilitates clear thinking. Each syllable represents a distinct
+musical idea that can not so well be represented by any other
+name. Thus Doh means the Tonic tone of the major scale, the
+tone from which all other tones proceed, around which they
+circle and to which they return.
+"Tonic" means the chord based
+on the first tone of the scale. "C" means a certain number of
+vibrations per second. "First of the scale" may mean either Doh
+or Lah, or possibly if the old modes be used, any tone of the scale.
+"Second," "Third," etc., mean intervals. "One," "Two,"
+"Three" etc., are ambiguous in the same way as "First" or "Sec-
+ond of the scale." The following table may be of assistance :
+Te in the key of C is B.
+CHUMANN.
+Lah "
+66
+66
+،،،،،، A.
+As is Le.
+Soh "
+66
+66
+“ “ “ G.
+G# is Se.
+Fah "
+66
+66
+“ “ “ F.
+F# is Fe.
+Me"
+66
+66
+،،،،،، Ε.
+Ray "
+66
+66
+66 66 66
+D.
+De is Re.
+Doh "
+66
+66
+66 66 66
+C.
+C is De.
+B5-39
+
+
+## p. (#162) ################################################
+
+The Musicians Library
+T
+An unrivaled series of splendid volumes, edited with authority and
+engraved, printed, and bound with surpassing excellence. Each volume con-
+tains one or more portraits and an elaborate critical and biographical introduc-
+tion, with bibliography.
+VOLUMES ISSUED
+and
+COVO
+Alcl
+Bro
+Bach
+Bach
+Vol. I. Shorter Piano Compositions Ed. by Ebenezer Prout
+Vol. II. Larger Piano Compositions Ed. by Ebenezer Prout
+Bull
+Brahms
+Forty Songs
+Ed. by James Huneker
+Chopin
+Forty Piano Compositions
+Ed. by James Huneker
+Franz
+Fifty Songs
+Ed. by W. F. Apthorp
+Cut
+*Handel
+Songs and Airs, Vol. I for High Voice
+Ed. by Ebenezer Prout
+*Handel
+Songs and Airs, Vol. II for Low Voice
+Ed. by Ebenezer Prout
+Haydn
+Twenty Piano Compositions
+Ed. by Xaver Scharwenka
+Cut
+Liszt
+Ten Hungarian Rhapsodies
+Ed. by August Spanuth
+and John Orth
+Liszt
+Liszt
+Mozart
+Schubert
+Fifty Songs
+Schumann
+Fifty Piano Compositions
+Twenty Original Piano Compositions
+Twenty Piano Transcriptions
+Mendelssohn Thirty Piano Compositions
+Twenty Piano Compositions
+Ed. by August Spanuth
+Ed. by August Spanuth
+Ed. by Percy Goetschius
+Ed. by Carl Reinecke
+Ed. by Henry T. Finck
+Ed. by Xaver Scharwenka
+Elso
+Goe
+Schumann
+Fifty Songs
+Ed. by W. J. Henderson
+Har
+*Wagner
+Lyrics for Soprano
+Ed. by Carl Armbruster
+*Wagner
+Lyrics for Tenor
+Ed. by Carl Armbruster
+*Wagner
+Lyrics for Baritone and Bass
+Ed. by Carl Armbruster
+Joh
+Wagner
+Selections from the Music Dramas
+Arranged for the Piano by Otto Singer
+Anthology of French Piano Music, Vol. I, Early
+Kot
+Composers
+Ed. by Isidor Philipp
+Anthology of French Piano Music, Vol. II, Modern
+Composers
+Ed. by Isidor Philipp
+Rus
+Modern French Songs, Vol. I (Bemberg to Franck)
+Ed. by Philip Hale
+Modern French Songs, Vol. II (Georges to Widor)
+Ed. by Philip Hale
+Early Italian Piano Music
+Ed. by M. Esposito
+Rus
+Seventy Scottish Songs
+Songs by Thirty Americans
+Fifty Mastersongs
+Fifty Shakspere Songs
+*Songs from the Operas for Soprano
+*Songs from the Operas for Mezzo-Soprano
+Twenty-four Negro Melodies
+Transcribed for the Piano by S. Coleridge-Taylor
+The Song Volumes, excepting those starred, are issued in editions for High
+and Low Voice. Price of each volume, paper, cloth back, $1.50; full cloth,
+gilt, $2.50. Prices include postage.
+Ed. by Helen Hopekirk
+Ed. by Rupert Hughes
+Ed. by Henry T. Finck
+Sta
+Ed. by Charles Vincent
+Ed. by H. E. Krehbiel
+Ed. by H. E. Krehbiel
+Yor
+Yo
+
+
+## p. (#163) ################################################
+
+The Music Students Library
+ary
+thority and
+volume con-
+cal introduc-
+zer Prout
+zer Prout
+Huneker
+Huneker
+Apthorp
+ezer Prout
+ezer Prout
+Scharwenka
+St Spanuth
+John Orth
+St Spanuth
+St Spanuth
+Goetschius
+Reinecke
+T. Finck
+- Scharwenka
+Henderson
+Armbruster
+Armbruster
+A series of educational books designed to meet the wants of the student
+and general reader. The volumes are bound in cloth. The prices given
+cover postage.
+Alchin, C. A.
+VOLUMES ISSUED
+Ear Training for Teacher and Pupil 1.00
+Designed to teach the pupil to think in tones, and so to sing,
+name, write, and play what he hears.
+Brown, Jean Parkman
+Intervals, Chords, and Ear Training 1.00
+Exercises and examples in rudimentary harmony and ear train-
+ing for use in conjunction with piano study.
+Bullard, Frederic Field (Editor)
+Burrowes' Piano Primer .50
+A new and enlarged edition of a well-known work.
+ciation of each foreign word is given as it occurs.
+Cutter, Benjamin
+Pronun-
+Harmonic Analysis 1.25
+Teaches one to analyze the harmonic structure of both classic
+and modern music.
+Cutter, Benjamin
+How to study Kreutzer
+What every violin teacher discusses and illustrates in the lesson
+room put into book form.
+.75
+Elson, Arthur
+Music Club Programs from All Nations 1.25
+Outlines the various schools from all nations with a rich
+series of programs, and over one hundred portraits.
+Goetschius, Dr. Percy
+Lessons in Music Form 1.25
+A manual of analysis of all the structural factors and designs
+employed in musical composition.
+Hamilton, Clarence G.
+A compact, clear-cut work for class
+Fully illustrated.
+Armbruster
+Johnson, Claude Ellsworth
+er
+r Philipp
+r Philipp
+Hale
+Hale
+P
+Esposito
+n Hopekirk
+ert Hughes
+y T. Finck
+-les Vincent
+. Krehbiel
+. Krehbiel
+dge-Taylor
+cions for High
+0; full cloth,
+Outlines of Music History 1.50
+use and the general reader.
+The Training of Boys' Voices
+A thorough and practical guide to the correct "placing" and
+training of boys' voices.
+Kotzschmar, Mrs. Hermann
+.75
+Half Hour Lessons in Music 1.00
+Class work for beginners. A practical course for teachers and
+mothers. Fully illustrated.
+Russell, Louis Arthur
+The Commonplaces of Vocal Art 1.00
+The plain truths of vocal art presented in simple, untechnical
+language.
+Russell, Louis Arthur
+English Diction for Singers and Speakers 1.00
+For all singers or speakers who pretend to refined or artistic
+use of the English language.
+Stainer, Sir John (Mus. Doc.)
+Harmony
+New edition of a standard text-book which presents the prin-
+ciples of harmony with conciseness and lucidity.
+York, Francis L.
+.75
+Counterpoint Simplified 1.25
+A concise text-book of formal counterpoint. (Sequel to author's
+"Harmony Simplified.")
+York, Francis L.
+Harmony Simplified 1.00
+A practical text-book presenting in a concise manner the fun-
+damental principles of harmony, with non-essentials omitted.
+Boston: Oliver Ditson Company
+
+
+## p. (#164) ################################################
+
+
+
+## p. (#165) ################################################
+
+
+
+## p. (#166) ################################################
+
+
+
+## p. (#167) ################################################
+
+1
+Mus 327.88
+Counterpoint simplified a text-bo
+Loeb Music Library
+BD
+3 2044 041 203 85
+
+
+## p. (#168) ################################################
+
+
