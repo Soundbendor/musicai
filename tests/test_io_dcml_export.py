@@ -8,6 +8,7 @@ import json
 import os
 from fractions import Fraction
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -24,6 +25,9 @@ from musicai.io.dcml_export import (
 )
 
 pytest.importorskip("music21")
+
+
+Piece = tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]
 
 
 def _tsv(*rows: list[str]) -> str:
@@ -56,7 +60,7 @@ NOTES = _tsv(
 
 
 @pytest.fixture
-def piece(tmp_path: Path):
+def piece(tmp_path: Path) -> Piece:
     paths = {}
     for name, text in (("measures", MEASURES), ("harmonies", HARMONIES), ("notes", NOTES)):
         p = tmp_path / f"{name}.tsv"
@@ -73,7 +77,7 @@ def test_seconds_at_constant_tempo() -> None:
     assert seconds(Fraction(1, 2), 60) == 0.5
 
 
-def test_spans_follow_the_playing_order(piece) -> None:
+def test_spans_follow_the_playing_order(piece: Piece) -> None:
     measures, harmonies, _ = piece
     rows = spans(measures, harmonies, unroll(measures))
     # Playing order 1, 2, 1, 2, 3, 4: harmony rows of measure 1 appear twice.
@@ -88,7 +92,7 @@ def test_spans_follow_the_playing_order(piece) -> None:
     assert second["numeral"] == "V"
 
 
-def test_frames_label_each_hop_and_mark_changes(piece) -> None:
+def test_frames_label_each_hop_and_mark_changes(piece: Piece) -> None:
     measures, harmonies, _ = piece
     span_rows = spans(measures, harmonies, unroll(measures))
     grid = frames(span_rows, bpm=60, hop=0.5)  # one quarter per second, half-second frames
@@ -101,7 +105,7 @@ def test_frames_label_each_hop_and_mark_changes(piece) -> None:
     assert at[2.0]["on_change"] == 1
 
 
-def test_timed_notes_add_seconds_and_labels(piece) -> None:
+def test_timed_notes_add_seconds_and_labels(piece: Piece) -> None:
     measures, harmonies, notes = piece
     attached = attach(measures, harmonies, notes)
     rows = timed_notes(attached, bpm=60)
@@ -112,7 +116,7 @@ def test_timed_notes_add_seconds_and_labels(piece) -> None:
     assert rows[1]["crosses_change"] == 1
 
 
-def test_midi_round_trip_keeps_pitches_and_labels(piece, tmp_path: Path) -> None:
+def test_midi_round_trip_keeps_pitches_and_labels(piece: Piece, tmp_path: Path) -> None:
     from music21 import converter  # noqa: PLC0415
 
     measures, harmonies, notes = piece
@@ -129,7 +133,7 @@ def test_midi_round_trip_keeps_pitches_and_labels(piece, tmp_path: Path) -> None
     assert "V" in lyrics
 
 
-def test_write_tsv_and_manifest(piece, tmp_path: Path) -> None:
+def test_write_tsv_and_manifest(piece: Piece, tmp_path: Path) -> None:
     measures, harmonies, _ = piece
     rows = spans(measures, harmonies, unroll(measures))
     out = write_tsv(rows, tmp_path / "spans.tsv", ["playthrough", "start_qb", "numeral"])
@@ -144,7 +148,7 @@ def test_write_tsv_and_manifest(piece, tmp_path: Path) -> None:
     "MUSICAI_SOUNDFONT" not in os.environ or "MUSICAI_FLUIDSYNTH" not in os.environ,
     reason="needs FluidSynth and a SoundFont",
 )
-def test_render_audio_writes_a_wav(piece, tmp_path: Path) -> None:
+def test_render_audio_writes_a_wav(piece: Piece, tmp_path: Path) -> None:
     measures, harmonies, notes = piece
     midi = write_midi(attach(measures, harmonies, notes), tmp_path / "piece.mid")
     wav = render_audio(
@@ -156,7 +160,7 @@ def test_render_audio_writes_a_wav(piece, tmp_path: Path) -> None:
     assert wav.read_bytes()[:4] == b"RIFF"
 
 
-def test_midi_schedule_removes_same_pitch_overlaps(piece) -> None:
+def test_midi_schedule_removes_same_pitch_overlaps(piece: Piece) -> None:
     from musicai.io.dcml import AttachedNote  # noqa: PLC0415
     from musicai.io.dcml_export import midi_schedule  # noqa: PLC0415
 

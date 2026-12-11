@@ -446,6 +446,18 @@ class RomanNumeral(Immutable):
 
         A chord inside ``key`` has no secondary reading and gives an empty list.
 
+        Parameters
+        ----------
+        chord : Chord or None
+            The chord to read. ``None`` gives an empty list.
+        key : Key
+            The key the chord appears in.
+
+        Returns
+        -------
+        list of RomanNumeral
+            Secondary readings such as ``V7/V``, best first.
+
         Examples
         --------
         >>> [str(r) for r in RomanNumeral.candidates(Chord("D4 F#4 A4 C5"), Key("C major"))]

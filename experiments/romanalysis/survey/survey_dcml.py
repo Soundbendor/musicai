@@ -1,12 +1,35 @@
-import csv, collections, pathlib, re, json, sys
-ROOT = pathlib.Path("DCML-DistantListeningCorpus")
+import collections
+import csv
+import json
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(
+    "DCML-DistantListeningCorpus"
+)
 OUT = pathlib.Path(sys.argv[1])
-GRACE_TAGS = ["acciaccatura", "appoggiatura", "grace4", "grace8", "grace16", "grace32", "grace64",
-              "grace8after", "grace16after", "grace32after", "grace4after"]
-ORN = {"tremolo": re.compile(r"<Tremolo>"), "trill": re.compile(r'<Spanner type="Trill"'),
-       "mordent": re.compile(r"[Mm]ordent"), "turn": re.compile(r"<Articulation>[^<]*turn|Turn"),
-       "tie": re.compile(r"<Tie>")}
-gr = collections.Counter()           # (corpus, gracenote value) from notes tables
+GRACE_TAGS = [
+    "acciaccatura",
+    "appoggiatura",
+    "grace4",
+    "grace8",
+    "grace16",
+    "grace32",
+    "grace64",
+    "grace8after",
+    "grace16after",
+    "grace32after",
+    "grace4after",
+]
+ORN = {
+    "tremolo": re.compile(r"<Tremolo>"),
+    "trill": re.compile(r'<Spanner type="Trill"'),
+    "mordent": re.compile(r"[Mm]ordent"),
+    "turn": re.compile(r"<Articulation>[^<]*turn|Turn"),
+    "tie": re.compile(r"<Tie>"),
+}
+gr = collections.Counter()  # (corpus, gracenote value) from notes tables
 per_corpus = collections.defaultdict(collections.Counter)
 for f in ROOT.glob("*/notes/*.notes.tsv"):
     c = f.relative_to(ROOT).parts[0]

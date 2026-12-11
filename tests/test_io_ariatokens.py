@@ -8,7 +8,7 @@ import pytest
 from musicai.io.ariatokens import TokenNote, match_notes
 
 
-def _row(onset_ms: int, dur_ms: int, pitch: int) -> dict:
+def _row(onset_ms: int, dur_ms: int, pitch: int) -> dict[str, float]:
     return {"onset_s": onset_ms / 1000, "offset_s": (onset_ms + dur_ms) / 1000, "midi": pitch}
 
 
