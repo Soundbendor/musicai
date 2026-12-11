@@ -49,7 +49,7 @@ def tables(tmp_path: Path) -> tuple[Path, Path, Path]:
     return paths[0], paths[1], paths[2]
 
 
-def test_read_table_converts_positions(tables) -> None:
+def test_read_table_converts_positions(tables: tuple[Path, Path, Path]) -> None:
     rows = read_table(tables[1])
     assert rows[1]["mc_onset"] == Fraction(1, 2)
     assert rows[0]["figbass"] is None
@@ -57,12 +57,12 @@ def test_read_table_converts_positions(tables) -> None:
     assert rows[0]["mc"] == 1
 
 
-def test_unroll_plays_repeat_once_back_then_exits(tables) -> None:
+def test_unroll_plays_repeat_once_back_then_exits(tables: tuple[Path, Path, Path]) -> None:
     measures = read_table(tables[0])
     assert unroll(measures) == [1, 2, 1, 2, 3, 4]
 
 
-def test_attach_unrolls_notes_into_every_playthrough(tables) -> None:
+def test_attach_unrolls_notes_into_every_playthrough(tables: tuple[Path, Path, Path]) -> None:
     measures, harmonies, notes = (read_table(p) for p in tables)
     attached = attach(measures, harmonies, notes)
     # Playing order 1, 2, 1, 2: measure 1 (two notes) plays twice, measure 2 (one note) twice.
@@ -75,20 +75,27 @@ def test_attach_unrolls_notes_into_every_playthrough(tables) -> None:
     assert second_measure[0].quarterbeats_playthrough == Fraction(4)
 
 
-def test_attach_labels_use_the_harmony_in_force_at_the_onset(tables) -> None:
+def test_attach_labels_use_the_harmony_in_force_at_the_onset(
+    tables: tuple[Path, Path, Path],
+) -> None:
     measures, harmonies, notes = (read_table(p) for p in tables)
     first = [a for a in attach(measures, harmonies, notes) if a.playthrough == 1]
+    assert first[0].harmony is not None
     assert first[0].harmony["numeral"] == "I"
+    assert first[1].harmony is not None
     assert first[1].harmony["numeral"] == "I"  # onset 1 quarter is still inside I (V starts at 2)
     assert first[1].crosses_change is True  # 64 sounds from 1 to 4 quarters, past V at 2
     assert first[0].crosses_change is False
 
 
-def test_second_playthrough_gets_the_same_labels_at_new_times(tables) -> None:
+def test_second_playthrough_gets_the_same_labels_at_new_times(
+    tables: tuple[Path, Path, Path],
+) -> None:
     measures, harmonies, notes = (read_table(p) for p in tables)
     second = [a for a in attach(measures, harmonies, notes) if a.playthrough == 4]
     assert second[0].mc == 2
     assert second[0].quarterbeats_playthrough == Fraction(12)  # measures 1, 2, 1, 2 come first
+    assert second[0].harmony is not None
     assert second[0].harmony["numeral"] == "V"
 
 
@@ -136,7 +143,9 @@ def test_unroll_and_labels_match_dcml_unfolded_harmonies() -> None:
         assert found[0].quarterbeats_playthrough == row["quarterbeats_playthrough"]
 
 
-def test_write_attached_writes_one_row_per_note_per_playthrough(tables, tmp_path: Path) -> None:
+def test_write_attached_writes_one_row_per_note_per_playthrough(
+    tables: tuple[Path, Path, Path], tmp_path: Path
+) -> None:
     from musicai.io.dcml import write_attached  # noqa: PLC0415
 
     measures, harmonies, notes = (read_table(p) for p in tables)

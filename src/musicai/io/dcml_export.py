@@ -203,7 +203,8 @@ def read_text_spans(
     rows.sort(key=lambda r: (int(r["mc"]), Fraction(r.get("mc_onset") or 0)))
     out: list[tuple[Fraction, Fraction, str]] = []
     for col, kind in GRADUAL_TEXT.items():
-        active: list[tuple[int, Fraction]] = []  # (mc, onset) of the rows that set the line
+        # (start, end) positions as (mc, onset) of each line
+        active: list[tuple[tuple[int, Fraction], tuple[int, Fraction]]] = []
         run: list[tuple[int, Fraction]] = []
         for r in [*rows, {"mc": 0, "mc_onset": 0}]:
             on = bool(r.get(col))
@@ -742,6 +743,7 @@ def write_midi(
             label = a.harmony.get("numeral") if a.harmony else None
             if (
                 i == 0
+                and a.harmony
                 and label
                 and last_label.get(staff)
                 != (

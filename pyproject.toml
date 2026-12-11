@@ -121,6 +121,6 @@ enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 [[tool.mypy.overrides]]
 # Optional backends: typed as Any in musicai.io, musicai.evo.deap and musicai.evo.pymoo, and not installed in
 # the lint job.
-module = ["music21", "music21.*", "verovio", "deap", "deap.*", "pymoo", "pymoo.*", "numpy"]
+module = ["music21", "music21.*", "verovio", "deap", "deap.*", "pymoo", "pymoo.*", "numpy", "ariautils.*"]
 ignore_missing_imports = true
 follow_imports = "skip"

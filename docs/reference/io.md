@@ -25,6 +25,25 @@ music21 and the Bach chorales
    load_chorale
    chorales
 
+MIDI and other score files
+--------------------------
+
+.. autosummary::
+   :toctree: generated
+
+   read_score
+   to_midi
+
+DCML tables
+-----------
+
+.. autosummary::
+   :toctree: generated
+
+   read_dcml_table
+   attach
+   write_attached
+
 Rendering
 ---------
 

@@ -232,17 +232,21 @@ def attach(
     ----------
     measures, harmonies, notes : list of dict
         Rows of the DCML ``measures``, ``harmonies`` and ``notes`` tables, as from
-        :func:`read_table`.
+        :func:`read_dcml_table`.
+    fine : int, optional
+        The measure marked *Fine*, where the last pass ends.
+    ds_from : int, optional
+        The measure marked *D.S.* or *D.C.*, from which the score jumps back.
 
     Returns
     -------
-    list of AttachedNote
-        One entry per note per playthrough, in playing order.
+    list
+        One ``AttachedNote`` per note per playthrough, in playing order.
 
     Raises
     ------
     ValueError
-        If the measures cannot be unrolled (see :func:`unroll`).
+        If the measures cannot be unrolled (the walk through the repeats does not end).
 
     Examples
     --------
@@ -322,7 +326,7 @@ def write_attached(
 
     Parameters
     ----------
-    attached : list of AttachedNote
+    attached : list
         The result of :func:`attach`.
     path : str or Path
         The output file.
