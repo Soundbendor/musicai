@@ -13,10 +13,12 @@ default) or one constant tempo (``tempo='constant'``). Outputs:
 - ``rendered.wav``: FluidSynth audio of that MIDI (optional; needs FluidSynth and a soundfont).
 - ``manifest.json``: the settings and limits of the render, for reproduction.
 
-Limits (also written to the manifest): constant tempo; grace notes are written 1/8 quarter before
-their principal note and last 1/16 quarter, so the MIDI time of a grace note differs from its DCML
-onset; ornaments (trills, turns) are not realized, because DCML notes list only the written notes;
-ties are not merged; a label with no note at its onset is attached to the next note instead.
+Limits (also written to the manifest): the rit./accel. factors used without a printed target are
+assumptions; grace notes are written 1/8 quarter before their principal note and last 1/16 quarter,
+so the MIDI time of a grace note differs from its DCML onset; ornaments (trills, turns, mordents)
+are not played; in the Couperin corpora a coulé sounds on the beat; tied notes sound as one note;
+a label with no struck note at its onset
+is attached to the next note instead.
 """
 
 from __future__ import annotations
@@ -44,6 +46,8 @@ GRACE_QUARTERS = Fraction(1, 16)
 APPOGGIATURA_FRACTION = Fraction(1, 2)
 #: For a dotted principal (the beat divides into three), the appoggiatura takes two thirds instead.
 APPOGGIATURA_DOTTED_FRACTION = Fraction(2, 3)
+#: DCML corpora in which a coulé sounds on the beat (French Baroque practice, after Couperin).
+COULE_ON_BEAT_CORPORA = ("couperin_clavecin", "couperin_concerts")
 #: Repeat length of a single-note tremolo (``r8`` etc.) in quarter notes.
 TREMOLO_STEP = {
     "8": Fraction(1, 2),
@@ -57,14 +61,19 @@ TREMOLO_MODES = ("off", "repeat")
 #: Harmony columns copied into the tables.
 _LABEL_KEYS = ("numeral", "form", "figbass", "localkey", "globalkey", "chord", "cadence")
 LIMITS = (
-    "tempo: printed markings (default) or constant; gradual changes (rit., accel.) not realized",
+    "tempo: printed markings (default) or constant",
+    "rit./accel. (printed tempo only): linear ramp to the next printed marking, else to an "
+    "assumed 0.8 (rit.) or 1.2 (accel.) of the tempo. After such a rit. the printed tempo "
+    "returns at the next barline",
     "grace notes written 1/8 quarter before their principal, lasting 1/16 quarter",
     "after-graces played at the end of the preceding note in the same staff (1/16 taken from it)",
+    "coulé (grace note filling a descending third) on the beat in the Couperin corpora, when "
+    "the corpus name is given, including those encoded as appoggiaturas",
     "appoggiatura on the beat: half its principal, or two thirds if dotted; it starts late",
     "one rule for all periods: a starting point, since Classical rhythms are often written out",
     "ornaments (trills, turns, mordents) not realized; only written notes are rendered",
     "tremolos: single-note (r) realized as repeats only when tremolo='repeat'; two-note (c) never",
-    "ties not merged",
+    "tied notes sound as one note, held from the first to the end of the last",
     "a label with no note at its onset is lyric-attached to the next note",
 )
 
@@ -227,18 +236,37 @@ def read_text_spans(
     return sorted(out)
 
 
+def _join_rits(
+    spans_: list[tuple[Fraction, Fraction, str]], barlines: list[Fraction] | None
+) -> list[tuple[Fraction, Fraction, str]]:
+    """Join rit. spans that start before the barline at which the previous one would end."""
+    out: list[tuple[Fraction, Fraction, str]] = []
+    for start, end, kind in spans_:
+        if barlines and out and kind == "rit" == out[-1][2]:
+            back = next((b for b in barlines if b >= out[-1][1]), None)
+            if back is not None and start <= back:
+                out[-1] = (out[-1][0], max(out[-1][1], end), kind)
+                continue
+        out.append((start, end, kind))
+    return out
+
+
 def ramp_tempo_map(
     tempo_map: list[tuple[Fraction, float]],
     text_spans: list[tuple[Fraction, Fraction, str]],
     *,
     fallback: bool = True,
+    barlines: list[Fraction] | None = None,
 ) -> tuple[list[tuple[Fraction, float]], dict[str, int]]:
     """Add linear tempo ramps for gradual-change text spans, bounded by printed markings.
 
     For each span, the ramp starts at the span's start (the tempo in force there) and reaches the
     next printed marking, which must come within ``RAMP_REACH_QB`` quarters after the span ends.
     If there is no such marking and ``fallback`` is true, the ramp ends at the span's end at the
-    factor in ``RAMP_FALLBACK`` and holds until the next printed marking.
+    factor in ``RAMP_FALLBACK`` and holds until the next printed marking. The factor applies to the
+    printed tempo in force, so repeated spans do not compound. With ``barlines`` (measure starts in
+    playing-order quarters), the printed tempo returns after a fallback rit. at the first barline at
+    or after its end, and rit. spans that start before that barline are joined into one.
     The ramp is linear in quarter notes, approximated by ``RAMP_STEPS`` steps. It is skipped if the
     marking would change tempo by more than ``RAMP_LIMIT`` in either direction, if its direction
     disagrees with the text (accel. must speed up, rit. must slow down), if there is no marking,
@@ -253,7 +281,7 @@ def ramp_tempo_map(
     stats = {"applied": 0, "skipped": 0, "no_mark": 0, "already_marked": 0, "not_allowed": 0}
     stats["fallback"] = 0
     last_end: Fraction | None = None
-    for start, end, kind in sorted(text_spans):
+    for start, end, kind in _join_rits(sorted(text_spans), barlines):
         pts = sorted(cur.items())
         before = [q for t, q in pts if t <= start]
         after = [(t, q) for t, q in pts if t >= end]
@@ -267,7 +295,8 @@ def ramp_tempo_map(
             q0, (target_t, q1) = before[-1], after[0]
         elif fallback and end > start:
             q0 = before[-1]
-            target_t, q1 = end, q0 * RAMP_FALLBACK[kind]
+            printed = [q for t, q in tempo_map if t <= start][-1]
+            target_t, q1 = end, printed * RAMP_FALLBACK[kind]
             stats["fallback"] += 1
         else:
             stats["no_mark"] += 1
@@ -284,6 +313,10 @@ def ramp_tempo_map(
         for i in range(1, RAMP_STEPS):
             cur[start + (target_t - start) * i / RAMP_STEPS] = q0 + (q1 - q0) * i / RAMP_STEPS
         cur[target_t] = q1
+        if kind == "rit" and barlines and not (after and after[0][0] - end <= RAMP_REACH_QB):
+            back = next((b for b in barlines if b >= target_t), None)
+            if back is not None and not any(target_t <= t <= back for t, _ in tempo_map):
+                cur[back] = [q for t, q in tempo_map if t <= start][-1]
         last_end = target_t
         stats["applied"] += 1
     stats["skipped"] = stats["no_mark"] + stats["already_marked"] + stats["not_allowed"]
@@ -325,6 +358,8 @@ def tempo_for_piece(
     ValueError
         If ``tempo`` is not a known mode.
     """
+    from musicai.io.dcml import unroll  # noqa: PLC0415
+
     if tempo == "constant":
         return None
     if tempo != "printed":
@@ -333,7 +368,9 @@ def tempo_for_piece(
     tm = read_tempo_map(measures, chords_path, fine=fine, ds_from=ds_from)
     if gradual and tm:
         spans_ = read_text_spans(measures, chords_path, fine=fine, ds_from=ds_from)
-        tm, _ = ramp_tempo_map(tm, spans_)
+        duration = {int(m["mc"]): Fraction(m["duration_qb"]) for m in measures}
+        order = unroll(measures, fine=fine, ds_from=ds_from)
+        tm, _ = ramp_tempo_map(tm, spans_, barlines=_playthrough_starts(order, duration))
     return tm or None
 
 
@@ -531,24 +568,109 @@ def _after_grace_adjust(
         times[k] = (anchors[key], GRACE_QUARTERS)
 
 
+def tie_heads(attached: list[AttachedNote]) -> list[int]:
+    """Return, for every attached note, the index of the note that strikes its sound.
+
+    A DCML note with ``tied`` of 0 or -1 continues an earlier note of the same pitch and staff that
+    ends exactly where it starts in the playing order, preferably in the same voice. It then maps to
+    the first note of that tie chain. Every other note maps to itself, including a continuation with
+    no such predecessor (for example after a repeat jump), which is struck again.
+    """
+    heads = list(range(len(attached)))
+    open_ties: dict[tuple[Any, Any, Fraction], list[int]] = {}
+    order = sorted(heads, key=lambda k: (attached[k].quarterbeats_playthrough, k))
+    for k in order:
+        note = attached[k].note
+        if note.get("gracenote") or note.get("midi") is None or note.get("tied") in (None, ""):
+            continue
+        tied = int(note["tied"])
+        start = attached[k].quarterbeats_playthrough
+        if tied in (0, -1):
+            waiting = open_ties.get((note.get("staff"), note["midi"], start), [])
+            if waiting:
+                voice = note.get("voice")
+                j = next((j for j in waiting if attached[j].note.get("voice") == voice), waiting[0])
+                waiting.remove(j)
+                heads[k] = heads[j]
+        if tied in (0, 1):
+            end = start + _quarters(note.get("duration_qb"))
+            end = end.limit_denominator(48)
+            open_ties.setdefault((note.get("staff"), note["midi"], end), []).append(k)
+    return heads
+
+
+def _end_quarters(attached: AttachedNote) -> Fraction:
+    """Return where a note ends in the playthrough, free of float rounding."""
+    end = attached.quarterbeats_playthrough + _quarters(attached.note.get("duration_qb"))
+    return end.limit_denominator(48)
+
+
+def _is_coule(attached: list[AttachedNote], k: int, j: int) -> bool:
+    """Whether grace note ``k`` fills a descending third down to its principal note ``j``.
+
+    The upper note of the third must be a principal note of the same staff and voice that ends
+    where note ``j`` starts, three or four semitones above it, with the grace pitch in between.
+    """
+    grace, low = attached[k].note, attached[j].note
+    onset = attached[j].quarterbeats_playthrough
+    return any(
+        not b.note.get("gracenote")
+        and b.note.get("midi") is not None
+        and b.note.get("staff") == low.get("staff")
+        and b.note.get("voice") == low.get("voice")
+        and int(b.note["midi"]) - int(low["midi"]) in (3, 4)
+        and int(low["midi"]) < int(grace["midi"]) < int(b.note["midi"])
+        and _end_quarters(b) == onset
+        for b in attached
+    )
+
+
+def _place_coules(
+    attached: list[AttachedNote],
+    times: list[tuple[Fraction, Fraction]],
+    claimed: set[int],
+) -> None:
+    """Put every coulé on the beat in ``times``, and add the notes it moves to ``claimed``."""
+    for k, a in enumerate(attached):
+        kind = str(a.note.get("gracenote") or "")
+        if not kind or kind.endswith("after"):
+            continue
+        j = _principal_for(attached, k, claimed)
+        if j is None or a.note.get("midi") is None or not _is_coule(attached, k, j):
+            continue
+        p_start, p_len = times[j]
+        if p_len <= GRACE_QUARTERS:
+            continue
+        times[k] = (p_start, GRACE_QUARTERS)
+        times[j] = (p_start + GRACE_QUARTERS, p_len - GRACE_QUARTERS)
+        claimed.update({j, k})
+
+
 def midi_schedule(
     attached: list[AttachedNote],
     *,
     appoggiatura_fraction: Fraction | None = None,
+    coule_on_beat: bool = False,
 ) -> list[tuple[Fraction, Fraction]]:
     """Return the MIDI (start, length) of every attached note, in the same order as ``attached``.
 
     An appoggiatura takes ``appoggiatura_fraction`` of its principal note, which is delayed by the
     same amount. If no principal is found, the appoggiatura stays a short grace note before the
-    beat. Same-pitch overlaps are then removed by shortening the earlier note to end where the
-    later one starts. MIDI cannot say which note-off closes which note-on when two notes of one
-    pitch overlap,
-    so every writer would pair them differently. Only notes that overlap are changed.
+    beat. With ``coule_on_beat``, a grace note that fills a descending third (a coulé), however
+    it is encoded, starts when its principal note is due and lasts ``GRACE_QUARTERS``, and the
+    principal starts that much late.
+    A tie chain (see :func:`tie_heads`) is one sound: every note of it gets the start and
+    length of the whole chain. Same-pitch overlaps are then removed by shortening the earlier note
+    to end where the later one starts. MIDI cannot say which note-off closes which note-on when
+    two notes of one pitch overlap, so every writer would pair them differently.
+    Only notes that overlap are changed.
     """
     times = [midi_times(a.note, a.quarterbeats_playthrough) for a in attached]
     claimed: set[int] = set()
+    if coule_on_beat:
+        _place_coules(attached, times, claimed)
     for k, a in enumerate(attached):
-        if a.note.get("gracenote") != "appoggiatura":
+        if a.note.get("gracenote") != "appoggiatura" or k in claimed:
             continue
         j = _principal_for(attached, k, claimed)
         if j is None:
@@ -559,8 +681,13 @@ def midi_schedule(
         times[j] = (p_start + p_len * share, p_len * (1 - share))
         claimed.update({j, k})
     _after_grace_adjust(attached, times)
+    heads = tie_heads(attached)
+    for k, head in enumerate(heads):
+        if head != k:
+            end = max(sum(times[head]), sum(times[k]))
+            times[head] = (times[head][0], end - times[head][0])
     order = sorted(
-        range(len(attached)),
+        (k for k in range(len(attached)) if heads[k] == k),
         key=lambda k: (int(attached[k].note.get("midi") or 0), times[k][0], k),
     )
     for prev, cur in itertools.pairwise(order):
@@ -570,7 +697,7 @@ def midi_schedule(
         c_start, _ = times[cur]
         if p_start + p_len > c_start > p_start:
             times[prev] = (p_start, c_start - p_start)
-    return times
+    return [times[head] for head in heads]
 
 
 def timed_notes(
@@ -578,6 +705,7 @@ def timed_notes(
     *,
     bpm: float,
     tempo_map: list[tuple[Fraction, float]] | None = None,
+    corpus: str | None = None,
 ) -> list[dict[str, Any]]:
     """Return the attached notes with ``onset_s`` and ``offset_s`` added.
 
@@ -589,16 +717,21 @@ def timed_notes(
         Tempo for the seconds conversion when ``tempo_map`` is not given.
     tempo_map : list of (Fraction, float), optional
         Printed tempo changes from :func:`read_tempo_map`. Seconds then follow those changes.
+    corpus : str, optional
+        Name of the DCML corpus folder. For the corpora in ``COULE_ON_BEAT_CORPORA`` a coulé
+        sounds on the beat (see :func:`midi_schedule`).
 
     Returns
     -------
     list of dict
-        One row per note per playthrough.
+        One row per note per playthrough. A tied continuation has ``tie_continuation`` 1 and the
+        MIDI times of the one note that sounds for the whole tie.
     """
     rows: list[dict[str, Any]] = []
     segs = _segments(tempo_map, bpm)
-    schedule = midi_schedule(attached)
-    for a, (midi_start, midi_len) in zip(attached, schedule, strict=True):
+    schedule = midi_schedule(attached, coule_on_beat=corpus in COULE_ON_BEAT_CORPORA)
+    heads = tie_heads(attached)
+    for k, (a, (midi_start, midi_len)) in enumerate(zip(attached, schedule, strict=True)):
         dur = Fraction(a.note.get("duration_qb") or 0)
         start = a.quarterbeats_playthrough
         rows.append(
@@ -616,6 +749,7 @@ def timed_notes(
                 "voice": a.note.get("voice"),
                 "gracenote": a.note.get("gracenote") or "",
                 "crosses_change": int(a.crosses_change),
+                "tie_continuation": int(heads[k] != k),
                 **{c: (a.harmony or {}).get(c) or "" for c in _LABEL_KEYS},
             }
         )
@@ -677,6 +811,7 @@ def write_midi(
     tremolo: str = "off",
     tremolos: dict[str, str] | None = None,
     tempo_map: list[tuple[Fraction, float]] | None = None,
+    corpus: str | None = None,
 ) -> Path:
     """Write the attached notes as a Standard MIDI File with the labels as lyrics.
 
@@ -696,6 +831,8 @@ def write_midi(
         notes at their speed. Repeats are MIDI-only: they have no rows in ``timed_notes``.
     tremolos : dict, optional
         Chord id to tremolo code, from :func:`read_tremolos`. Required for ``tremolo="repeat"``.
+    corpus : str, optional
+        Name of the DCML corpus folder. Give the same value as to :func:`timed_notes`.
 
     Returns
     -------
@@ -717,12 +854,13 @@ def write_midi(
         raise ValueError(msg)
     m21 = _require()
     score = m21.stream.Score()
-    schedule = midi_schedule(attached)
+    schedule = midi_schedule(attached, coule_on_beat=corpus in COULE_ON_BEAT_CORPORA)
+    heads = tie_heads(attached)
     parts: dict[int, Any] = {}
     last_label: dict[int, Any] = {}
-    for a, (start, length) in sorted(
-        zip(attached, schedule, strict=True),
-        key=lambda pair: (pair[0].quarterbeats_playthrough, pair[0].note_id),
+    for k, a, (start, length) in sorted(
+        zip(range(len(attached)), attached, schedule, strict=True),
+        key=lambda row: (row[1].quarterbeats_playthrough, row[1].note_id),
     ):
         staff = int(a.note.get("staff") or 1)
         if staff not in parts:
@@ -732,7 +870,7 @@ def write_midi(
             parts[staff] = part
         part = parts[staff]
         midi = a.note.get("midi")
-        if midi is None:
+        if midi is None or heads[k] != k:
             continue
         code = (tremolos or {}).get(str(a.note.get("chord_id"))) if tremolo == "repeat" else None
         for i, (piece_start, piece_len) in enumerate(_repeat_pieces(start, length, code)):
@@ -828,6 +966,7 @@ def write_manifest(path: str | Path, **settings: Any) -> Path:
 __all__ = [
     "APPOGGIATURA_DOTTED_FRACTION",
     "APPOGGIATURA_FRACTION",
+    "COULE_ON_BEAT_CORPORA",
     "GRACE_QUARTERS",
     "TREMOLO_MODES",
     "frames",
@@ -837,6 +976,7 @@ __all__ = [
     "seconds_map",
     "spans",
     "tempo_for_piece",
+    "tie_heads",
     "timed_notes",
     "write_manifest",
     "write_midi",
