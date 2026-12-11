@@ -133,6 +133,7 @@ def match_notes(
     counts : dict
         ``matched``, ``matched_onset_pitch`` (second pass), ``unmatched_rows``,
         ``unmatched_tokens``, and ``ambiguous`` (first-pass rows with more than one candidate).
+        A row with ``tie_continuation`` takes the match of the note that holds it.
     """
     by_pitch: dict[int, list[TokenNote]] = {}
     for t in tokens:
@@ -155,7 +156,10 @@ def match_notes(
     def closest(cands: list[TokenNote], onset: float) -> TokenNote:
         return min(cands, key=lambda t: abs(tok_ms[t.index] - onset))
 
+    held = [bool(r.get("tie_continuation")) for r in rows]
     for n, (onset, dur, pitch) in enumerate(keys):
+        if held[n]:
+            continue
         cands = [
             t
             for t in by_pitch.get(pitch, [])
@@ -171,7 +175,7 @@ def match_notes(
             matches[n] = choice.index
     first_pass = sum(m is not None for m in matches)
     for n, (onset, _, pitch) in enumerate(keys):
-        if matches[n] is not None:
+        if matches[n] is not None or held[n]:
             continue
         cands = [
             t
@@ -182,9 +186,15 @@ def match_notes(
             choice = closest(cands, onset)
             used.add(choice.index)
             matches[n] = choice.index
+    second_pass = sum(m is not None for m in matches) - first_pass
+    # A tied continuation sounds as part of its head, so it takes the head's token.
+    sounding = {keys[n]: m for n, m in enumerate(matches) if m is not None}
+    for n, key in enumerate(keys):
+        if held[n]:
+            matches[n] = sounding.get(key)
     counts = {
         "matched": sum(m is not None for m in matches),
-        "matched_onset_pitch": sum(m is not None for m in matches) - first_pass,
+        "matched_onset_pitch": second_pass,
         "unmatched_rows": sum(m is None for m in matches),
         "unmatched_tokens": len(tokens) - len(used),
         "ambiguous": ambiguous,

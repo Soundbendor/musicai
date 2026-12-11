@@ -303,3 +303,90 @@ def test_ramp_fallback_holds_after_the_span() -> None:
     assert stats["fallback"] == 1
     assert dict(new)[Fraction(8)] == pytest.approx(120.0)
     assert max(q for _, q in new) == pytest.approx(120.0)
+
+
+def test_tied_notes_sound_once() -> None:
+    from musicai.io.dcml import AttachedNote  # noqa: PLC0415
+    from musicai.io.dcml_export import midi_schedule, tie_heads, timed_notes  # noqa: PLC0415
+
+    def note(onset: str, midi: int, tied: str, voice: int = 1) -> AttachedNote:
+        return AttachedNote(
+            note_id=0,
+            playthrough=1,
+            mc=1,
+            quarterbeats_playthrough=Fraction(onset),
+            note={"midi": midi, "duration_qb": "1", "tied": tied, "staff": 1, "voice": voice},
+            harmony=None,
+            crosses_change=False,
+        )
+
+    # A three-note chain, a repeated C4 that is not tied, and a continuation with no start.
+    notes = [note("0", 60, "1"), note("1", 60, "0"), note("2", 60, "-1"), note("3", 60, "")]
+    notes.append(note("6", 62, "-1"))
+    assert tie_heads(notes) == [0, 0, 0, 3, 4]
+    schedule = midi_schedule(notes)
+    assert schedule[:3] == [(Fraction(0), Fraction(3))] * 3
+    assert schedule[3] == (Fraction(3), Fraction(1))
+    assert [r["tie_continuation"] for r in timed_notes(notes, bpm=60)] == [0, 1, 1, 0, 0]
+
+
+def test_repeated_rit_does_not_compound() -> None:
+    from musicai.io.dcml_export import ramp_tempo_map  # noqa: PLC0415
+
+    spans_ = [(Fraction(i), Fraction(i + 1), "rit") for i in (4, 8, 12)]
+    tempo_map, stats = ramp_tempo_map([(Fraction(0), 100.0)], spans_)
+    assert min(q for _, q in tempo_map) == pytest.approx(80.0)
+    assert stats["applied"] == 1
+
+
+def test_tempo_returns_at_the_barline_after_a_rit() -> None:
+    from musicai.io.dcml_export import ramp_tempo_map  # noqa: PLC0415
+
+    bars = [Fraction(i) for i in (0, 4, 8, 12, 16)]
+    spans_ = [(Fraction(i), Fraction(i + 1), "rit") for i in (1, 3, 9)]
+    tempo_map, stats = ramp_tempo_map([(Fraction(0), 100.0)], spans_, barlines=bars)
+    at = dict(tempo_map)
+    assert at[Fraction(4)] == pytest.approx(100.0)
+    assert at[Fraction(12)] == pytest.approx(100.0)
+    assert min(at.values()) >= 80.0
+    assert stats["applied"] == 2
+
+
+def test_coule_sounds_on_the_beat_only_when_asked() -> None:
+    from musicai.io.dcml import AttachedNote  # noqa: PLC0415
+    from musicai.io.dcml_export import midi_schedule, write_midi  # noqa: PLC0415
+
+    def note(onset: str, midi: int, grace: str = "") -> AttachedNote:
+        return AttachedNote(
+            note_id=0,
+            playthrough=1,
+            mc=1,
+            quarterbeats_playthrough=Fraction(onset),
+            note={"midi": midi, "duration_qb": "0" if grace else "1", "gracenote": grace,
+                  "staff": 1, "voice": 1},
+            harmony=None,
+            crosses_change=False,
+        )  # fmt: skip
+
+    # E5, grace D5, C5: a coulé. The grace is on the beat and C5 starts just after it.
+    notes = [note("0", 76), note("1", 74, "grace16"), note("1", 72)]
+    before = midi_schedule(notes)
+    after = midi_schedule(notes, coule_on_beat=True)
+    assert before[1][0] < 1
+    assert before[2][0] == 1
+    assert after[1] == (Fraction(1), Fraction(1, 16))
+    assert after[2] == (Fraction(17, 16), Fraction(15, 16))
+    # The same figure encoded as an appoggiatura is short too, not half of the C5.
+    as_appoggiatura = [note("0", 76), note("1", 74, "appoggiatura"), note("1", 72)]
+    assert midi_schedule(as_appoggiatura)[1] == (Fraction(1), Fraction(1, 2))
+    assert midi_schedule(as_appoggiatura, coule_on_beat=True) == after
+    # The MIDI writer follows the same switch.
+    import tempfile  # noqa: PLC0415
+
+    with tempfile.TemporaryDirectory() as tmp:
+        plain = write_midi(notes, Path(tmp) / "a.mid").read_bytes()
+        french = write_midi(notes, Path(tmp) / "b.mid", corpus="couperin_concerts").read_bytes()
+    assert plain != french
+    # A grace note that does not fill a descending third stays before the beat.
+    other = [note("0", 72), note("1", 74, "grace16"), note("1", 72)]
+    assert midi_schedule(other, coule_on_beat=True) == midi_schedule(other)
