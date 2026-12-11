@@ -9,8 +9,8 @@ cadence that ends each phrase (a fermata) by the root motion into it.
 Examples
 --------
 >>> from musicai.io import load_chorale
->>> labels = analyze(load_chorale("bach/bwv269"))
->>> labels[0].numeral, labels[0].key
+>>> labels = analyze(load_chorale("bach/bwv269"))      # doctest: +SKIP
+>>> labels[0].numeral, labels[0].key                   # doctest: +SKIP
 (RomanNumeral('I'), Key('G major'))
 """
 

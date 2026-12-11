@@ -1,9 +1,12 @@
+import pytest
+
 from musicai.analysis import Harmony, _cadence, analyze
 from musicai.io import load_chorale
 from musicai.theory import Cadence, RomanNumeral
 
 
 def test_analyze_chorale_gives_labeled_harmonies() -> None:
+    pytest.importorskip("music21")
     labels = analyze(load_chorale("bach/bwv269"))
     assert labels
     assert all(isinstance(h, Harmony) for h in labels)
@@ -13,6 +16,7 @@ def test_analyze_chorale_gives_labeled_harmonies() -> None:
 
 
 def test_cadences_only_at_fermatas() -> None:
+    pytest.importorskip("music21")
     labels = analyze(load_chorale("bach/bwv153.1"))
     assert all(h.fermata for h in labels if h.cadence is not None)
 
