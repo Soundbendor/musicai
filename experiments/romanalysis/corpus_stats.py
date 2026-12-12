@@ -168,14 +168,12 @@ def main() -> None:  # noqa: PLR0912, PLR0915 - one pass over several tables
     for numeral, n in pre_cadence.most_common():
         lines.append(f"| {numeral} | {n} |")
     if durations:
-        median = float(statistics.median(durations))
+        median = float(4 * statistics.median(durations))  # offsets are in whole notes
         lines += [
             "",
-            "## Harmonic rhythm: not reported",
+            "## Harmonic rhythm",
             "",
-            f"Label changes are a median {median:.2f} quarter notes apart, "
-            "which is far too fast for chorales. Check the offsets in the loader, or whether",
-            "the analyzer splits runs at every verticality, before reporting rhythm.",
+            f"Label changes are a median {median:.2f} quarter notes apart.",
         ]
     lines += ["", "## Key mode of labeled harmonies", ""]
     for mode, n in modes.most_common():

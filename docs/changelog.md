@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- `analyze` reads each chord in context (`context=True`). On 21 held-out chorales the chord
+  matches the analyst's 92% of the time (81% before). Broken chords are heard as chords. On
+  piano, quartet and song movements by composers held out from development, the chord root
+  matches 79% of the time (48% before), though chords still change more often than an
+  analyst would write them. The chord weights are fitted on chorales and art songs together.
+- New `musicai.analysis.local_keys`, which chooses local keys from the notes and chords.
+  `analyze` now uses it, so numerals follow modulations. `analyze(score, modulate=False)`
+  gives the earlier behavior. On 21 held-out Bach chorales the key matches the analyst's 88%
+  of the time (50% before). Fitted to chorales, so other textures score lower.
+
+- Change: `musicai.analysis.analyze` continues the previous harmony through a sonority with no
+  chord reading, in place of a harmony with no numeral. On 305 Bach chorales this raises
+  agreement with the When-in-Rome analyses from 84.2% to 85.6% (root), 76.7% to 77.9% (chord).
+
 ## 0.8.2 (2026-12-05)
 
 - Fix: `RomanNumeral.analyze(None, key)` raised `AttributeError`; it now returns `None`, so

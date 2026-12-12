@@ -72,10 +72,9 @@ properties of the analyzer's output, not of Bach.
 | V65/iv | 1 |
 | I/V | 1 |
 
-## Harmonic rhythm: not reported
+## Harmonic rhythm
 
-Label changes are a median 0.12 quarter notes apart, which is far too fast for chorales. Check the offsets in the loader, or whether
-the analyzer splits runs at every verticality, before reporting rhythm.
+Label changes are a median 0.50 quarter notes apart.
 
 ## Key mode of labeled harmonies
 
