@@ -249,6 +249,7 @@ def _score(t: Texture, meter: str, key: str) -> Score:
 
 
 class TestScore:
+    @settings(deadline=None)  # slow under coverage with parallel workers
     @given(textures, meters, key_names)
     def test_measures_cover_score(self, t: Texture, meter: str, key: str) -> None:
         s = _score(t, meter, key)
