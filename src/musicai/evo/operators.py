@@ -325,6 +325,9 @@ def default_mutations() -> tuple[Mutation, ...]:
 
 
 # ---------------------------------------------------------------- crossover
+_CUTS = frozenset({"any", "bar", "beat", "phrase"})
+
+
 class Crossover(abc.ABC):
     """Base class of crossovers: two parents in, two children out.
 
@@ -358,6 +361,11 @@ class OnePoint(Crossover):
         Where cuts may fall (see :meth:`FixedRhythmVoices.cut_points`); falls back to any
         note when the melody offers no such point.
 
+    Raises
+    ------
+    ValueError
+        If ``at`` is not one of the four names.
+
     Examples
     --------
     >>> from musicai.score import Voice
@@ -370,6 +378,11 @@ class OnePoint(Crossover):
 
     at: str = "bar"
     name = "one-point"
+
+    def __post_init__(self) -> None:
+        if self.at not in _CUTS:
+            msg = f"at must be one of {sorted(_CUTS)}, got {self.at!r}"
+            raise ValueError(msg)
 
     @override
     def __call__(
@@ -420,7 +433,9 @@ class Repair:
     Parameters
     ----------
     ranges : bool, default True
-        Move out-of-range pitches by octaves into their voice's range.
+        Move out-of-range pitches by octaves into their voice's range. A range narrower
+        than an octave may hold no octave of the pitch: it then takes the nearest pitch
+        the voice may sing there (:meth:`FixedRhythmVoices.candidates`).
     order : bool, default True
         At each position, reorder the free voices' pitches from high to low (removing
         crossings among them), and drop a free voice an octave when it sits above the
@@ -453,5 +468,11 @@ class Repair:
                 col.sort(key=lambda p: -p.semitones)
             if self.ranges:
                 for v, p in enumerate(col):
-                    col[v] = rs[v].clamp(p)
+                    q = rs[v].clamp(p)
+                    if q not in rs[v]:  # only when the range is narrower than an octave
+                        q = min(
+                            genome.candidates(v, i),
+                            key=lambda c: (abs(c.semitones - p.semitones), c.semitones),
+                        )
+                    col[v] = q
         return tuple(tuple(col[v] for col in cols) for v in range(genome.voices))

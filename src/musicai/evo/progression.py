@@ -171,19 +171,28 @@ class NumeralPrior:
         numeral : str
             One of ``options``.
         options : sequence of str
-            The numerals allowed.
+            The numerals allowed (not empty; a repeated numeral counts once).
 
         Returns
         -------
         float
             The probability.
 
+        Raises
+        ------
+        ValueError
+            If ``options`` is empty or does not contain ``numeral``.
+
         Examples
         --------
         >>> NumeralPrior({"I": {"=": 3}}).probability("I", "=", ("=", "V"))
         0.8
         """
-        total = sum(self.weight(previous, o) for o in options)
+        distinct = dict.fromkeys(options)
+        if numeral not in distinct:
+            msg = f"numeral {numeral!r} is not one of the options {tuple(distinct)}"
+            raise ValueError(msg)
+        total = sum(self.weight(previous, o) for o in distinct)
         return self.weight(previous, numeral) / total
 
     def choose(self, previous: str, options: Sequence[str], rng: Random) -> str:
@@ -203,11 +212,19 @@ class NumeralPrior:
         str
             The numeral drawn.
 
+        Raises
+        ------
+        ValueError
+            If ``options`` is empty.
+
         Examples
         --------
         >>> NumeralPrior({"V": {"I": 1000}}).choose("V", ("I", "vi"), Random(0))
         'I'
         """
+        if not options:
+            msg = "options must not be empty"
+            raise ValueError(msg)
         weights = [self.weight(previous, o) for o in options]
         return rng.choices(list(options), weights=weights)[0]
 
@@ -230,7 +247,7 @@ class NumeralPrior:
         Parameters
         ----------
         scores : iterable of Score
-            Four-voice scores with keys (for example Bach chorales).
+            Scores with keys and at least two voices (for example Bach chorales).
         numerals : callable, optional
             As for :class:`ProgressionVoicing`.
         smoothing : float, default 1.0
@@ -314,7 +331,8 @@ class NumeralPrior:
         Raises
         ------
         ValueError
-            If ``d`` is not a numeral prior.
+            If ``d`` is not a numeral prior, is of an unknown version, or lacks or
+            misstates its counts or smoothing.
 
         Examples
         --------
@@ -325,7 +343,20 @@ class NumeralPrior:
         if d.get("format") != "musicai-numeral-prior":
             msg = "not a MusicAI numeral prior"
             raise ValueError(msg)
-        return cls(d["counts"], float(d["smoothing"]))
+        if d.get("version", 1) != 1:
+            msg = f"unknown numeral prior version {d.get('version')!r} (this reads version 1)"
+            raise ValueError(msg)
+        counts, smoothing = d.get("counts"), d.get("smoothing")
+        if not isinstance(counts, Mapping) or not all(
+            isinstance(row, Mapping) for row in counts.values()
+        ):
+            msg = "a numeral prior needs 'counts': a mapping of mappings of numbers"
+            raise ValueError(msg)
+        try:
+            return cls(counts, float(smoothing))  # type: ignore[arg-type]
+        except TypeError as exc:
+            msg = "a numeral prior needs numbers for its counts and smoothing"
+            raise ValueError(msg) from exc
 
     def save(self, path: str | Path) -> None:
         """Write the prior to a JSON file.
@@ -507,7 +538,8 @@ class ProgressionVoicing:
     Raises
     ------
     ValueError
-        As for :class:`~musicai.evo.FixedRhythmVoices`, or if a numeral cannot be read.
+        As for :class:`~musicai.evo.FixedRhythmVoices`, or if a numeral cannot be read,
+        ``root`` is not a probability, or ``numerals`` returns nothing for a key.
 
     See Also
     --------
@@ -545,6 +577,9 @@ class ProgressionVoicing:
         if not callable(cast("object", vocab)):  # guards untyped callers
             msg = "numerals must be a function from a key to Roman numerals"
             raise TypeError(msg)
+        if not 0 <= root <= 1:
+            msg = f"root must be a probability in [0, 1], got {root}"
+            raise ValueError(msg)
         self._root = float(root)
         self._tones: dict[tuple[str, Key], tuple[PitchName, ...]] = {}
         self._cands: dict[tuple[int, str, Key], tuple[Pitch, ...]] = {}
@@ -552,7 +587,10 @@ class ProgressionVoicing:
         for i in range(self.length):
             k = self.key(i)
             top = self._base.melody_pitches[i].pitch_name
-            options = tuple(str(n) for n in vocab(k))
+            options = tuple(dict.fromkeys(str(n) for n in vocab(k)))
+            if not options:
+                msg = f"numerals returned no Roman numerals for {k}"
+                raise ValueError(msg)
             fit = tuple(n for n in options if top in self.chord_tones(n, i))
             allowed.append((fit or options) + ((HOLD,) if i else ()))
         self._allowed = tuple(allowed)
@@ -768,6 +806,9 @@ class ProgressionVoicing:
         'I'
         """
         numerals = g[0]
+        if not 0 <= i < len(numerals):
+            msg = f"position {i} is outside the genotype's {len(numerals)} positions"
+            raise IndexError(msg)
         while numerals[i] == HOLD and i > 0:
             i -= 1
         return numerals[i]
@@ -780,7 +821,8 @@ class ProgressionVoicing:
 
         The bass takes the root (with probability ``root``) or another chord tone, and
         every other free voice the chord tone nearest its previous pitch (the middle of
-        its range for a first chord), between the bass and the voice above. The root and
+        its range for a first chord), between the bass and the voice above when its range
+        allows (otherwise the nearest chord tone in its range). The root and
         third (and the seventh of a seventh chord) are then made present by moving a
         doubled voice (an upper voice if possible, else the bass), keeping the voices in
         order.
@@ -801,6 +843,11 @@ class ProgressionVoicing:
         tuple of Pitch
             One pitch per free voice, top to bottom.
 
+        Raises
+        ------
+        ValueError
+            If a voice's range holds no tone of the chord.
+
         Examples
         --------
         >>> from musicai.score import Voice
@@ -815,11 +862,12 @@ class ProgressionVoicing:
         out: list[Pitch] = [self.melody_pitches[i]] * n
         bass = n - 1
         want = tones[0] if rng.random() < self._root or len(tones) == 1 else rng.choice(tones[1:])
-        pool = [p for p in self.candidates(bass, i, numeral) if p.pitch_name == want]
-        out[bass] = _closest(pool, self._target(bass, previous), rng)
+        cands = self._in_reach(bass, i, numeral)
+        pool = [p for p in cands if p.pitch_name == want]
+        out[bass] = _closest(pool or list(cands), self._target(bass, previous), rng)
         above, low = self.melody_pitches[i], out[bass]
         for v in range(bass):
-            cands = self.candidates(v, i, numeral)
+            cands = self._in_reach(v, i, numeral)
             pool = [p for p in cands if low.semitones <= p.semitones <= above.semitones]
             out[v] = _closest(pool or list(cands), self._target(v, previous), rng)
             above = out[v]
@@ -852,6 +900,18 @@ class ProgressionVoicing:
                 out[best[1]] = best[2]
         return tuple(out)
 
+    def _in_reach(self, voice: int, i: int, numeral: str) -> tuple[Pitch, ...]:
+        """Return :meth:`candidates`, or raise if the voice's range holds no chord tone."""
+        cands = self.candidates(voice, i, numeral)
+        if not cands:
+            r = self.ranges[voice]
+            msg = (
+                f"the range of free voice {voice} ({r.low} to {r.high}) holds no tone of "
+                f"{numeral} in {self.key(i)}"
+            )
+            raise ValueError(msg)
+        return cands
+
     def _target(self, voice: int, previous: Sequence[Pitch] | None) -> Fraction:
         if previous is not None:
             return previous[voice].semitones
@@ -871,6 +931,11 @@ class ProgressionVoicing:
         ProgressionGenotype
             The same genotype with holds made consistent.
 
+        Raises
+        ------
+        ValueError
+            If the genotype starts with a hold.
+
         Examples
         --------
         >>> from musicai.score import Voice
@@ -882,6 +947,7 @@ class ProgressionVoicing:
         (Pitch('C3'), Pitch('C3'))
         """
         numerals, rows = g
+        _no_leading_hold(numerals)
         cols = [list(col) for col in zip(*rows, strict=True)]
         for i in range(1, len(numerals)):
             if numerals[i] == HOLD:
@@ -899,7 +965,7 @@ class ProgressionVoicing:
             elif lead:
                 cols.append(self.voice(i, n, cols[-1] if cols else None, rng))
             else:
-                cols.append(tuple(rng.choice(self.candidates(v, i, n)) for v in range(self.voices)))
+                cols.append(tuple(rng.choice(self._in_reach(v, i, n)) for v in range(self.voices)))
         rows = tuple(tuple(col[v] for col in cols) for v in range(self.voices))
         return tuple(numerals), rows
 
@@ -1016,14 +1082,17 @@ class ProgressionVoicing:
         >>> len(genome.decode(genome.tonic(Random(0))).voices)
         4
         """
+        _no_leading_hold(genotype[0])
         return self._base.decode(genotype[1])
 
     def encode(self, score: Score) -> ProgressionGenotype:
         """Return a score's voicings and an analysis of its chords.
 
-        Each sonority (melody plus sampled lower voices) is analyzed in the local key; a
-        chord outside the allowed numerals becomes :data:`HOLD` (or, at the start, the
-        first allowed numeral), so encoding Bach is a projection.
+        Each sonority (melody plus sampled lower voices) is analyzed in the local key and
+        read without its inversion: an inverted seventh chord (``V65``) as the seventh
+        chord (``V7``) if that is allowed, else as its triad (``V``). A chord outside the
+        allowed numerals becomes :data:`HOLD` (or, at the start, the first allowed
+        numeral), so encoding Bach is a projection.
 
         Parameters
         ----------
@@ -1048,16 +1117,33 @@ class ProgressionVoicing:
         for i in range(self.length):
             chord = Chord([self.melody_pitches[i], *(row[i] for row in rows)])
             rn = RomanNumeral.analyze(chord, self.key(i))
-            name = None if rn is None else str(rn).rstrip("0123456789") or None
-            if rn is not None and str(rn) in self.numerals(i):
-                numerals.append(str(rn))
-            elif name is not None and name in self.numerals(i):
+            allowed = self.numerals(i)
+            name = (
+                None if rn is None else next((n for n in _readings(str(rn)) if n in allowed), None)
+            )
+            if name is not None:
                 numerals.append(name)
             elif i:
                 numerals.append(HOLD)
             else:
                 numerals.append(self.numerals(0)[0])
         return tuple(numerals), rows
+
+
+_SEVENTH_FIGURES = frozenset({"7", "65", "43", "42", "2"})
+
+
+def _readings(numeral: str) -> tuple[str, ...]:
+    """Return a numeral as analyzed, then without its inversion, then as its triad."""
+    base = numeral.rstrip("0123456789")
+    seventh = (base + "7",) if numeral[len(base) :] in _SEVENTH_FIGURES else ()
+    return (numeral, *seventh, base)
+
+
+def _no_leading_hold(numerals: Sequence[str]) -> None:
+    if numerals and numerals[0] == HOLD:
+        msg = "a progression cannot start with a hold: there is no chord to hold"
+        raise ValueError(msg)
 
 
 def _closest(pool: Sequence[Pitch], target: Pitch | Fraction, rng: Random) -> Pitch:
@@ -1078,7 +1164,7 @@ def _replace(
     return genome.normalize((numerals, rows))
 
 
-def _chord_site(genome: ProgressionVoicing, g: ProgressionGenotype, rng: Random) -> int | None:
+def _chord_site(g: ProgressionGenotype, rng: Random) -> int | None:
     sites = [i for i, n in enumerate(g[0]) if n != HOLD]
     return rng.choice(sites) if sites else None
 
@@ -1160,7 +1246,7 @@ class Revoice(ProgressionMutation):
     def __call__(
         self, genome: ProgressionVoicing, g: ProgressionGenotype, rng: Random
     ) -> ProgressionGenotype:
-        i = _chord_site(genome, g, rng)
+        i = _chord_site(g, rng)
         if i is None:
             return g
         v = rng.randrange(genome.voices)
@@ -1191,7 +1277,7 @@ class Invert(ProgressionMutation):
     def __call__(
         self, genome: ProgressionVoicing, g: ProgressionGenotype, rng: Random
     ) -> ProgressionGenotype:
-        i = _chord_site(genome, g, rng)
+        i = _chord_site(g, rng)
         if i is None:
             return g
         bass = genome.voices - 1
@@ -1224,7 +1310,7 @@ class SmoothVoicing(ProgressionMutation):
     def __call__(
         self, genome: ProgressionVoicing, g: ProgressionGenotype, rng: Random
     ) -> ProgressionGenotype:
-        i = _chord_site(genome, g, rng)
+        i = _chord_site(g, rng)
         if i is None:
             return g
         prev = _column(g, i - 1) if i else None

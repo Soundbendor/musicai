@@ -37,6 +37,7 @@ from typing import Any
 
 from musicai.evo.engine import _at_least, _unit_rate
 from musicai.score.voice import Voice
+from musicai.theory._immutable import is_int
 from musicai.theory.key import Key
 
 __all__ = [
@@ -175,6 +176,12 @@ class Tree:
     node: Node
     children: tuple[Tree, ...] = ()
 
+    def __post_init__(self) -> None:
+        want = len(self.node.args) if isinstance(self.node, Primitive) else 0
+        if len(self.children) != want:
+            msg = f"{self.node.name} takes {want} children, got {len(self.children)}"
+            raise ValueError(msg)
+
     @property
     def ret(self) -> type:
         """The type the tree evaluates to."""
@@ -308,7 +315,13 @@ class PrimitiveSet:
         Parameters
         ----------
         primitive : Primitive
-            The primitive (its name must be new).
+            The primitive (its name must be new, and it must take at least one argument).
+
+        Raises
+        ------
+        ValueError
+            For a name already in use, or a primitive with no arguments (a constant: use
+            :meth:`add_terminal`).
 
         Examples
         --------
@@ -317,6 +330,12 @@ class PrimitiveSet:
         >>> [p.name for p in pset.primitives(int)]
         ['neg']
         """
+        if not primitive.args:
+            msg = (
+                f"primitive {primitive.name!r} takes no arguments; "
+                "add a constant with add_terminal instead"
+            )
+            raise ValueError(msg)
         self._register(primitive)
         self._prims.setdefault(primitive.ret, []).append(primitive)
 
@@ -448,7 +467,7 @@ class PrimitiveSet:
         >>> str(motif_primitives(Key("C major")).parse(" augment( motif , x2 ) "))
         'augment(motif, x2)'
         """
-        tree, rest = self._parse(text.replace(" ", ""))
+        tree, rest = self._parse("".join(text.split()))
         if rest:
             msg = f"unexpected text {rest!r}"
             raise ValueError(msg)
@@ -647,7 +666,9 @@ class GPConfig:
     elitism : int
         Best trees copied unchanged.
     init_depth : tuple of int
-        Depth range of the first generation (ramped half-and-half).
+        Depth range of the first generation (ramped half-and-half): two integers with
+        ``1 <= low <= high`` and ``low <= max_depth``. Depths above ``max_depth`` are
+        clipped to it.
     max_depth : int
         Children deeper than this are replaced by their first parent.
 
@@ -668,10 +689,22 @@ class GPConfig:
     def __post_init__(self) -> None:
         _at_least(self, population=1, tournament=1, generations=0, elitism=0, max_depth=1)
         _unit_rate(self, "crossover_rate")
-        lo, hi = self.init_depth
-        if not 0 <= lo <= hi:
-            msg = f"init_depth must be (low, high) with 0 <= low <= high, got {self.init_depth}"
+        depths = tuple(self.init_depth)
+        if (
+            len(depths) != 2
+            or not all(is_int(d) for d in depths)
+            or not 1 <= depths[0] <= depths[1]
+            or depths[0] > self.max_depth
+        ):
+            msg = (
+                "init_depth must be two integers (low, high) with "
+                f"1 <= low <= high and low <= max_depth, got {self.init_depth}"
+            )
             raise ValueError(msg)
+
+
+# What a tree or a fitness function may raise on a bad tree: it then scores ``-inf``.
+_FAILURES = (ValueError, TypeError, ArithmeticError, LookupError)
 
 
 @dataclass(frozen=True)
@@ -683,13 +716,14 @@ class GPResult:
     best : Tree
         The fittest tree.
     value : object
-        Its value.
+        Its value (``None`` if even the best tree fails to evaluate).
     fitness : float
         Its fitness.
     history : tuple of float
         The best fitness of each generation (the first generation first).
     evaluations : int
-        Distinct trees evaluated.
+        Distinct trees evaluated by the :class:`GeneticProgramming` object so far (the count
+        carries over when ``run`` is called again).
 
     Examples
     --------
@@ -750,12 +784,20 @@ class GeneticProgramming:
         self.pset = pset
         self.fitness = fitness
         self.inputs = dict(inputs)
+        missing = [
+            n.name
+            for n in pset._names.values()
+            if isinstance(n, Terminal) and n.is_input and n.name not in self.inputs
+        ]
+        if missing:
+            msg = f"inputs has no value for {', '.join(map(repr, missing))}"
+            raise ValueError(msg)
         self.config = config or GPConfig()
         self.rng = random.Random(seed)
         self._cache: dict[Tree, float] = {}
 
     def evaluate(self, tree: Tree) -> float:
-        """Return a tree's fitness (cached; ``-inf`` if it fails to evaluate).
+        """Return a tree's fitness (cached; ``-inf`` if it fails to evaluate or is NaN).
 
         Parameters
         ----------
@@ -774,14 +816,20 @@ class GeneticProgramming:
         >>> gp.evaluate(pset.parse("concat(motif, motif)"))
         4.0
         """
-        f = self._cache.get(tree)
+        try:
+            f = self._cache.get(tree)
+        except TypeError:  # an unhashable terminal value: score it without the cache
+            return self._score(tree)
         if f is None:
-            try:
-                f = float(self.fitness(tree.evaluate(**self.inputs)))
-            except (ValueError, TypeError, ArithmeticError):
-                f = -math.inf
-            self._cache[tree] = f
+            f = self._cache[tree] = self._score(tree)
         return f
+
+    def _score(self, tree: Tree) -> float:
+        try:
+            f = float(self.fitness(tree.evaluate(**self.inputs)))
+        except _FAILURES:
+            return -math.inf
+        return -math.inf if math.isnan(f) else f
 
     def _initial(self, k: int) -> Tree:
         lo, hi = self.config.init_depth
@@ -811,7 +859,11 @@ class GeneticProgramming:
         path, sub = self.rng.choice(tree.nodes())
         if self.rng.random() < 0.5:
             depth = max(1, self.config.max_depth - len(path))
-            new = self.pset.generate(sub.ret, self.rng, min(depth, 3))
+            # At most 3 deep, unless the smallest tree of this type is deeper.
+            limit = max(min(depth, 3), self.pset._minimum(sub.ret))
+            if limit == math.inf:  # pragma: no cover - ``sub`` itself has this type
+                return tree
+            new = self.pset.generate(sub.ret, self.rng, int(limit))
             return tree.replace(path, new)
         node = sub.node
         if isinstance(node, Terminal):
@@ -835,7 +887,8 @@ class GeneticProgramming:
         Returns
         -------
         Tree
-            The child (``a`` itself if no types match).
+            The child (``a`` itself if no types match or the child would be deeper than
+            ``max_depth``).
 
         Examples
         --------
@@ -853,7 +906,8 @@ class GeneticProgramming:
         if not sites:
             return a
         path, sub = self.rng.choice(sites)
-        return a.replace(path, self.rng.choice(donors[sub.ret]))
+        child = a.replace(path, self.rng.choice(donors[sub.ret]))
+        return child if child.depth <= self.config.max_depth else a
 
     def _select(self, pop: Sequence[tuple[float, Tree]]) -> Tree:
         k = min(self.config.tournament, len(pop))
@@ -892,9 +946,11 @@ class GeneticProgramming:
             pop = sorted(((self.evaluate(t), t) for t in nxt), key=lambda x: -x[0])
             history.append(pop[0][0])
         best_f, best = pop[0]
-        return GPResult(
-            best, best.evaluate(**self.inputs), best_f, tuple(history), len(self._cache)
-        )
+        try:
+            value = best.evaluate(**self.inputs)
+        except _FAILURES:
+            value = None
+        return GPResult(best, value, best_f, tuple(history), len(self._cache))
 
 
 # ---------------------------------------------------------------- DEAP
@@ -934,7 +990,7 @@ def to_deap(pset: PrimitiveSet, name: str = "MAIN") -> Any:
     except ImportError as exc:  # pragma: no cover - depends on the environment
         msg = "DEAP is needed for this; install it with `pip install musicai[evo]`"
         raise ImportError(msg) from exc
-    inputs = [t for ts in pset._terms.values() for t in ts if t.is_input]
+    inputs = [t for t in pset._names.values() if isinstance(t, Terminal) and t.is_input]
     dset = gp.PrimitiveSetTyped(name, [t.ret for t in inputs], pset.ret)
     dset.renameArguments(**{f"ARG{k}": t.name for k, t in enumerate(inputs)})
     for prims in pset._prims.values():

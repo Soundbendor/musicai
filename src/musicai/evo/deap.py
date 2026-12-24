@@ -12,8 +12,9 @@ import random
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from musicai.evo.engine import _operators
 from musicai.evo.genome import FixedRhythmVoices, Genotype
-from musicai.evo.operators import Crossover, Mutation, OnePoint, Repair, default_mutations
+from musicai.evo.operators import Crossover, Mutation, Repair
 from musicai.score.score import Score
 
 __all__ = ["run", "toolbox"]
@@ -52,7 +53,7 @@ def toolbox(
     *,
     mutations: Sequence[Mutation] | None = None,
     crossover: Crossover | None = None,
-    repair: Repair | None = Repair(),  # noqa: B008 - immutable default
+    repair: Repair | str | None = "default",
     tournament: int = 3,
     init: str = "harmonic",
     rng: random.Random | None = None,
@@ -72,8 +73,9 @@ def toolbox(
         :func:`~musicai.evo.default_mutations`).
     crossover : Crossover, optional
         Default ``OnePoint("bar")``.
-    repair : Repair or None, optional
-        Applied after every operator.
+    repair : Repair, None or "default", default "default"
+        Applied after every operator (``"default"`` is ``Repair()``, as in
+        :class:`~musicai.evo.GeneticAlgorithm`).
     tournament : int, default 3
         Tournament size of ``toolbox.select``.
     init : {"harmonic", "tonic", "random"}, default "harmonic"
@@ -91,6 +93,9 @@ def toolbox(
     ------
     ImportError
         If DEAP is not installed.
+    ValueError
+        If ``mutations`` is empty, ``tournament`` is below 1, or ``init`` or ``repair`` is
+        unknown.
 
     Examples
     --------
@@ -105,8 +110,10 @@ def toolbox(
     deap = _require()
     _, individual_cls = _classes()
     rng = rng or random.Random()
-    ops = tuple(mutations) if mutations is not None else default_mutations()
-    cx = crossover or OnePoint("bar")
+    ops, cx, fixer = _operators(genome, mutations, crossover, repair)
+    if tournament < 1:
+        msg = f"tournament must be at least 1, got {tournament}"
+        raise ValueError(msg)
     cache: dict[Genotype, float] = {}
     draw = {"harmonic": genome.harmonic, "tonic": genome.tonic, "random": genome.random}
     if init not in draw:
@@ -114,7 +121,7 @@ def toolbox(
         raise ValueError(msg)
 
     def fix(g: Genotype) -> Genotype:
-        return g if repair is None else repair(genome, g, rng)
+        return g if fixer is None else fixer(genome, g, rng)
 
     def make() -> Any:
         return individual_cls([list(v) for v in fix(draw[init](rng))])
@@ -189,6 +196,19 @@ def run(
     logbook : deap.tools.Logbook
         Per-generation statistics (``max``, ``avg``).
 
+    Raises
+    ------
+    ImportError
+        If DEAP is not installed.
+    ValueError
+        If ``population`` is below 1, ``generations`` is negative, ``cxpb`` or ``mutpb`` is
+        outside [0, 1], or :func:`toolbox` rejects a setting.
+
+    Notes
+    -----
+    A seeded run calls ``random.seed(seed)``: it resets Python's global random state, so
+    code that draws from :mod:`random` afterward is affected.
+
     Examples
     --------
     >>> from musicai.score import Voice
@@ -200,6 +220,16 @@ def run(
     4
     """
     deap = _require()
+    if population < 1:
+        msg = f"population must be at least 1, got {population}"
+        raise ValueError(msg)
+    if generations < 0:
+        msg = f"generations must be at least 0, got {generations}"
+        raise ValueError(msg)
+    for name, rate in (("cxpb", cxpb), ("mutpb", mutpb)):
+        if not 0 <= rate <= 1:
+            msg = f"{name} must be in [0, 1], got {rate}"
+            raise ValueError(msg)
     if seed is not None:
         random.seed(seed)
     tb = toolbox(genome, fitness, rng=random.Random(seed), **kwargs)

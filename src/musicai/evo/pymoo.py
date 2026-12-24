@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import math
 import random
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -219,14 +219,17 @@ def run(
     genome : FixedRhythmVoices or ProgressionVoicing
         The representation.
     objectives : mapping of str to callable
-        Named objectives, each ``score -> float``, all minimized.
+        Named objectives, each ``score -> float``, all minimized. A score for which any
+        objective is NaN is searched as the worst possible (a large penalty on every
+        objective), so it never stops the run and never enters the front beside a score
+        with finite values.
     population : int, default 100
         Population size.
     generations : int, default 200
         Generations to run.
     algorithm : {"nsga2", "nsga3"}, default "nsga2"
         The pymoo algorithm (NSGA-III uses Das-Dennis reference directions with about
-        ``population`` points).
+        ``population`` points, and needs at least two objectives).
     mutations : sequence of Mutation, optional
         One is drawn uniformly per mutated child (default: the genome's defaults, as in
         :class:`~musicai.evo.GeneticAlgorithm`).
@@ -255,7 +258,9 @@ def run(
     ImportError
         If pymoo is not installed.
     ValueError
-        For an unknown ``algorithm``, ``init`` or ``repair``, or no objectives.
+        For an unknown ``algorithm``, ``init`` or ``repair``, no objectives, NSGA-III with
+        one objective, ``population`` or ``generations`` below 1, or a ``crossover_rate``
+        outside [0, 1].
 
     Examples
     --------
@@ -281,6 +286,7 @@ def run(
     if not names:
         msg = "give at least one objective"
         raise ValueError(msg)
+    _check(population, generations, crossover_rate)
     funcs = tuple(objectives[n] for n in names)
     ops, cx, repair = _operators(genome, mutations, crossover, repair)
     if init not in ("harmonic", "tonic", "random"):
@@ -320,7 +326,9 @@ def run(
             super().__init__(n_var=1, n_obj=len(names))
 
         def _evaluate(self, x: Any, out: dict[str, Any], *args: Any, **kwargs: Any) -> None:
-            out["F"] = list(evaluate(x[0]))
+            f = evaluate(x[0])
+            # NaN would poison pymoo's sorting: such a score is worst on every objective.
+            out["F"] = [_PENALTY] * len(f) if _has_nan(f) else list(f)
 
     class _Sampling(Sampling):  # type: ignore[misc]
         def _do(self, problem: Any, n_samples: int, *args: Any, **kwargs: Any) -> Any:
@@ -364,8 +372,27 @@ def run(
         if score not in seen:  # one solution per distinct score
             f = evaluate(g)
             seen[score] = Solution(score, g, dict(zip(names, f, strict=True)))
-    sols = sorted(seen.values(), key=lambda s: tuple(s.objectives[n] for n in names))
+    found = [s for s in seen.values() if not _has_nan(s.objectives.values())]
+    sols = sorted(found or seen.values(), key=lambda s: tuple(s.objectives[n] for n in names))
     return Front(tuple(sols), names, generations, len(cache))
+
+
+def _check(population: int, generations: int, crossover_rate: float) -> None:
+    """Raise unless the run settings are usable."""
+    for setting, count in (("population", population), ("generations", generations)):
+        if count < 1:
+            msg = f"{setting} must be at least 1, got {count}"
+            raise ValueError(msg)
+    if not 0 <= crossover_rate <= 1:
+        msg = f"crossover_rate must be in [0, 1], got {crossover_rate}"
+        raise ValueError(msg)
+
+
+_PENALTY = 1e30  # stands in for a NaN objective: finite, so pymoo's arithmetic stays clean
+
+
+def _has_nan(values: Iterable[float]) -> bool:
+    return any(math.isnan(v) for v in values)
 
 
 def _algorithm(name: str, population: int, n_obj: int, common: dict[str, Any]) -> Any:
@@ -387,6 +414,9 @@ def _algorithm(name: str, population: int, n_obj: int, common: dict[str, Any]) -
 
 def _partitions(n_obj: int, population: int) -> int:
     """Return the most Das-Dennis partitions giving at most ``population`` directions."""
+    if n_obj < 2:  # one direction whatever the partitions: the loop below would not end
+        msg = f"nsga3 needs at least 2 objectives, got {n_obj}"
+        raise ValueError(msg)
     p = 1
     while math.comb(p + 1 + n_obj - 1, n_obj - 1) <= population:
         p += 1

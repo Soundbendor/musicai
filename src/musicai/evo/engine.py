@@ -167,6 +167,14 @@ def _unit_rate(config: object, name: str) -> None:
         raise ValueError(msg)
 
 
+_MAX_EXP = 700.0  # math.exp overflows a little above 709
+
+
+def _rank(ind: Individual) -> float:
+    """Return the sort key of an individual: its fitness, with NaN below everything."""
+    return -math.inf if math.isnan(ind.fitness) else ind.fitness
+
+
 @dataclass(frozen=True)
 class Individual:
     """A genotype, its fitness and (with self-adaptation) its operator rates.
@@ -200,7 +208,8 @@ class GenerationStats:
     generation : int
         The generation (0 is the initial population).
     best, mean : float
-        Best and mean fitness.
+        Best and mean fitness. Individuals with a NaN fitness are left out of both (each
+        is NaN only when the whole generation is).
     rates : tuple of float
         Mean probability of each mutation operator across the population.
 
@@ -231,11 +240,14 @@ class Result:
     history : tuple of GenerationStats
         One entry per generation, the initial one first.
     evaluations : int
-        Distinct genotypes evaluated (repeats are served from a cache).
+        Distinct genotypes evaluated (repeats are served from a cache). The count is the
+        size of the algorithm's cache, so it includes genotypes passed to
+        :meth:`GeneticAlgorithm.evaluate` by hand and those of earlier calls of
+        :meth:`GeneticAlgorithm.run` on the same object.
     operators : tuple of str
         Names of the mutation operators, matching each entry of ``rates``.
     population : tuple of Individual
-        The final generation, best first.
+        The final generation, best first (individuals with a NaN fitness last).
 
     Examples
     --------
@@ -364,14 +376,17 @@ class GeneticAlgorithm:
 
     def _select(self, pop: Sequence[Individual]) -> Individual:
         k = min(self.config.tournament, len(pop))
-        return max(self.rng.sample(pop, k), key=lambda ind: ind.fitness)
+        return max(self.rng.sample(pop, k), key=_rank)
 
     def _perturb(self, rates: tuple[float, ...]) -> tuple[float, ...]:
         if not self.config.adaptive:
             return rates
         tau, lo = self.config.tau, self.config.min_rate
-        raw = [max(r * math.exp(tau * self.rng.gauss(0, 1)), lo) for r in rates]
+        # The exponent is capped so a very large tau cannot overflow math.exp.
+        raw = [max(r * math.exp(min(tau * self.rng.gauss(0, 1), _MAX_EXP)), lo) for r in rates]
         total = sum(raw)
+        if not 0 < total < math.inf:  # every rate underflowed to 0, or the sum overflowed
+            return rates
         return tuple(r / total for r in raw)
 
     def _mutate(self, g: Any, rates: tuple[float, ...]) -> Any:
@@ -389,7 +404,9 @@ class GeneticAlgorithm:
     def _stats(gen: int, pop: Sequence[Individual]) -> GenerationStats:
         n = len(pop)
         rates = tuple(sum(ind.rates[j] for ind in pop) / n for j in range(len(pop[0].rates)))
-        return GenerationStats(gen, pop[0].fitness, sum(i.fitness for i in pop) / n, rates)
+        finite = [ind.fitness for ind in pop if not math.isnan(ind.fitness)]
+        mean = sum(finite) / len(finite) if finite else math.nan
+        return GenerationStats(gen, pop[0].fitness, mean, rates)
 
     # ---------------------------------------------------------------- loop
     def run(self, callback: Callable[[GenerationStats], object] | None = None) -> Result:
@@ -404,6 +421,16 @@ class GeneticAlgorithm:
         -------
         Result
             The best score found and the run's history.
+
+        Notes
+        -----
+        A NaN fitness never stops the run: such an individual ranks below every other, loses
+        every tournament against a finite one, is never kept as an elite and is the returned
+        best only when the whole final generation is NaN.
+
+        A second call continues from the first: the random stream goes on where it stopped
+        and the fitness cache is kept, so ``Result.evaluations`` counts both runs. Build a new
+        :class:`GeneticAlgorithm` for an independent run.
 
         Examples
         --------
@@ -423,14 +450,14 @@ class GeneticAlgorithm:
         for _ in range(cfg.population):
             g = self._initial()
             pop.append(Individual(g, self.evaluate(g), self._perturb(uniform)))
-        pop.sort(key=lambda ind: -ind.fitness)
+        pop.sort(key=_rank, reverse=True)
         history = [self._stats(0, pop)]
         if callback is not None:
             callback(history[-1])
         for gen in range(1, cfg.generations + 1):
             if pop[0].fitness >= cfg.target:
                 break
-            nxt = list(pop[: cfg.elitism])
+            nxt = [ind for ind in pop[: cfg.elitism] if not math.isnan(ind.fitness)]
             while len(nxt) < cfg.population:
                 a, b = self._select(pop), self._select(pop)
                 if self.rng.random() < cfg.crossover_rate:
@@ -440,7 +467,7 @@ class GeneticAlgorithm:
                 nxt.append(self._child(ga, a.rates))
                 if len(nxt) < cfg.population:
                     nxt.append(self._child(gb, b.rates))
-            pop = sorted(nxt, key=lambda ind: -ind.fitness)
+            pop = sorted(nxt, key=_rank, reverse=True)
             history.append(self._stats(gen, pop))
             if callback is not None:
                 callback(history[-1])

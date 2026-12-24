@@ -33,11 +33,12 @@ whole algorithm:
 from __future__ import annotations
 
 import abc
+import math
 import random
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
-from typing import ClassVar, override
+from typing import Any, ClassVar, override
 
 from musicai.evo.genome import _triad_names
 from musicai.fitness.donnelly2011 import PAPER_RANGES, donnelly2011_rules
@@ -46,6 +47,7 @@ from musicai.score.ranges import VoiceRange
 from musicai.score.score import Part, Score
 from musicai.score.voice import Voice
 from musicai.theory import Duration, Key, Pitch
+from musicai.theory._immutable import is_int
 
 __all__ = [
     "OPERATORS",
@@ -98,7 +100,12 @@ class FreeParts:
     unit : Fraction, default 1/8
         The length of one duration unit (an eighth note).
     longest : int, default 8
-        The longest note, in units (a whole note).
+        The longest note, in units (a whole note); at least 2.
+
+    Raises
+    ------
+    ValueError
+        If ``unit`` is not positive or ``longest`` is not an integer of at least 2.
 
     Examples
     --------
@@ -123,6 +130,12 @@ class FreeParts:
         self.ranges = tuple(ranges)
         self.key = key if isinstance(key, Key) else Key(key)
         self.unit = Fraction(unit)
+        if self.unit <= 0:
+            msg = f"unit must be positive, got {unit}"
+            raise ValueError(msg)
+        if not is_int(longest) or longest < 2:
+            msg = f"longest must be an integer of at least 2 units, got {longest}"
+            raise ValueError(msg)
         self.longest = longest
         lo = min(r.low for r in self.ranges)
         hi = max(r.high for r in self.ranges)
@@ -298,8 +311,9 @@ class FreeParts:
         Raises
         ------
         ValueError
-            If an event is not a single note, or a duration is not a whole number of
-            units.
+            If an event is not a single note, a duration is not a whole number of
+            units or is longer than ``longest``, or a pitch is outside the key's scale
+            (:attr:`scale`), where the mutation rules cannot move it.
 
         Examples
         --------
@@ -315,6 +329,15 @@ class FreeParts:
                 units = e.duration.value / self.unit
                 if not isinstance(e, Note) or units.denominator != 1:
                     msg = f"cannot encode {e!r} as a whole number of units"
+                    raise ValueError(msg)
+                if not 1 <= units <= self.longest:
+                    msg = f"cannot encode {e!r}: {units} units is not in 1..longest={self.longest}"
+                    raise ValueError(msg)
+                if e.pitch.semitones not in self._index:
+                    msg = (
+                        f"cannot encode {e!r}: its pitch is not in the scale of {self.key} "
+                        f"from {self.scale[0]} to {self.scale[-1]}"
+                    )
                     raise ValueError(msg)
                 genes.append((e.pitch, int(units)))
             out.append(tuple(genes))
@@ -649,6 +672,10 @@ class DeleteNote(MutationRule):
 class MergeNotes(MutationRule):
     """11. Merge: two equal consecutive pitches become one note (at most a whole note).
 
+    When the two notes together are longer than ``FreeParts.longest``, the merged note
+    is cut to that length, so the part becomes shorter (in the example, 12 units become
+    8).
+
     Examples
     --------
     >>> MergeNotes().apply(FreeParts(), 0, ((Pitch("C5"), 6),) * 2, random.Random(0))
@@ -842,6 +869,13 @@ class Config:
     min_generations : int, default 1
         Generations to run before the tolerance is checked.
 
+    Raises
+    ------
+    ValueError
+        If a count is too small, a fraction is outside its range, ``cull`` leaves no
+        one to breed from, ``operator_rates`` is not four non-negative numbers with a
+        positive sum, or ``step`` is negative.
+
     Examples
     --------
     >>> Config().population, Config().operator_rates
@@ -857,6 +891,40 @@ class Config:
     tolerance: float = 0.01
     max_generations: int = 200
     min_generations: int = 1
+
+    def __post_init__(self) -> None:
+        _check_settings(self)
+        if not 0 <= self.step < math.inf:
+            msg = f"step must be non-negative and finite, got {self.step}"
+            raise ValueError(msg)
+        if not is_int(self.max_generations) or self.max_generations < 0:
+            msg = f"max_generations must be a non-negative integer, got {self.max_generations}"
+            raise ValueError(msg)
+
+
+def _check_settings(config: Any) -> None:
+    """Raise unless the settings shared with ``musicai.evo.revisited.Config`` are usable."""
+    for name in ("population", "tournament"):
+        value = getattr(config, name)
+        if not is_int(value) or value < 1:
+            msg = f"{name} must be a positive integer, got {value}"
+            raise ValueError(msg)
+    if not 0 <= config.elite <= 1:
+        msg = f"elite must be in [0, 1], got {config.elite}"
+        raise ValueError(msg)
+    if not 0 <= config.cull < 1 or round(config.cull * config.population) >= config.population:
+        msg = (
+            f"cull must be in [0, 1) and leave someone to breed from, got {config.cull} "
+            f"for a population of {config.population}"
+        )
+        raise ValueError(msg)
+    rates = tuple(config.operator_rates)
+    if len(rates) != len(OPERATORS) or not all(0 <= r < math.inf for r in rates) or sum(rates) <= 0:
+        msg = (
+            f"operator_rates must be {len(OPERATORS)} non-negative numbers with a positive "
+            f"sum, got {config.operator_rates}"
+        )
+        raise ValueError(msg)
 
 
 @dataclass(frozen=True)
@@ -994,7 +1062,8 @@ def run(  # noqa: PLR0915 - one loop, kept together to read like the paper
     seed : int, optional
         Seed of a private :class:`random.Random`.
     callback : callable, optional
-        Called with each :class:`Generation`.
+        Called with each :class:`Generation`. Its return value is ignored (the run stops
+        by ``tolerance`` or ``max_generations`` only).
 
     Returns
     -------
@@ -1019,6 +1088,8 @@ def run(  # noqa: PLR0915 - one loop, kept together to read like the paper
         f = cache.get(g)
         if f is None:
             f = float(fitness(genome.decode(g)))
+            if math.isnan(f):  # a NaN would sort anywhere: rank it last
+                f = -math.inf
             cache[g] = f
         return f
 

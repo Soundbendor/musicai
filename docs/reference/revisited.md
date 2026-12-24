@@ -33,6 +33,7 @@ fixed budget of generations. See {doc}`/user_guide/revisiting_2011` for the expe
 
    revisited_rules
    HarmonicCadence
+   AdjacentCrossing
 ```
 
 ## Genetic algorithm (`musicai.evo.revisited`)

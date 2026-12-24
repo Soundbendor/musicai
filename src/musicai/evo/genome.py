@@ -132,7 +132,8 @@ class FixedRhythmVoices:
     Raises
     ------
     ValueError
-        If the melody has chords, or has no notes.
+        If the melody has chords or has no notes, if no range is given, if the names do
+        not match the ranges, or if a range holds no tone of a key of the melody.
 
     See Also
     --------
@@ -180,8 +181,13 @@ class FixedRhythmVoices:
         self._names = (
             tuple(names)
             if names is not None
-            else tuple((r.name or f"Voice {k + 2}").capitalize() for k, r in enumerate(ranges))
+            else tuple(
+                (r.name or f"Voice {k + 2}").capitalize() for k, r in enumerate(self._ranges)
+            )
         )
+        if not self._ranges:
+            msg = "give at least one range (one per free voice)"
+            raise ValueError(msg)
         if len(self._names) != len(self._ranges):
             msg = "give one name per range"
             raise ValueError(msg)
@@ -202,6 +208,9 @@ class FixedRhythmVoices:
             for k in self._keys:
                 if (v, k) not in cache:
                     cache[v, k] = rng.pitches(k)
+                    if not cache[v, k]:
+                        msg = f"range {rng!r} of free voice {v} holds no pitch of {k}"
+                        raise ValueError(msg)
                 row.append(cache[v, k])
             table.append(tuple(row))
         self._candidates = tuple(table)

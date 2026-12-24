@@ -36,6 +36,7 @@ from musicai.evo.genome import FixedRhythmVoices
 from musicai.evo.progression import ProgressionVoicing
 from musicai.fitness.context import Context
 from musicai.score.score import Score
+from musicai.theory._immutable import is_int
 
 __all__ = [
     "Archive",
@@ -59,15 +60,22 @@ class Descriptor:
     func : callable
         ``func(context) -> float``, read from the analyzed score.
     low, high : float
-        The range cut into bins; values outside are put in the first or last bin.
+        The range cut into bins (both finite); values outside, infinite ones included, are
+        put in the first or last bin.
     bins : int
         The number of cells along this axis.
+
+    Raises
+    ------
+    ValueError
+        If ``bins`` is not a positive integer, a bound is not finite, or ``high`` is not
+        above ``low``.
 
     Examples
     --------
     >>> d = Descriptor("notes", lambda ctx: float(len(ctx.verticalities)), 0, 8, 4)
-    >>> d.bin(-1.0), d.bin(3.0), d.bin(100.0)
-    (0, 1, 3)
+    >>> d.bin(-1.0), d.bin(3.0), d.bin(100.0), d.bin(math.inf)
+    (0, 1, 3, 3)
     """
 
     name: str
@@ -77,8 +85,11 @@ class Descriptor:
     bins: int
 
     def __post_init__(self) -> None:
-        if self.bins < 1 or not self.high > self.low:
+        if not is_int(self.bins) or self.bins < 1 or not self.high > self.low:
             msg = f"need bins >= 1 and high > low, got {self.bins}, {self.low}, {self.high}"
+            raise ValueError(msg)
+        if not (math.isfinite(self.low) and math.isfinite(self.high)):
+            msg = f"low and high must be finite, got {self.low}, {self.high}"
             raise ValueError(msg)
 
     def bin(self, value: float) -> int:
@@ -99,8 +110,10 @@ class Descriptor:
         >>> Descriptor("x", lambda ctx: 0.0, 0, 1, 10).bin(0.55)
         5
         """
-        if math.isnan(value):
+        if math.isnan(value) or value <= self.low:
             return 0
+        if value >= self.high:
+            return self.bins - 1
         k = math.floor((value - self.low) / (self.high - self.low) * self.bins)
         return min(max(k, 0), self.bins - 1)
 
@@ -232,6 +245,11 @@ class Archive:
     descriptors : sequence of Descriptor
         The axes.
 
+    Raises
+    ------
+    ValueError
+        If two descriptors share a name.
+
     Examples
     --------
     >>> a = Archive([Descriptor("x", lambda ctx: 0.0, 0, 1, 2)])
@@ -243,6 +261,11 @@ class Archive:
 
     def __init__(self, descriptors: Sequence[Descriptor]) -> None:
         self.descriptors = tuple(descriptors)
+        names = [d.name for d in self.descriptors]
+        repeated = sorted({n for n in names if names.count(n) > 1})
+        if repeated:
+            msg = f"descriptor names must be distinct, got {repeated} more than once"
+            raise ValueError(msg)
         self._cells: dict[tuple[int, ...], Elite] = {}
 
     def cell(self, values: Sequence[float]) -> tuple[int, ...]:
@@ -271,7 +294,7 @@ class Archive:
         Parameters
         ----------
         elite : Elite
-            The candidate.
+            The candidate. One with a NaN fitness is never stored.
 
         Returns
         -------
@@ -284,6 +307,8 @@ class Archive:
         >>> a.add(Elite("g", 0.1, (0.0,), 1)), a.add(Elite("h", 0.2, (0.0,), 2))
         (True, True)
         """
+        if math.isnan(elite.fitness):
+            return False
         c = self.cell(elite.descriptors)
         old = self._cells.get(c)
         if old is None or elite.fitness > old.fitness:
@@ -369,6 +394,12 @@ class MapElites:
     seed : int, optional
         Seeds the search.
 
+    Raises
+    ------
+    ValueError
+        If no descriptor is given, two share a name, ``init`` or ``repair`` is unknown,
+        ``mutations`` is empty, or ``crossover_rate`` is outside [0, 1].
+
     See Also
     --------
     musicai.evo.GeneticAlgorithm : A single best harmonization instead of an archive.
@@ -409,11 +440,15 @@ class MapElites:
         self.mutations, self.crossover, self.repair = _operators(
             genome, mutations, crossover, repair
         )
+        if not 0 <= crossover_rate <= 1:
+            msg = f"crossover_rate must be in [0, 1], got {crossover_rate}"
+            raise ValueError(msg)
         self.crossover_rate = crossover_rate
         self.init = init
         self.rng = random.Random(seed)
         self.archive = Archive(descriptors)
-        self._seen: set[Any] = set()
+        self._seen: set[Any] = set()  # genotypes evaluated
+        self._offered: set[Any] = set()  # genotypes offered to the archive
 
     @property
     def evaluations(self) -> int:
@@ -453,7 +488,9 @@ class MapElites:
         return Elite(genotype, float(self.fitness(score)), values, len(self._seen))
 
     def _offer(self, g: Any) -> None:
-        if g not in self._seen:
+        # Tracked apart from ``_seen``: a genotype evaluated by hand has not been offered.
+        if g not in self._offered:
+            self._offered.add(g)
             self.archive.add(self.evaluate(g))
 
     def run(self, iterations: int = 1000, batch: int = 20, initial: int | None = None) -> Archive:
@@ -502,6 +539,10 @@ class MapElites:
                 self._offer(self._fix(draw(self.rng)))
         for _ in range(iterations):
             elites = self.archive.elites()
+            if not elites:  # nothing stored yet (every fitness so far was NaN): draw afresh
+                for _ in range(batch):
+                    self._offer(self._fix(draw(self.rng)))
+                continue
             for _ in range(batch):
                 g = self.rng.choice(elites).genotype
                 if len(elites) > 1 and self.rng.random() < self.crossover_rate:

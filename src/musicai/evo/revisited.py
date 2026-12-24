@@ -30,6 +30,7 @@ changes:
 
 from __future__ import annotations
 
+import math
 import random
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -39,6 +40,7 @@ from musicai.evo.donnelly2011 import (
     Chromosome,
     FreeParts,
     MutationRule,
+    _check_settings,
     crossover,
     duplication,
     inversion,
@@ -46,6 +48,7 @@ from musicai.evo.donnelly2011 import (
 )
 from musicai.fitness.revisited import revisited_rules
 from musicai.score.score import Score
+from musicai.theory._immutable import is_int
 
 __all__ = ["Config", "Generation", "Result", "match_probabilities", "run"]
 
@@ -61,7 +64,8 @@ class Config:
     generations : int, default 80
         Generations to run after the first population.
     elite : float, default 0.1
-        Fraction of the best copied unchanged into the next generation.
+        Fraction of the best copied unchanged into the next generation (at least one
+        individual whenever it is above 0).
     cull : float, default 0.1
         Fraction of the weakest removed before breeding.
     tournament : int, default 2
@@ -75,9 +79,15 @@ class Config:
     adaptation : float, default 0.3
         How far the probabilities move toward their targets each generation.
     floor : float, default 0.05
-        The smallest probability any operator or rule can fall to.
+        The smallest probability any operator or rule can fall to (below 1/11, one
+        over the number of mutation rules).
     patience : int or None, default None
         Stop early once the best fitness has not improved for this many generations.
+
+    Raises
+    ------
+    ValueError
+        If a setting is outside its range.
 
     Examples
     --------
@@ -99,6 +109,20 @@ class Config:
     def __post_init__(self) -> None:
         if self.credit not in ("matching", "none"):
             msg = f"credit must be 'matching' or 'none', not {self.credit!r}"
+            raise ValueError(msg)
+        _check_settings(self)
+        if not is_int(self.generations) or self.generations < 0:
+            msg = f"generations must be a non-negative integer, got {self.generations}"
+            raise ValueError(msg)
+        if not 0 <= self.adaptation <= 1:
+            msg = f"adaptation must be in [0, 1], got {self.adaptation}"
+            raise ValueError(msg)
+        most = max(len(OPERATORS), len(mutation_rules()))
+        if not 0 <= self.floor < 1 / most:
+            msg = f"floor must be in [0, 1/{most}), got {self.floor}"
+            raise ValueError(msg)
+        if self.patience is not None and (not is_int(self.patience) or self.patience < 1):
+            msg = f"patience must be None or a positive integer, got {self.patience}"
             raise ValueError(msg)
 
 
@@ -151,7 +175,8 @@ class Result:
     fitness : float
         Its fitness.
     history : tuple of Generation
-        One entry per generation.
+        One entry per generation, starting with the initial population (generation 0),
+        so it has ``generations + 1`` entries.
     evaluations : int
         Distinct chromosomes evaluated.
 
@@ -200,6 +225,12 @@ def match_probabilities(
     tuple of float
         The new probabilities, summing to 1.
 
+    Raises
+    ------
+    ValueError
+        If a reward is negative or not finite, ``adaptation`` is outside ``[0, 1]``, or
+        ``floor`` is negative or above ``1 / K``.
+
     Examples
     --------
     >>> [round(p, 3) for p in match_probabilities([0.5, 0.5], [3.0, 1.0], 1.0, 0.1)]
@@ -207,6 +238,15 @@ def match_probabilities(
     >>> match_probabilities([0.5, 0.5], [0.0, 0.0], 1.0, 0.1)
     (0.5, 0.5)
     """
+    if not all(0 <= q < math.inf for q in rewards):
+        msg = f"every reward must be non-negative and finite, got {tuple(rewards)}"
+        raise ValueError(msg)
+    if not 0 <= adaptation <= 1:
+        msg = f"adaptation must be in [0, 1], got {adaptation}"
+        raise ValueError(msg)
+    if not 0 <= floor * len(rates) <= 1:
+        msg = f"floor must be in [0, 1/{len(rates)}], got {floor}"
+        raise ValueError(msg)
     total = sum(rewards)
     if total <= 0:
         return tuple(rates)
@@ -265,6 +305,8 @@ def run(  # noqa: PLR0915 - one loop, kept together to read like the 2011 GA
         f = cache.get(g)
         if f is None:
             f = float(fitness(genome.decode(g)))
+            if math.isnan(f):  # a NaN would sort anywhere: rank it last
+                f = -math.inf
             cache[g] = f
         return f
 
@@ -279,7 +321,7 @@ def run(  # noqa: PLR0915 - one loop, kept together to read like the 2011 GA
         return callback is not None and callback(history[-1]) is True
 
     stop = record(0, [0.0] * len(OPERATORS))
-    n_elite = round(cfg.elite * cfg.population)
+    n_elite = max(1, round(cfg.elite * cfg.population)) if cfg.elite > 0 else 0
     n_keep = cfg.population - round(cfg.cull * cfg.population)
     since = 0
     for gen in range(1, cfg.generations + 1):
