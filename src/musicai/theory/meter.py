@@ -25,12 +25,13 @@ from bisect import bisect_right
 from collections.abc import Mapping
 from fractions import Fraction
 
-from musicai.theory._immutable import Immutable
+from musicai.theory._immutable import Immutable, as_int
 from musicai.theory.duration import (
     Duration,
     NotatedValue,
     Offset,
     _candidates,
+    _check_max_dots,
     _spell_free,
 )
 
@@ -54,7 +55,7 @@ class TimeSymbol(enum.Enum):
     SINGLE_NUMBER = "single-number"
 
 
-_TS_RE = re.compile(r"^\s*(?P<num>\d+(?:\s*\+\s*\d+)*)\s*/\s*(?P<den>\d+)\s*$")
+_TS_RE = re.compile(r"^\s*(?P<num>[0-9]+(?:\s*\+\s*[0-9]+)*)\s*/\s*(?P<den>[0-9]+)\s*$")
 
 
 class TimeSignature(Immutable):
@@ -97,6 +98,13 @@ class TimeSignature(Immutable):
         symbol: TimeSymbol = TimeSymbol.NORMAL,
     ) -> None:
         parts = (numerator,) if isinstance(numerator, int) else tuple(numerator)
+        for p in parts:
+            as_int(p, what="numerator")
+        as_int(denominator, what="denominator")
+        given: object = symbol
+        if not isinstance(given, TimeSymbol):
+            msg = f"symbol must be a TimeSymbol, not {type(symbol).__name__} ({symbol!r})"
+            raise TypeError(msg)
         if not parts or any(p <= 0 for p in parts):
             msg = f"numerator parts must be positive, got {numerator!r}"
             raise ValueError(msg)
@@ -451,6 +459,7 @@ class Meter(Immutable):
         >>> [str(v) for v in Meter("6/8").spell(Duration(1, 4), Duration(1, 4))]
         ['e', 'e']
         """
+        _check_max_dots(max_dots)
         if duration.value <= 0:
             msg = f"only positive durations can be written, got {duration.value}"
             raise ValueError(msg)
@@ -496,18 +505,34 @@ class Meter(Immutable):
     def __hash__(self) -> int:
         return hash((Meter, self._ts, self._group_starts))
 
+    def _groups(self) -> tuple[int, ...]:
+        beat = self._beat.value
+        starts = [s.value for s in self._group_starts] + [self.bar_duration.value]
+        return tuple(int((b - a) / beat) for a, b in itertools.pairwise(starts))
+
+    def _plain_text(self) -> str | None:
+        """Return the text that rebuilds this meter, or None when it needs more than text."""
+        ts = self._ts
+        text = next((t for t in (str(ts), "C", "C|") if TimeSignature.parse(t) == ts), None)
+        return text if text is not None and Meter(text) == self else None
+
     def __repr__(self) -> str:
-        return f"Meter({str(self._ts)!r})"
+        text = self._plain_text()
+        if text is not None:
+            return f"Meter({text!r})"
+        ts = self._ts
+        first = next(
+            (repr(t) for t in (str(ts), "C", "C|") if TimeSignature.parse(t) == ts), repr(ts)
+        )
+        if Meter(ts) == self:
+            return f"Meter({first})"
+        return f"Meter({first}, groups={self._groups()!r})"
 
     def __str__(self) -> str:
         return str(self._ts)
 
     def __reduce__(self) -> tuple[type[Meter], tuple[TimeSignature, tuple[int, ...]]]:
-        beat = self._beat.value
-        bar = self.bar_duration.value
-        starts = [s.value for s in self._group_starts] + [bar]
-        groups = tuple(int((b - a) / beat) for a, b in itertools.pairwise(starts))
-        return (Meter, (self._ts, groups))
+        return (Meter, (self._ts, self._groups()))
 
 
 class MeterMap(Immutable):
@@ -561,6 +586,8 @@ class MeterMap(Immutable):
             msg = f"pickup {p} must be shorter than a bar of {first.time_signature}"
             raise ValueError(msg)
         entries: list[tuple[int, Meter]] = [(1, first)]
+        for bar in changes or {}:
+            as_int(bar, what="changes bar number")
         for bar, m in sorted((changes or {}).items()):
             if bar < 2:
                 msg = f"meter changes start at bar 2 or later, got bar {bar}"
@@ -780,10 +807,14 @@ class MeterMap(Immutable):
         return hash((MeterMap, self._pickup, self._meters))
 
     def __repr__(self) -> str:
-        changes = {b: str(m) for b, m in self._meters[1:]}
+        def arg(m: Meter) -> str:
+            text = m._plain_text()
+            return repr(m) if text is None else repr(text)
+
+        changes = ", ".join(f"{b}: {arg(m)}" for b, m in self._meters[1:])
         extra = f", pickup={self._pickup!r}" if self._pickup else ""
-        extra += f", changes={changes!r}" if changes else ""
-        return f"MeterMap({str(self._meters[0][1])!r}{extra})"
+        extra += f", changes={{{changes}}}" if changes else ""
+        return f"MeterMap({arg(self._meters[0][1])}{extra})"
 
     def __reduce__(self) -> tuple[object, ...]:
         return (_rebuild_metermap, (self._meters[0][1], self._pickup, dict(self._meters[1:])))

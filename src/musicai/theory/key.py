@@ -23,7 +23,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from fractions import Fraction
 from typing import TYPE_CHECKING
 
-from musicai.theory._immutable import Immutable, Rational, as_fraction, is_int
+from musicai.theory._immutable import Immutable, Rational, as_fraction, as_int, is_int
 from musicai.theory.duration import Offset
 from musicai.theory.interval import Interval
 from musicai.theory.pitch import Accidental, Pitch, PitchName, Spelling, Step
@@ -141,7 +141,7 @@ class ScaleDegree(Immutable):
     _alter: Fraction
 
     def __init__(self, number: int, alter: Rational = 0) -> None:
-        if not 1 <= number <= 7:
+        if not 1 <= as_int(number, what="number") <= 7:
             msg = f"scale degrees are 1 to 7, got {number}"
             raise ValueError(msg)
         self._set("_number", number)
@@ -460,6 +460,11 @@ class Scale(Immutable):
             return Scale(self._tonic + other, self._intervals)
         return NotImplemented
 
+    def __sub__(self, other: Interval) -> Scale:
+        if isinstance(other, Interval):
+            return Scale(self._tonic - other, self._intervals)
+        return NotImplemented
+
     def __eq__(self, other: object) -> bool:
         if isinstance(other, Scale):
             return (self._tonic, self._intervals) == (other._tonic, other._intervals)
@@ -528,6 +533,9 @@ class Key(Immutable):
             t = PitchName(m["tonic"])
             if m["mode"]:
                 md = Mode.parse(m["mode"])
+                if mode is not None and mode is not md:
+                    msg = f"key {tonic!r} names the mode {md.name.lower()}, but mode is {mode!r}"
+                    raise ValueError(msg)
             elif mode is not None:
                 md = mode
             else:
@@ -731,6 +739,9 @@ class Key(Immutable):
         s = self.signature
         if n.denominator != 1:
             return (Spelling.SHARPS if s >= 0 else Spelling.FLATS).spell(n)
+        for name in self.scale.pitch_names:
+            if (name.pitch_class.value - int(n)) % 12 == 0:
+                return Pitch._from_parts(name.step, n, name.alter)
         center = s + 2 + (1 if self._mode is Mode.MINOR else 0)
         best: tuple[tuple[int, int, int], Step, int] | None = None
         for step in Step:
@@ -774,6 +785,13 @@ class Key(Immutable):
         return (Key, (self._tonic, self._mode))
 
 
+def _check_offset(value: object, what: str) -> None:
+    """Raise ``TypeError`` unless ``value`` is an :class:`Offset`."""
+    if not isinstance(value, Offset):
+        msg = f"{what} must be an Offset, not {type(value).__name__} ({value!r})"
+        raise TypeError(msg)
+
+
 class KeyMap(Immutable):
     """Keys on a score timeline: an opening key and key changes at offsets.
 
@@ -809,6 +827,8 @@ class KeyMap(Immutable):
         self, key: Key | str, *, changes: Mapping[Offset, Key | str] | None = None
     ) -> None:
         entries: list[tuple[Offset, Key]] = [(Offset(0), key if isinstance(key, Key) else Key(key))]
+        for off in changes or {}:
+            _check_offset(off, "changes offset")
         for off, k in sorted((changes or {}).items()):
             if off <= Offset(0):
                 msg = f"key changes must come after offset 0, got {off!r}"
@@ -846,6 +866,7 @@ class KeyMap(Immutable):
         >>> KeyMap("F major", changes={Offset(2): "C major"}).key_at(Offset(3, 2))
         Key('F major')
         """
+        _check_offset(offset, "offset")
         k = max(0, bisect_right([o for o, _ in self._entries], offset) - 1)
         return self._entries[k][1]
 
@@ -867,6 +888,7 @@ class KeyMap(Immutable):
         >>> KeyMap("F major", changes={Offset(2): "C major"}).shifted(Offset(1)).changes
         ((Offset(1, 1), Key('C major')),)
         """
+        _check_offset(start, "start")
         later = {Offset(0) + (o - start): k for o, k in self._entries if o > start}
         return KeyMap(self.key_at(start), changes=later)
 

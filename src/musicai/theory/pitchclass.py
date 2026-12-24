@@ -14,9 +14,9 @@ temperament only: spelling and quarter tones are dropped, and microtonal pitches
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Sequence
-from typing import Literal, Protocol, overload
+from typing import Literal, Protocol, cast, overload
 
-from musicai.theory._immutable import Immutable, Rational, as_fraction, is_int
+from musicai.theory._immutable import Immutable, Rational, as_fraction, as_int, is_int
 
 __all__ = ["PCInterval", "PCSet", "PitchClass"]
 
@@ -54,7 +54,7 @@ class PitchClass(Immutable):
     _n: int
 
     def __init__(self, value: int) -> None:
-        self._set("_n", int(value) % 12)
+        self._set("_n", as_int(value, what="PitchClass value") % 12)
 
     @classmethod
     def from_semitones(cls, semitones: Rational) -> PitchClass:
@@ -239,7 +239,7 @@ class PCInterval(Immutable):
     _n: int
 
     def __init__(self, value: int) -> None:
-        self._set("_n", int(value) % 12)
+        self._set("_n", as_int(value, what="PCInterval value") % 12)
 
     @property
     def value(self) -> int:
@@ -301,9 +301,12 @@ class _HasPitchClass(Protocol):
 def _as_pc(x: int | PitchClass | _HasPitchClass) -> int:
     if isinstance(x, PitchClass):
         return x.value
-    if isinstance(x, int):
-        return x % 12
-    return x.pitch_class.value
+    if is_int(x):
+        return cast("int", x) % 12
+    if isinstance(x, (bool, float, str)):
+        msg = f"PCSet member must be an int, PitchClass or pitch, not {type(x).__name__} ({x!r})"
+        raise TypeError(msg)
+    return cast("_HasPitchClass", x).pitch_class.value
 
 
 def _rotations(pcs: list[int]) -> Iterator[list[int]]:
@@ -313,9 +316,13 @@ def _rotations(pcs: list[int]) -> Iterator[list[int]]:
 
 def _packing_key(r: Sequence[int], method: NormalFormMethod) -> tuple[int, ...]:
     t = [x - r[0] for x in r]
-    if method == "rahn":
+    name: str = method
+    if name == "rahn":
         return tuple(reversed(t[1:]))
-    return (t[-1], *t[1:-1])
+    if name == "forte":
+        return (t[-1], *t[1:-1])
+    msg = f"method must be 'rahn' or 'forte', got {method!r}"
+    raise ValueError(msg)
 
 
 class PCSet(Immutable):
@@ -385,6 +392,7 @@ class PCSet(Immutable):
         >>> PCSet([0, 4, 7]).transpose(5)
         PCSet({0, 5, 9})
         """
+        as_int(n, what="n")
         return PCSet._of(p + n for p in self._pcs)
 
     def invert(self, n: int = 0) -> PCSet:
@@ -405,6 +413,7 @@ class PCSet(Immutable):
         >>> PCSet([0, 4, 7]).invert()
         PCSet({0, 5, 8})
         """
+        as_int(n, what="n")
         return PCSet._of(n - p for p in self._pcs)
 
     def multiply(self, k: int) -> PCSet:
@@ -425,6 +434,7 @@ class PCSet(Immutable):
         >>> PCSet([0, 1, 2]).multiply(7)
         PCSet({0, 2, 7})
         """
+        as_int(k, what="k")
         return PCSet._of(p * k for p in self._pcs)
 
     def complement(self) -> PCSet:

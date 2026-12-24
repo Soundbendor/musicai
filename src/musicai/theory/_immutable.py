@@ -89,3 +89,32 @@ def is_int(value: object) -> bool:
 def is_exact(value: object) -> bool:
     """Return whether ``value`` is an exact rational scalar (an int or Fraction, not a bool)."""
     return isinstance(value, int | Fraction) and not isinstance(value, bool)
+
+
+def as_int(value: object, *, what: str = "value") -> int:
+    """Return ``value`` when it is an int, else raise.
+
+    Bools, floats and text are rejected: a count, octave, degree or bar number
+    that is silently truncated or coerced hides a caller's mistake.
+
+    Parameters
+    ----------
+    value : int
+        The value to check.
+    what : str, default "value"
+        Name used in the error message.
+
+    Returns
+    -------
+    int
+        ``value`` unchanged.
+
+    Raises
+    ------
+    TypeError
+        If ``value`` is not an int (``bool`` included).
+    """
+    if not is_int(value):
+        msg = f"{what} must be an int, not {type(value).__name__} ({value!r})"
+        raise TypeError(msg)
+    return cast("int", value)

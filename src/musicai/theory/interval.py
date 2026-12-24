@@ -22,7 +22,7 @@ import enum
 import re
 from fractions import Fraction
 
-from musicai.theory._immutable import Immutable, Rational, as_fraction, is_int
+from musicai.theory._immutable import Immutable, Rational, as_fraction, as_int, is_int
 
 __all__ = [
     "A1",
@@ -256,7 +256,7 @@ class Interval(Immutable):
         Interval('sA5')
         """
         obj = cls.__new__(cls)
-        obj._set("_steps", int(steps))
+        obj._set("_steps", as_int(steps, what="steps"))
         obj._set("_semitones", as_fraction(semitones, what="semitones"))
         return obj
 

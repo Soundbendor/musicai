@@ -26,7 +26,7 @@ import re
 from fractions import Fraction
 from typing import TYPE_CHECKING, ClassVar, overload
 
-from musicai.theory._immutable import Immutable, Rational, as_fraction, is_exact
+from musicai.theory._immutable import Immutable, Rational, as_fraction, as_int, is_exact
 
 if TYPE_CHECKING:
     from musicai.theory.meter import Meter
@@ -179,11 +179,13 @@ class Tuplet(Immutable):
     SEPTUPLET: ClassVar[Tuplet]
 
     def __init__(self, actual: int, normal: int) -> None:
+        as_int(actual, what="actual")
+        as_int(normal, what="normal")
         if actual <= 0 or normal <= 0:
             msg = f"tuplet numbers must be positive, got {actual}:{normal}"
             raise ValueError(msg)
-        self._set("_actual", int(actual))
-        self._set("_normal", int(normal))
+        self._set("_actual", actual)
+        self._set("_normal", normal)
 
     @property
     def actual(self) -> int:
@@ -260,6 +262,7 @@ class NotatedValue(Immutable):
     MAX_DOTS: ClassVar[int] = 4
 
     def __init__(self, note_type: NoteType, dots: int = 0, tuplet: Tuplet | None = None) -> None:
+        as_int(dots, what="dots")
         if not 0 <= dots <= self.MAX_DOTS:
             msg = f"dots must be between 0 and {self.MAX_DOTS}, got {dots}"
             raise ValueError(msg)
@@ -319,8 +322,8 @@ class NotatedValue(Immutable):
 
 
 # --------------------------------------------------------------------------- Duration
-_FRACTION_RE = re.compile(r"^-?\d+(?:/\d+)?$")
-_VALUE_RE = re.compile(r"^(?P<type>[a-z0-9]+?)(?P<dots>\.*)(?:\((?P<a>\d+):(?P<n>\d+)\))?$")
+_FRACTION_RE = re.compile(r"^-?[0-9]+(?:/[0-9]+)?$")
+_VALUE_RE = re.compile(r"^(?P<type>[a-z0-9]+?)(?P<dots>\.*)(?:\((?P<a>[0-9]+):(?P<n>[0-9]+)\))?$")
 
 
 class Duration(Immutable):
@@ -415,7 +418,11 @@ class Duration(Immutable):
         for raw in text.split("+"):
             part = raw.strip()
             if _FRACTION_RE.match(part):
-                total += Duration(Fraction(part))
+                try:
+                    total += Duration(Fraction(part))
+                except ZeroDivisionError:
+                    msg = f"cannot parse duration {part!r}: zero denominator"
+                    raise ValueError(msg) from None
                 continue
             m = _VALUE_RE.match(part)
             if m is None or m["type"] not in _NOTETYPE_BY_TOKEN:
@@ -581,6 +588,7 @@ class Duration(Immutable):
         >>> [str(v) for v in Duration(7, 16).spell(max_dots=1)]
         ['q.', 's']
         """
+        _check_max_dots(max_dots)
         if meter is not None:
             if offset is None:
                 msg = "offset (position within the bar) is required with meter"
@@ -714,6 +722,14 @@ def _tuplet_for(value: Fraction) -> Tuplet | None:
 _SMALLEST = NoteType.THOUSAND_TWENTY_FOURTH.value
 _LARGEST = NoteType.MAXIMA.value
 _BY_VALUE = {t.value: t for t in NoteType}
+
+
+def _check_max_dots(max_dots: int) -> None:
+    """Raise unless ``max_dots`` is an int a :class:`NotatedValue` can carry."""
+    as_int(max_dots, what="max_dots")
+    if not 0 <= max_dots <= NotatedValue.MAX_DOTS:
+        msg = f"max_dots must be between 0 and {NotatedValue.MAX_DOTS}, got {max_dots}"
+        raise ValueError(msg)
 
 
 def _runs(value: Fraction, max_dots: int, top: Fraction) -> list[NotatedValue]:

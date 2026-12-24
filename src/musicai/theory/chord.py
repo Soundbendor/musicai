@@ -15,7 +15,6 @@ from __future__ import annotations
 import enum
 import re
 from collections.abc import Iterable, Iterator
-from fractions import Fraction
 from typing import TYPE_CHECKING
 
 from musicai.theory._immutable import Immutable
@@ -316,6 +315,20 @@ def _in_key(names: Iterable[PitchName], key: Key) -> bool:
     return True
 
 
+def _target(key: Key, number: int) -> str:
+    """Return the numeral of the diatonic triad on a degree of ``key``, as a secondary target."""
+    if key.mode in _TARGET:
+        return _TARGET[key.mode][number - 1]
+    names = key.scale.pitch_names
+    root = names[number - 1]
+    third = (names[(number + 1) % 7] - root).semitones % 12
+    fifth = (names[(number + 3) % 7] - root).semitones % 12
+    numeral = _NUMERALS[number - 1]
+    if third == 4:
+        return numeral
+    return numeral.lower() + ("o" if fifth == 6 else "")
+
+
 class RomanNumeral(Immutable):
     """A Roman-numeral chord function, independent of any particular key.
 
@@ -467,8 +480,7 @@ class RomanNumeral(Immutable):
             return []
         scored: list[tuple[int, int, RomanNumeral]] = []
         for number in range(2, 8):
-            table = _TARGET[Mode.MAJOR if key.mode is Mode.MAJOR else Mode.MINOR]
-            target = table[number - 1]
+            target = _target(key, number)
             local = Key(key.degree(number), Mode.MAJOR if target[0].isupper() else Mode.MINOR)
             if not _in_key(chord.pitch_names, local):
                 continue
@@ -493,8 +505,10 @@ class RomanNumeral(Immutable):
         upper, sym = spec
         deg = key.degree_of(chord.root)
         alter = deg.alter
-        if key.mode is Mode.MINOR and deg.number == 7 and alter == 1 and sym in {"o", "ø"}:
-            alter = Fraction(0)
+        if key.mode is Mode.MINOR and deg.number == 7 and sym in {"o", "ø"}:
+            alter -= (
+                1  # a diminished vii in minor is written from the raised degree, as root() reads it
+            )
         if alter.denominator != 1 or abs(alter) > 2:
             return None
         acc = {0: "", -1: "b", -2: "bb", 1: "#", 2: "##"}[int(alter)]

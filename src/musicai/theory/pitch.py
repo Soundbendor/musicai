@@ -32,7 +32,7 @@ import re
 from fractions import Fraction
 from typing import TYPE_CHECKING, NoReturn, Protocol, overload
 
-from musicai.theory._immutable import Immutable, Rational, as_fraction, is_exact, is_int
+from musicai.theory._immutable import Immutable, Rational, as_fraction, as_int, is_exact, is_int
 from musicai.theory.interval import Interval
 
 if TYPE_CHECKING:
@@ -213,6 +213,8 @@ class Accidental(enum.Enum):
 
         Raises
         ------
+        TypeError
+            If ``alter`` is not an exact number (a ``float``, for example).
         ValueError
             If no accidental has that alteration (for example a third of a semitone).
 
@@ -222,7 +224,7 @@ class Accidental(enum.Enum):
         <Accidental.DOUBLE_FLAT: Fraction(-2, 1)>
         """
         try:
-            return _ACC_BY_ALTER[Fraction(alter)]
+            return _ACC_BY_ALTER[as_fraction(alter, what="alter")]
         except KeyError:
             msg = f"no accidental alters a pitch by {alter} semitones"
             raise ValueError(msg) from None
@@ -472,6 +474,7 @@ class Pitch(Immutable):
             msg = "octave is required unless step is a full pitch name such as 'C#4'"
             raise TypeError(msg)
         else:
+            as_int(octave, what="octave")
             st = step if isinstance(step, Step) else _step_of(step)
         self._set("_dia", octave * 7 + st.index)
         self._set("_semi", Fraction(12 * (octave + 1) + st.semitones) + accidental.alter)
@@ -516,7 +519,8 @@ class Pitch(Immutable):
         >>> Pitch.from_midi(61, Spelling.FLATS)
         Pitch('Db4')
         """
-        return (spelling or Spelling.SHARPS).spell(as_fraction(midi, what="midi"))
+        speller = Spelling.SHARPS if spelling is None else spelling
+        return speller.spell(as_fraction(midi, what="midi"))
 
     # ---- components
     @property
@@ -653,7 +657,9 @@ class Pitch(Immutable):
         if not is_exact(by):
             msg = f"transpose by an Interval or a number of semitones, not {type(by).__name__}"
             raise TypeError(msg)
-        speller = spelling or (Spelling.FLATS if self.alter < 0 else Spelling.SHARPS)
+        speller = spelling
+        if speller is None:
+            speller = Spelling.FLATS if self.alter < 0 else Spelling.SHARPS
         return speller.spell(self._semi + by)
 
     def transpose_diatonic(self, steps: int, key: Key, *, keep_alterations: bool = True) -> Pitch:
@@ -847,7 +853,9 @@ class PitchName(Immutable):
     """A spelled pitch without an octave, such as F♯ or B♭.
 
     Adding an :class:`Interval` moves the name (octaves drop out), and subtracting two names
-    gives the ascending interval within an octave from the second to the first.
+    gives the interval from the second to the first that ascends in letter steps (0 to 6).
+    Its size in semitones follows the accidentals and can be negative: ``C - C#`` is a
+    descending augmented unison, written as a unison of -1 semitones.
 
     Parameters
     ----------
