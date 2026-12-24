@@ -165,7 +165,12 @@ def _time_signature(ts: Any) -> Meter:
     sym = {"common": TimeSymbol.COMMON, "cut": TimeSymbol.CUT}.get(
         ts.symbol or "", TimeSymbol.NORMAL
     )
-    parsed = TimeSignature.parse(ts.ratioString)
+    ratio = str(ts.ratioString)
+    terms = [t.split("/") for t in ratio.split("+")]
+    if len(terms) > 1 and all(len(t) == 2 and t[1] == terms[0][1] for t in terms):
+        # music21 writes an additive meter as "3/8+2/8"; MusicAI writes "3+2/8".
+        ratio = "+".join(t[0] for t in terms) + "/" + terms[0][1]
+    parsed = TimeSignature.parse(ratio)
     return Meter(TimeSignature(parsed.parts, parsed.denominator, sym))
 
 
@@ -181,13 +186,19 @@ def _meter_map(part: Any) -> MeterMap:
             first_ts = ts or m.getContextByClass("TimeSignature")
             meter = _time_signature(first_ts) if first_ts is not None else Meter("4/4")
             length = Duration(_frac(m.duration.quarterLength) / 4)
-            if m.paddingLeft or (Duration(0) < length < meter.bar_duration and len(measures) > 1):
+            # A short bar is a pickup only if another bar follows (or it is numbered 0):
+            # music21 also sets paddingLeft on a lone incomplete bar.
+            follows = len(measures) > 1 or m.number == 0
+            if follows and (m.paddingLeft or Duration(0) < length < meter.bar_duration):
                 has_pickup = True
                 pickup = length
             continue
         if ts is not None:
             bar = i if has_pickup else i + 1
             changes[bar] = _time_signature(ts)
+    if not measures:
+        # A part without measures: take the first time signature in the stream.
+        first_ts = next(iter(part.recurse().getElementsByClass("TimeSignature")), None)
     if first_ts is None:
         return MeterMap("4/4", pickup=pickup)
     return MeterMap(_time_signature(first_ts), pickup=pickup, changes=changes)
@@ -280,12 +291,11 @@ def from_music21(m21score: Any, *, title: str | None = None, modal: bool = False
         streams = list(p.voicesToParts()) if has_voices else [p]
         voices = [_voice_from_stream(s)[0] for s in streams]
         voices = [v for v in voices if len(v)] or voices[:1]
-        name = p.partName if isinstance(p.partName, str) and p.partName else None
-        abbr = (
-            p.partAbbreviation
-            if isinstance(p.partAbbreviation, str) and p.partAbbreviation
-            else None
-        )
+        # A plain Stream (not a Part) has neither attribute.
+        raw_name = getattr(p, "partName", None)
+        raw_abbr = getattr(p, "partAbbreviation", None)
+        name = raw_name if isinstance(raw_name, str) and raw_name else None
+        abbr = raw_abbr if isinstance(raw_abbr, str) and raw_abbr else None
         parts.append(Part(voices, name=name, abbreviation=abbr))
     bass_notes = [e for e in parts[-1].voices[0].events if not e.is_rest]
     final_bass = bass_notes[-1].pitches[0] if bass_notes else None

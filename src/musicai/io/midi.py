@@ -16,6 +16,8 @@ from musicai.io.music21 import _require, from_music21, to_music21
 if TYPE_CHECKING:
     from musicai.score import Score
 
+__all__ = ["read_score", "to_midi"]
+
 
 def read_score(path: str | Path, *, title: str | None = None) -> Score:
     """Read a score file into a :class:`~musicai.score.Score`.

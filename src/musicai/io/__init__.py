@@ -9,6 +9,7 @@ Function                                    Needs        Extra
 :func:`to_musicxml`                         nothing
 :func:`from_music21`, :func:`to_music21`    music21      ``musicai[io]``
 :func:`load_chorale`, :func:`chorales`      music21      ``musicai[io]``
+:func:`read_score`, :func:`to_midi`         music21      ``musicai[io]``
 :func:`read_dcml_table`, :func:`attach`     nothing      DCML TSV tables
 :func:`write_attached`                      nothing      DCML TSV tables
 :func:`to_svg`                              Verovio      ``musicai[render]``

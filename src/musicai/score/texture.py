@@ -6,21 +6,14 @@ from collections.abc import Iterable, Iterator
 from typing import overload
 
 from musicai.score.verticality import Verticality, iter_verticalities
-from musicai.score.voice import Voice
+from musicai.score.voice import Voice, _as_voice
 from musicai.theory._immutable import Immutable, Rational, is_exact
 from musicai.theory.duration import Duration, Offset
 from musicai.theory.interval import Interval
 
 __all__ = ["Texture"]
 
-
-def _as_voice(v: object) -> Voice:
-    if isinstance(v, Voice):
-        return v
-    if isinstance(v, str):
-        return Voice.parse(v)
-    msg = f"a texture holds voices, not {type(v).__name__}"
-    raise TypeError(msg)
+_WHAT = "a texture holds voices"
 
 
 class Texture(Immutable):
@@ -65,7 +58,7 @@ class Texture(Immutable):
     _voices: tuple[Voice, ...]
 
     def __init__(self, voices: Iterable[Voice | str] = ()) -> None:
-        self._set("_voices", tuple(_as_voice(v) for v in voices))
+        self._set("_voices", tuple(_as_voice(v, _WHAT) for v in voices))
 
     @property
     def voices(self) -> tuple[Voice, ...]:
@@ -134,7 +127,7 @@ class Texture(Immutable):
         Texture(['C4w', 'F3w'])
         """
         vs = list(self._voices)
-        vs[index] = _as_voice(voice)
+        vs[index] = _as_voice(voice, _WHAT)
         return Texture(vs)
 
     def verticalities(self) -> tuple[Verticality, ...]:

@@ -8,8 +8,9 @@ is built in: no extra dependency is needed to save or render a score.
 from __future__ import annotations
 
 import math
+import re
 import xml.etree.ElementTree as ET
-from collections.abc import Sequence
+from collections.abc import Sequence, Set
 from fractions import Fraction
 from pathlib import Path
 from statistics import median
@@ -34,10 +35,15 @@ _DOCTYPE = (
 )
 
 
+# Characters XML 1.0 does not allow, even escaped (control characters, surrogates).
+_FORBIDDEN = re.compile("[^\\t\\n\\r\\x20-\\ud7ff\\ue000-\\ufffd\\U00010000-\\U0010ffff]")
+
+
 def _sub(parent: ET.Element, tag: str, text: object = None, **attrib: str) -> ET.Element:
-    el = ET.SubElement(parent, tag, attrib)
+    """Add a child element, dropping characters that XML cannot hold."""
+    el = ET.SubElement(parent, tag, {k: _FORBIDDEN.sub("", v) for k, v in attrib.items()})
     if text is not None:
-        el.text = str(text)
+        el.text = _FORBIDDEN.sub("", str(text))
     return el
 
 
@@ -72,6 +78,8 @@ def _clef(part: Part) -> tuple[str, int, int]:
 
 
 def _syllabic(text: str) -> tuple[str, str]:
+    if not text.strip("-"):
+        return "single", text
     begins, ends = text.startswith("-"), text.endswith("-")
     core = text.strip("-") or text
     if begins and ends:
@@ -110,7 +118,10 @@ def _shown_accidentals(
     for _, vi, pi, k, p, continued in heads:
         slot = (p.step, p.octave)
         current = state.get(slot, sig[p.step])
-        if not continued and p.alter != current:
+        if continued:
+            # A tied-over head carries its accidental without resetting the bar's state.
+            continue
+        if p.alter != current:
             shown.add((vi, pi, k))
         state[slot] = p.alter
     return shown
@@ -249,6 +260,7 @@ def _note(
     divisions: int,
     shown: set[int],
     whole_bar_rest: bool,
+    fermata: bool = True,
     beams: Sequence[tuple[int, str]] = (),
     tuplet: Sequence[str] = (),
 ) -> None:
@@ -284,7 +296,7 @@ def _note(
             _sub(tm, "normal-notes", ne.value.tuplet.normal)
         for number, kind in beams if k == 0 else ():
             _sub(n, "beam", kind, number=str(number))
-        _notations(n, ne, first_head=k == 0, tuplet=tuplet if k == 0 else ())
+        _notations(n, ne, first_head=k == 0, tuplet=tuplet if k == 0 else (), fermata=fermata)
         if k == 0 and isinstance(ev, _Sounding) and ev.lyric and ne.is_first:
             syl, text = _syllabic(ev.lyric)
             ly = _sub(n, "lyric", number="1")
@@ -293,7 +305,12 @@ def _note(
 
 
 def _notations(
-    n: ET.Element, ne: NotatedEvent, *, first_head: bool, tuplet: Sequence[str] = ()
+    n: ET.Element,
+    ne: NotatedEvent,
+    *,
+    first_head: bool,
+    tuplet: Sequence[str] = (),
+    fermata: bool = True,
 ) -> None:
     ev = ne.event
     items: list[tuple[str, dict[str, str]]] = [
@@ -304,7 +321,13 @@ def _notations(
         items.append(("tied", {"type": "stop"}))
     if ne.tie in (Tie.START, Tie.CONTINUE):
         items.append(("tied", {"type": "start"}))
-    fermata = isinstance(ev, Rest | Note | ChordEvent) and ev.fermata and ne.is_last and first_head
+    fermata = (
+        fermata
+        and isinstance(ev, Rest | Note | ChordEvent)
+        and ev.fermata
+        and ne.is_last
+        and first_head
+    )
     marks = (
         sorted(a.value for a in ev.articulations)
         if isinstance(ev, _Sounding) and ne.is_first and first_head
@@ -355,8 +378,47 @@ def _part_list(root: ET.Element, score: Score) -> list[tuple[Part, int, int]]:
     return spans
 
 
+def _unfinished_rests(measures: Sequence[Measure]) -> set[int]:
+    """Ids of the rest pieces that are not the last written piece of their rest.
+
+    Rest pieces carry no tie, so the last piece of a rest cut at a bar line is found by
+    adding up the pieces. Only that piece takes the rest's fermata.
+    """
+    out: set[int] = set()
+    for vi in range(len(measures[0].voices) if measures else 0):
+        done = Fraction(0)
+        for m in measures:
+            for ne in m.voices[vi]:
+                if not ne.event.is_rest:
+                    done = Fraction(0)
+                    continue
+                done += ne.value.duration.value
+                if done < ne.event.duration.value:
+                    out.add(id(ne))
+                else:
+                    done = Fraction(0)
+    return out
+
+
+def _empty_measure(pe: ET.Element, score: Score, part: Part) -> None:
+    """Write bar 1 as a whole-bar rest, for a score with no music."""
+    bar = score.meter.bar_duration.quarter_length
+    me = _sub(pe, "measure", number="1")
+    _attributes(me, divisions=bar.denominator, key=score.key, meter=score.meter, clef=_clef(part))
+    n = _sub(me, "note")
+    _sub(n, "rest", measure="yes")
+    _sub(n, "duration", int(bar * bar.denominator))
+    _sub(n, "voice", 1)
+    bl = _sub(me, "barline", location="right")
+    _sub(bl, "bar-style", "light-heavy")
+
+
 def _measure_notes(
-    me: ET.Element, m: Measure, voices: Sequence[Sequence[NotatedEvent]], divisions: int
+    me: ET.Element,
+    m: Measure,
+    voices: Sequence[Sequence[NotatedEvent]],
+    divisions: int,
+    unfinished: Set[int] = frozenset(),
 ) -> None:
     """Write one part's voices in one measure, with backups between voices."""
     shown = _shown_accidentals(voices, m.key)
@@ -376,6 +438,7 @@ def _measure_notes(
                 divisions=divisions,
                 shown={k for (a, b, k) in shown if a == vi and b == pi},
                 whole_bar_rest=whole,
+                fermata=id(ne) not in unfinished,
                 beams=beams.get(pi, ()),
                 tuplet=tuplets.get(pi, ()),
             )
@@ -410,12 +473,15 @@ def to_musicxml(score: Score, path: str | Path | None = None) -> str:
     """
     measures = score.measures()
     divisions = _divisions(measures)
+    unfinished = _unfinished_rests(measures)
     root = ET.Element("score-partwise", version="4.0")
     _header(root, score)
     for i, (part, lo, hi) in enumerate(_part_list(root, score), start=1):
         pe = _sub(root, "part", id=f"P{i}")
         prev_key: Key | None = None
         prev_meter: Meter | None = None
+        if not measures:
+            _empty_measure(pe, score, part)
         for mi, m in enumerate(measures):
             me = _sub(
                 pe, "measure", number=str(m.number), **({"implicit": "yes"} if m.is_pickup else {})
@@ -428,7 +494,7 @@ def to_musicxml(score: Score, path: str | Path | None = None) -> str:
                 clef=_clef(part) if mi == 0 else None,
             )
             prev_key, prev_meter = m.key, m.meter
-            _measure_notes(me, m, m.voices[lo:hi], divisions)
+            _measure_notes(me, m, m.voices[lo:hi], divisions, unfinished)
             if mi == len(measures) - 1:
                 bl = _sub(me, "barline", location="right")
                 _sub(bl, "bar-style", "light-heavy")

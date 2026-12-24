@@ -10,23 +10,14 @@ from typing import Any, overload
 from musicai.score.notation import Measure, notate
 from musicai.score.texture import Texture
 from musicai.score.verticality import Verticality, iter_verticalities
-from musicai.score.voice import Voice, VoiceBuilder
-from musicai.theory._immutable import Immutable, Rational, is_exact
+from musicai.score.voice import Voice, VoiceBuilder, _as_voice
+from musicai.theory._immutable import Immutable, Rational, is_exact, is_int
 from musicai.theory.duration import Duration, Offset
 from musicai.theory.interval import Interval
 from musicai.theory.key import Key, KeyMap
 from musicai.theory.meter import Meter, MeterMap
 
 __all__ = ["Part", "Score", "ScoreBuilder"]
-
-
-def _as_voice(v: object) -> Voice:
-    if isinstance(v, Voice):
-        return v
-    if isinstance(v, str):
-        return Voice.parse(v)
-    msg = f"expected a Voice or a voice string, not {type(v).__name__}"
-    raise TypeError(msg)
 
 
 class Part(Immutable):
@@ -408,16 +399,29 @@ class Score(Immutable):
         -------
         Score
             A score starting at the given bar, with the meter and key in force there.
+            Bars past the end of the score are empty, as in slicing.
+
+        Raises
+        ------
+        ValueError
+            If a bar number is negative or not an integer.
 
         Examples
         --------
         >>> s = Score(["C4w D4w E4w F4w"], key="C major")
         >>> s.bars(2, 3).parts[0].voice
         Voice('D4w E4w')
+        >>> s.bars(9).duration
+        Duration(0, 1)
         """
+        for name, bar in (("first", first), ("last", last)):
+            if bar is not None and (not is_int(bar) or bar < 0):
+                msg = f"{name} must be a bar number (0 or more), not {bar!r}"
+                raise ValueError(msg)
         mm = self._meter_map
-        start = mm.bar_start(first) if first > 0 else Offset(0)
-        end = Offset(0) + self.duration if last is None else mm.bar_start(last + 1)
+        finish = Offset(0) + self.duration
+        start = min(mm.bar_start(first), finish) if first > 0 else Offset(0)
+        end = finish if last is None else max(start, min(mm.bar_start(last + 1), finish))
         parts = [p.with_voices(v.between(start, end) for v in p.voices) for p in self._parts]
         return Score(
             parts,
@@ -666,12 +670,14 @@ def _join(a: Score, b: Score) -> Score:
     changes = {k: m for k, m in changes.items() if k >= 2}
     meter = MeterMap(first, pickup=am.pickup, changes=changes)
     key: KeyMap | None = a.key_map
-    if a.key_map is not None and b.key_map is not None:
-        kc: dict[Offset, Key] = dict(a.key_map.changes)
-        kc[end] = b.key_map.key
+    if b.key_map is not None:
+        # A first score without a key takes the key the second one starts in.
+        kc: dict[Offset, Key] = {} if a.key_map is None else dict(a.key_map.changes)
+        if a.key_map is not None:
+            kc[end] = b.key_map.key
         for o, k in b.key_map.changes:
             kc[end + (o - Offset(0))] = k
-        key = KeyMap(a.key_map.key, changes=kc)
+        key = KeyMap(b.key_map.key if a.key_map is None else a.key_map.key, changes=kc)
     parts = [
         p.with_voices(v.padded(length) + w for v, w in zip(p.voices, q.voices, strict=True))
         for p, q in zip(a.parts, b.parts, strict=True)

@@ -275,6 +275,10 @@ def notate(
     length: Duration,
 ) -> tuple[Measure, ...]:
     """Write voices as measures (internal; see :meth:`Score.measures`)."""
+    pickup = meter_map.pickup
+    if pickup and Duration(0) < length < pickup:
+        # Music shorter than the pickup: bar 0 keeps its declared length, padded with a rest.
+        length = pickup
     n_bars = meter_map.bar_count(length)
     first = 0 if meter_map.pickup else 1
     starts = [meter_map.bar_start(b).value for b in range(first, first + n_bars)]

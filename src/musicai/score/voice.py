@@ -22,6 +22,16 @@ if TYPE_CHECKING:
 __all__ = ["Voice", "VoiceBuilder"]
 
 
+def _as_voice(v: object, what: str = "expected a Voice or a voice string") -> Voice:
+    """Return a voice from a ``Voice`` or a voice string (internal)."""
+    if isinstance(v, Voice):
+        return v
+    if isinstance(v, str):
+        return Voice.parse(v)
+    msg = f"{what}, not {type(v).__name__}"
+    raise TypeError(msg)
+
+
 def _tokens(text: str) -> list[str]:
     """Split token text on spaces, keeping ``<...>`` chords together."""
     tokens: list[str] = []
@@ -397,6 +407,12 @@ class Voice(Immutable):
         Voice('C4q D4q')
         """
         evs = list(self._events)
+        if not is_int(index):
+            msg = f"index must be an integer, not {index!r}"
+            raise TypeError(msg)
+        if not -len(evs) <= index < len(evs):
+            msg = f"index {index} is out of range for a voice of {len(evs)} events"
+            raise IndexError(msg)
         del evs[index]
         return Voice(evs)
 
@@ -467,18 +483,21 @@ class Voice(Immutable):
         Returns
         -------
         Voice
-            The voice with no two rests in a row (a fermata is kept if any joined rest had one).
+            The voice with consecutive rests joined. A rest with a fermata ends its group:
+            the fermata stays at the end of the joined rest, and a rest after it is kept apart.
 
         Examples
         --------
         >>> Voice("C4q rq re re D4q").merge_rests()
         Voice('C4q rh D4q')
+        >>> Voice("rq rq^ rq").merge_rests()
+        Voice('rh^ rq')
         """
         out: list[Event] = []
         for e in self._events:
-            if isinstance(e, Rest) and out and isinstance(out[-1], Rest):
-                prev = out[-1]
-                out[-1] = Rest(prev.duration + e.duration, fermata=prev.fermata or e.fermata)
+            prev = out[-1] if out else None
+            if isinstance(e, Rest) and isinstance(prev, Rest) and not prev.fermata:
+                out[-1] = Rest(prev.duration + e.duration, fermata=e.fermata)
             else:
                 out.append(e)
         return Voice(out)
