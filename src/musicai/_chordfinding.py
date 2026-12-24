@@ -21,6 +21,16 @@ QUALITIES = tuple(ChordQuality)
 _INTERVALS = tuple(tuple(int(i.semitones) % 12 for i in q.intervals) for q in QUALITIES)
 _MEMBERS = ("root", "third", "fifth", "seventh")
 _MAX_CANDIDATES = 10
+_MINOR_THIRD = 3  # semitones
+
+
+def _minor_like(mode: Mode) -> bool:
+    """Whether a mode's third degree is a minor third above its tonic.
+
+    Dorian, Phrygian, Aeolian (minor) and Locrian keys use the weights fitted for minor
+    keys, and Lydian and Mixolydian keys those for major keys.
+    """
+    return int(mode.intervals[2].semitones) == _MINOR_THIRD
 
 
 @dataclass(frozen=True)
@@ -187,7 +197,7 @@ def _features(
     out.append(f"bass:{member.get(bass, 'outside')}")
     if present == member.keys():
         out.append("exact")
-    mode = "minor" if key.mode is Mode.MINOR else "major"
+    mode = "minor" if _minor_like(key.mode) else "major"
     degree = (root - int(key.tonic.pitch_class)) % 12
     out.append(f"degree:{mode}:{degree}")
     out.append(f"degree:{mode}:{degree}:{name}")
@@ -288,7 +298,20 @@ def decode(line: Sequence[Slot], weights: Mapping[str, float]) -> list[int]:
 
 
 def _spelled(label: Label, pitches: Sequence[Pitch]) -> Chord | None:
-    """Build a label as a chord, keeping the sounding spellings and bass where possible."""
+    """Build a label as a chord, keeping the sounding spellings and bass where possible.
+
+    Where the sounding spellings give a chord tone no name (a third below a double flat,
+    say), the chord is spelled from its root's plain name.
+    """
+    try:
+        return _from_sounding(label, pitches)
+    except ValueError:  # a chord tone would need a triple accidental
+        root, quality = label
+        low = Pitch.from_midi(60 + root)
+        return Chord([low + i for i in QUALITIES[quality].intervals])
+
+
+def _from_sounding(label: Label, pitches: Sequence[Pitch]) -> Chord | None:
     root, quality = label
     intervals = QUALITIES[quality].intervals
     members = [(root + i) % 12 for i in _INTERVALS[quality]]

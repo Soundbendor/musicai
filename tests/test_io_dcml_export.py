@@ -24,9 +24,6 @@ from musicai.io.dcml_export import (
     write_tsv,
 )
 
-pytest.importorskip("music21")
-
-
 Piece = tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]
 
 
@@ -117,7 +114,7 @@ def test_timed_notes_add_seconds_and_labels(piece: Piece) -> None:
 
 
 def test_midi_round_trip_keeps_pitches_and_labels(piece: Piece, tmp_path: Path) -> None:
-    from music21 import converter  # noqa: PLC0415
+    converter = pytest.importorskip("music21.converter")
 
     measures, harmonies, notes = piece
     attached = attach(measures, harmonies, notes)
@@ -149,6 +146,7 @@ def test_write_tsv_and_manifest(piece: Piece, tmp_path: Path) -> None:
     reason="needs FluidSynth and a SoundFont",
 )
 def test_render_audio_writes_a_wav(piece: Piece, tmp_path: Path) -> None:
+    pytest.importorskip("music21")
     measures, harmonies, notes = piece
     midi = write_midi(attach(measures, harmonies, notes), tmp_path / "piece.mid")
     wav = render_audio(
@@ -353,6 +351,7 @@ def test_tempo_returns_at_the_barline_after_a_rit() -> None:
 
 
 def test_coule_sounds_on_the_beat_only_when_asked() -> None:
+    pytest.importorskip("music21")
     from musicai.io.dcml import AttachedNote  # noqa: PLC0415
     from musicai.io.dcml_export import midi_schedule, write_midi  # noqa: PLC0415
 

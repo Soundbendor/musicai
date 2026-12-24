@@ -118,12 +118,20 @@ _LOG_FERMATA = [_log_table(c) for c in _FERMATA]
 _LOG_FINAL = [_log_table(c) for c in _FINAL]
 
 
+# What a minor key written with a Dorian signature costs on top of its distance.
+_DORIAN_COST = 0.5
+
+
 def _signature_cost(written: int) -> list[float]:
-    # A Dorian signature has one flat fewer than the minor key it stands for.
-    return [
-        min(_circle(f, written), _circle(f + 1, written) + 0.5 if m else 12)
-        for f, (_, m) in zip(_FIFTHS, _STATES, strict=True)
-    ]
+    # Per key state: the distance in fifths from the key's own signature to the written one.
+    costs = []
+    for fifths, (_, minor) in zip(_FIFTHS, _STATES, strict=True):
+        cost = float(_circle(fifths, written))
+        if minor:
+            # A Dorian signature has one flat fewer than the minor key it stands for.
+            cost = min(cost, _circle(fifths + 1, written) + _DORIAN_COST)
+        costs.append(cost)
+    return costs
 
 
 def _label(pitch_classes: frozenset[int], root: int) -> tuple[int, int]:
@@ -145,6 +153,9 @@ def _steps(
     ctx: Context, onsets: list[Fraction], sounding: list[tuple[int, Fraction]]
 ) -> tuple[list[list[float]], list[tuple[int, int] | None], list[int]]:
     # Per quarter note: time on each pitch class, the main chord and the written signature.
+    # A sonority counts until the next sounding onset (so through rests), and the last one
+    # for one quarter note. The tables above were fitted with this counting
+    # (experiments/romanalysis/keyfind.py), so the two must change together.
     end = sounding[-1][1] + 1
     steps = math.ceil(end)
     time = [[0.0] * 12 for _ in range(steps)]

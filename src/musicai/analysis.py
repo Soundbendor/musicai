@@ -25,6 +25,8 @@ from musicai.fitness.context import Context
 from musicai.score import Score
 from musicai.theory import Cadence, Chord, Key, Offset, RomanNumeral
 
+__all__ = ["Harmony", "analyze", "local_keys"]
+
 
 @dataclass(frozen=True)
 class Harmony:
@@ -60,19 +62,34 @@ class Harmony:
 
 
 def _cadence(prev: RomanNumeral | None, final: RomanNumeral | None) -> Cadence | None:
-    """Return the cadence two labels form, judged by root motion (see :class:`PhraseCadence`)."""
+    """Return the cadence two labels form, judged by root motion.
+
+    The degrees are those of the key itself, so a label with a secondary target (``V/vi``)
+    never counts as the key's own V, IV, I or vi. A half cadence needs only its final V, so
+    ``V/V`` to ``V`` is one.
+    """
     if prev is None or final is None or prev.degree.alter != 0 or final.degree.alter != 0:
         return None
-    if final.degree.number == 1 and prev.degree.number == 5:
+    if final.secondary is not None:
+        return None
+    motion = (prev.degree.number, final.degree.number) if prev.secondary is None else None
+    if motion == (5, 1):
         root_position = prev.inversion == 0 and final.inversion == 0
         return Cadence.PERFECT_AUTHENTIC if root_position else Cadence.IMPERFECT_AUTHENTIC
-    if final.degree.number == 1 and prev.degree.number == 4:
+    if motion == (4, 1):
         return Cadence.PLAGAL
-    if final.degree.number == 6 and prev.degree.number == 5:
+    if motion == (5, 6):
         return Cadence.DECEPTIVE
-    if final.degree.number == 5:
-        return Cadence.HALF
-    return None
+    return Cadence.HALF if final.degree.number == 5 else None
+
+
+def _checked_cost(change_cost: float) -> float:
+    """Return ``change_cost`` if it is a finite number that is not negative."""
+    if isinstance(change_cost, bool) or not isinstance(change_cost, (int, float)):
+        raise TypeError(f"change_cost must be a number, got {change_cost!r}")
+    if not 0 <= change_cost < float("inf"):  # false for NaN too
+        raise ValueError(f"change_cost must be finite and not negative, got {change_cost!r}")
+    return change_cost
 
 
 def local_keys(score: Score, *, change_cost: float = CHANGE_COST) -> tuple[Key, ...]:
@@ -95,8 +112,13 @@ def local_keys(score: Score, *, change_cost: float = CHANGE_COST) -> tuple[Key, 
     -------
     tuple of Key
         One key per verticality.
+
+    Raises
+    ------
+    ValueError
+        If ``change_cost`` is negative, infinite or NaN.
     """
-    return find_keys(Context(score), change_cost)
+    return find_keys(Context(score), _checked_cost(change_cost))
 
 
 def analyze(
@@ -130,7 +152,7 @@ def analyze(
         ``None`` only before the first reading or for a chord with no name in the key.
     """
     ctx = Context(score)
-    keys = find_keys(ctx, change_cost) if modulate else ctx.keys
+    keys = find_keys(ctx, _checked_cost(change_cost)) if modulate else ctx.keys
     harmonies = find_chords(ctx, keys) if context else ctx.harmonies
     runs: list[Harmony] = []
     chords = []  # the chord behind each run
@@ -152,7 +174,9 @@ def analyze(
             )
             continue
         found = [] if read is None else RomanNumeral.candidates(read, key)
-        alternatives = tuple(found[1:]) if numeral is not None and found else ()
+        # ``numeral`` is not always the first candidate (a Picardy third reads as I, with
+        # V/iv first among the candidates), so drop it by value, not by position.
+        alternatives = () if numeral is None else tuple(c for c in found if c != numeral)
         runs.append(Harmony(v.offset, numeral, key, alternatives, fermata))
         chords.append(read)
     return _with_cadences(runs, chords)

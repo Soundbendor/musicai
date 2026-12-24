@@ -26,12 +26,21 @@ from __future__ import annotations
 import csv
 import itertools
 import json
+import math
 import subprocess
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from musicai.io.dcml import AttachedNote, _playthrough_starts
+from musicai.io.dcml import (
+    LABEL_COLUMNS,
+    AttachedNote,
+    _durations,
+    _label_timeline,
+    _playthrough_starts,
+    read_table,
+    unroll,
+)
 from musicai.io.music21 import _require
 
 #: A grace note is written just before its principal note, lasting 1/16 quarter, ending 1/16 before
@@ -59,7 +68,7 @@ TREMOLO_STEP = {
 #: single-note tremolos (``r``) as repeated notes. Two-note tremolos (``c``) are never realized.
 TREMOLO_MODES = ("off", "repeat")
 #: Harmony columns copied into the tables.
-_LABEL_KEYS = ("numeral", "form", "figbass", "localkey", "globalkey", "chord", "cadence")
+_LABEL_KEYS = LABEL_COLUMNS
 LIMITS = (
     "tempo: printed markings (default) or constant",
     "rit./accel. (printed tempo only): linear ramp to the next printed marking, else to an "
@@ -106,9 +115,7 @@ def read_tempo_map(
     list of (Fraction, float)
         Sorted by position, one entry per distinct position (the last marking wins).
     """
-    from musicai.io.dcml import _playthrough_starts, read_table, unroll  # noqa: PLC0415
-
-    duration = {int(m["mc"]): Fraction(m["duration_qb"]) for m in measures}
+    duration = _durations(measures)
     order = unroll(measures, fine=fine, ds_from=ds_from)
     starts = _playthrough_starts(order, duration)
     marks: dict[int, list[tuple[Fraction, float]]] = {}
@@ -128,11 +135,26 @@ def read_tempo_map(
 def _segments(
     tempo_map: list[tuple[Fraction, float]] | None, bpm: float
 ) -> list[tuple[Fraction, float]]:
-    """Return tempo segments (start, qpm), starting at 0 with ``bpm`` unless marked otherwise."""
-    if not tempo_map:
-        return [(Fraction(0), float(bpm))]
-    segs = [(Fraction(0), float(bpm))] if tempo_map[0][0] > 0 else []
-    return segs + [(Fraction(t), float(q)) for t, q in tempo_map]
+    """Return tempo segments (start, qpm), starting at 0 with ``bpm`` unless marked otherwise.
+
+    The map may come in any order. Every tempo must be positive and finite.
+    """
+    marked = sorted(
+        ((Fraction(t), _tempo(q, "tempo map entry")) for t, q in tempo_map or []),
+        key=lambda entry: entry[0],
+    )
+    if not marked or marked[0][0] > 0:
+        return [(Fraction(0), _tempo(bpm, "bpm")), *marked]
+    return marked
+
+
+def _tempo(value: float, name: str) -> float:
+    """Return a tempo in quarter notes per minute as a float, or raise ``ValueError``."""
+    tempo = float(value)
+    if not (0 < tempo < math.inf):  # false for NaN too
+        msg = f"{name} must be a positive, finite tempo, got {value!r}"
+        raise ValueError(msg)
+    return tempo
 
 
 def seconds_map(qb: Fraction | float, segments: list[tuple[Fraction, float]]) -> float:
@@ -161,8 +183,13 @@ def seconds(qb: Fraction | float, bpm: float) -> float:
     -------
     float
         Seconds from the start.
+
+    Raises
+    ------
+    ValueError
+        If ``bpm`` is zero, negative, infinite or NaN.
     """
-    return float(qb) * 60.0 / bpm
+    return float(qb) * 60.0 / _tempo(bpm, "bpm")
 
 
 #: Text-line columns that mark a gradual change, with the direction they imply.
@@ -200,9 +227,7 @@ def read_text_spans(
     ``accelerando poco a poco``) is set to the first row after its last such row. Each span is
     repeated in every playthrough of its measures.
     """
-    from musicai.io.dcml import _playthrough_starts, read_table, unroll  # noqa: PLC0415
-
-    duration = {int(m["mc"]): Fraction(m["duration_qb"]) for m in measures}
+    duration = _durations(measures)
     order = unroll(measures, fine=fine, ds_from=ds_from)
     starts = _playthrough_starts(order, duration)
     occurrences: dict[int, list[int]] = {}
@@ -275,8 +300,21 @@ def ramp_tempo_map(
     Returns
     -------
     (list, dict)
-        The new tempo map, and counts of ``applied`` ramps and ``skipped`` ones.
+        The new tempo map, and counts of spans: ``applied`` (ramps added), ``fallback`` (the
+        applied ramps that end at the assumed factor, not at a printed marking), ``no_mark``
+        (no printed tempo before the span, or none to ramp to), ``already_marked`` (overlaps
+        an earlier ramp or printed tempo changes), ``not_allowed`` (wrong direction or past
+        ``RAMP_LIMIT``) and ``skipped`` (the sum of the last three).
+
+    Raises
+    ------
+    ValueError
+        If a span's kind is not a key of ``RAMP_FALLBACK`` ("accel" or "rit").
     """
+    unknown = next((kind for _, _, kind in text_spans if kind not in RAMP_FALLBACK), None)
+    if unknown is not None:
+        msg = f"span kind must be one of {sorted(RAMP_FALLBACK)}, got {unknown!r}"
+        raise ValueError(msg)
     cur: dict[Fraction, float] = {Fraction(t): float(q) for t, q in tempo_map}
     stats = {"applied": 0, "skipped": 0, "no_mark": 0, "already_marked": 0, "not_allowed": 0}
     stats["fallback"] = 0
@@ -291,13 +329,14 @@ def ramp_tempo_map(
         if not before:
             stats["no_mark"] += 1
             continue
+        assumed = False
         if after and after[0][0] - end <= RAMP_REACH_QB:
             q0, (target_t, q1) = before[-1], after[0]
         elif fallback and end > start:
             q0 = before[-1]
             printed = [q for t, q in tempo_map if t <= start][-1]
             target_t, q1 = end, printed * RAMP_FALLBACK[kind]
-            stats["fallback"] += 1
+            assumed = True
         else:
             stats["no_mark"] += 1
             continue
@@ -319,6 +358,7 @@ def ramp_tempo_map(
                 cur[back] = [q for t, q in tempo_map if t <= start][-1]
         last_end = target_t
         stats["applied"] += 1
+        stats["fallback"] += assumed
     stats["skipped"] = stats["no_mark"] + stats["already_marked"] + stats["not_allowed"]
     return sorted(cur.items()), stats
 
@@ -358,8 +398,6 @@ def tempo_for_piece(
     ValueError
         If ``tempo`` is not a known mode.
     """
-    from musicai.io.dcml import unroll  # noqa: PLC0415
-
     if tempo == "constant":
         return None
     if tempo != "printed":
@@ -368,7 +406,7 @@ def tempo_for_piece(
     tm = read_tempo_map(measures, chords_path, fine=fine, ds_from=ds_from)
     if gradual and tm:
         spans_ = read_text_spans(measures, chords_path, fine=fine, ds_from=ds_from)
-        duration = {int(m["mc"]): Fraction(m["duration_qb"]) for m in measures}
+        duration = _durations(measures)
         order = unroll(measures, fine=fine, ds_from=ds_from)
         tm, _ = ramp_tempo_map(tm, spans_, barlines=_playthrough_starts(order, duration))
     return tm or None
@@ -384,6 +422,9 @@ def spans(
 ) -> list[dict[str, Any]]:
     """One row per harmony per playthrough, with start and end in quarters.
 
+    A harmony lasts until the next label in playing order, over barlines and through measures
+    that have no label of their own. The last one ends with the last measure played.
+
     Parameters
     ----------
     measures : list of dict
@@ -396,35 +437,29 @@ def spans(
     Returns
     -------
     list of dict
-        Rows with ``playthrough``, ``mc``, ``start_qb``, ``end_qb``, ``start_s``, ``end_s`` (seconds
-        under the tempo map, or constant ``bpm``) and the label columns.
+        Rows with ``playthrough`` and ``mc`` (where the harmony starts), ``start_qb``,
+        ``end_qb``, ``start_s``, ``end_s`` (seconds under the tempo map, or constant ``bpm``)
+        and the label columns.
     """
     segs = _segments(tempo_map, bpm)
-    dur = {int(m["mc"]): Fraction(m["duration_qb"]) for m in measures}
+    dur = _durations(measures)
     starts = _playthrough_starts(order, dur)
-    by_mc: dict[int, list[dict[str, Any]]] = {}
-    for h in harmonies:
-        by_mc.setdefault(int(h["mc"]), []).append(h)
+    timeline = _label_timeline(order, starts, harmonies)
+    total = starts[-1] + dur[order[-1]] if order else Fraction(0)
     rows: list[dict[str, Any]] = []
-    for k, mc in enumerate(order, start=1):
-        labels = sorted(by_mc.get(mc, []), key=lambda h: h["mc_onset"])
-        for i, h in enumerate(labels):
-            start = starts[k - 1] + 4 * Fraction(h["mc_onset"])
-            if i + 1 < len(labels):
-                end = starts[k - 1] + 4 * Fraction(labels[i + 1]["mc_onset"])
-            else:
-                end = starts[k - 1] + dur[mc]
-            rows.append(
-                {
-                    "playthrough": k,
-                    "mc": mc,
-                    "start_qb": start,
-                    "end_qb": end,
-                    "start_s": round(seconds_map(start, segs), 6),
-                    "end_s": round(seconds_map(end, segs), 6),
-                    **{c: h.get(c) for c in _LABEL_KEYS},
-                }
-            )
+    for i, (start, k, h) in enumerate(timeline):
+        end = timeline[i + 1][0] if i + 1 < len(timeline) else total
+        rows.append(
+            {
+                "playthrough": k,
+                "mc": order[k - 1],
+                "start_qb": start,
+                "end_qb": end,
+                "start_s": round(seconds_map(start, segs), 6),
+                "end_s": round(seconds_map(end, segs), 6),
+                **{c: h.get(c) for c in _LABEL_KEYS},
+            }
+        )
     return rows
 
 
@@ -453,7 +488,15 @@ def frames(
     -------
     list of dict
         Rows with ``frame``, ``time_s``, ``playthrough`` and the label columns.
+
+    Raises
+    ------
+    ValueError
+        If ``hop`` is not a positive, finite number.
     """
+    if not (0 < hop < math.inf):  # false for NaN too
+        msg = f"hop must be a positive, finite number of seconds, got {hop!r}"
+        raise ValueError(msg)
     if not span_rows:
         return []
     segs = _segments(tempo_map, bpm)
@@ -594,15 +637,13 @@ def tie_heads(attached: list[AttachedNote]) -> list[int]:
                 heads[k] = heads[j]
         if tied in (0, 1):
             end = start + _quarters(note.get("duration_qb"))
-            end = end.limit_denominator(48)
             open_ties.setdefault((note.get("staff"), note["midi"], end), []).append(k)
     return heads
 
 
 def _end_quarters(attached: AttachedNote) -> Fraction:
     """Return where a note ends in the playthrough, free of float rounding."""
-    end = attached.quarterbeats_playthrough + _quarters(attached.note.get("duration_qb"))
-    return end.limit_denominator(48)
+    return attached.quarterbeats_playthrough + _quarters(attached.note.get("duration_qb"))
 
 
 def _is_coule(attached: list[AttachedNote], k: int, j: int) -> bool:
@@ -663,8 +704,17 @@ def midi_schedule(
     length of the whole chain. Same-pitch overlaps are then removed by shortening the earlier note
     to end where the later one starts. MIDI cannot say which note-off closes which note-on when
     two notes of one pitch overlap, so every writer would pair them differently.
-    Only notes that overlap are changed.
+    Only notes that overlap are changed. Notes of one pitch that start together all get the
+    length of the longest one.
+
+    Raises
+    ------
+    ValueError
+        If ``appoggiatura_fraction`` is given and is not between 0 and 1 (exclusive).
     """
+    if appoggiatura_fraction is not None and not 0 < appoggiatura_fraction < 1:
+        msg = f"appoggiatura_fraction must be between 0 and 1, got {appoggiatura_fraction!r}"
+        raise ValueError(msg)
     times = [midi_times(a.note, a.quarterbeats_playthrough) for a in attached]
     claimed: set[int] = set()
     if coule_on_beat:
@@ -676,7 +726,9 @@ def midi_schedule(
         if j is None:
             continue
         p_start, p_len = times[j]
-        share = appoggiatura_fraction or _appoggiatura_share(p_len)
+        share = (
+            _appoggiatura_share(p_len) if appoggiatura_fraction is None else appoggiatura_fraction
+        )
         times[k] = (p_start, p_len * share)
         times[j] = (p_start + p_len * share, p_len * (1 - share))
         claimed.update({j, k})
@@ -690,14 +742,32 @@ def midi_schedule(
         (k for k in range(len(attached)) if heads[k] == k),
         key=lambda k: (int(attached[k].note.get("midi") or 0), times[k][0], k),
     )
-    for prev, cur in itertools.pairwise(order):
-        if attached[prev].note.get("midi") != attached[cur].note.get("midi"):
-            continue
-        p_start, p_len = times[prev]
-        c_start, _ = times[cur]
-        if p_start + p_len > c_start > p_start:
-            times[prev] = (p_start, c_start - p_start)
+    _cut_overlaps(attached, times, order)
     return [times[head] for head in heads]
+
+
+def _cut_overlaps(
+    attached: list[AttachedNote], times: list[tuple[Fraction, Fraction]], order: list[int]
+) -> None:
+    """End each note where the next note of its pitch starts (``order``: by pitch, then start)."""
+    groups = [
+        list(group)
+        for _, group in itertools.groupby(
+            order, key=lambda k: (attached[k].note.get("midi"), times[k][0])
+        )
+    ]
+    for group in groups:  # notes of one pitch that start together sound as the longest one
+        longest = max(times[k][1] for k in group)
+        for k in group:
+            times[k] = (times[k][0], longest)
+    for prev, cur in itertools.pairwise(groups):
+        if attached[prev[0]].note.get("midi") != attached[cur[0]].note.get("midi"):
+            continue
+        p_start, p_len = times[prev[0]]
+        c_start, _ = times[cur[0]]
+        if p_start + p_len > c_start:
+            for k in prev:
+                times[k] = (p_start, c_start - p_start)
 
 
 def timed_notes(
@@ -780,8 +850,6 @@ def read_tremolos(chords_path: str | Path) -> dict[str, str]:
     dict
         ``chord_id`` to tremolo code, for chords that carry one.
     """
-    from musicai.io.dcml import read_table  # noqa: PLC0415
-
     return {
         str(r["chord_id"]): str(r["tremolo"])
         for r in read_table(chords_path)
@@ -857,7 +925,7 @@ def write_midi(
     schedule = midi_schedule(attached, coule_on_beat=corpus in COULE_ON_BEAT_CORPORA)
     heads = tie_heads(attached)
     parts: dict[int, Any] = {}
-    last_label: dict[int, Any] = {}
+    last_label: dict[int, tuple[dict[str, Any], int]] = {}  # staff: (label row, playthrough)
     for k, a, (start, length) in sorted(
         zip(range(len(attached)), attached, schedule, strict=True),
         key=lambda row: (row[1].quarterbeats_playthrough, row[1].note_id),
@@ -879,19 +947,9 @@ def write_midi(
             note.quarterLength = float(piece_len)
             part.insert(float(piece_start), note)
             label = a.harmony.get("numeral") if a.harmony else None
-            if (
-                i == 0
-                and a.harmony
-                and label
-                and last_label.get(staff)
-                != (
-                    a.harmony.get("mc_onset"),
-                    a.mc,
-                    a.playthrough,
-                )
-            ):
+            if i == 0 and a.harmony and label and _is_new_label(a, last_label.get(staff)):
                 note.lyric = str(label)
-                last_label[staff] = (a.harmony.get("mc_onset"), a.mc, a.playthrough)
+                last_label[staff] = (a.harmony, a.playthrough)
     for staff in sorted(parts):
         score.insert(0, parts[staff])
     out = Path(path)
@@ -899,8 +957,32 @@ def write_midi(
     return out
 
 
+def _is_new_label(a: AttachedNote, last: tuple[dict[str, Any], int] | None) -> bool:
+    """Whether a note's label differs from the last one given a lyric on its staff.
+
+    A label carried into later measures is the same label. The same row met again in its own
+    measure in another playthrough (a repeat) is a new one.
+    """
+    if last is None or last[0] is not a.harmony or a.harmony is None:
+        return True
+    carried = a.harmony.get("mc") != a.mc
+    return not carried and last[1] != a.playthrough
+
+
+#: Durations that are not exact binary values are rounded to this denominator, which recovers
+#: triplets written as decimals (0.333333).
+_TUPLET_DENOMINATOR = 48
+
+
 def _quarters(value: Any) -> Fraction:
-    qb = Fraction(value or 0).limit_denominator(48)
+    """Return a duration cell in quarter notes (``GRACE_QUARTERS`` for none or zero).
+
+    Binary values (1/64, 3/128) and values in 48ths are kept exactly. Any other value is
+    taken as a rounded decimal and moved to the nearest 48th.
+    """
+    qb = Fraction(value or 0)
+    if qb.denominator > _TUPLET_DENOMINATOR and not _is_power_of_two(qb.denominator):
+        qb = qb.limit_denominator(_TUPLET_DENOMINATOR)
     return qb if qb > 0 else GRACE_QUARTERS
 
 
@@ -956,7 +1038,18 @@ def render_audio(
 
 
 def write_manifest(path: str | Path, **settings: Any) -> Path:
-    """Write the render settings and limits as JSON, for reproduction."""
+    """Write the render settings and limits as JSON, for reproduction.
+
+    The file holds every setting given by keyword, then ``limits`` (the text of ``LIMITS``).
+
+    Raises
+    ------
+    ValueError
+        If a setting is named ``limits``, which the file keeps for ``LIMITS``.
+    """
+    if "limits" in settings:
+        msg = f"a setting cannot be named 'limits', got limits={settings['limits']!r}"
+        raise ValueError(msg)
     out = Path(path)
     payload = {**settings, "limits": list(LIMITS)}
     out.write_text(json.dumps(payload, indent=2, default=str) + "\n", encoding="utf-8")
@@ -967,12 +1060,25 @@ __all__ = [
     "APPOGGIATURA_DOTTED_FRACTION",
     "APPOGGIATURA_FRACTION",
     "COULE_ON_BEAT_CORPORA",
+    "GRACE_LEAD",
     "GRACE_QUARTERS",
+    "GRADUAL_TEXT",
+    "LIMITS",
+    "RAMP_FALLBACK",
+    "RAMP_LIMIT",
+    "RAMP_REACH_QB",
+    "RAMP_STEPS",
     "TREMOLO_MODES",
+    "TREMOLO_STEP",
     "frames",
+    "midi_schedule",
+    "midi_times",
+    "ramp_tempo_map",
     "read_tempo_map",
+    "read_text_spans",
     "read_tremolos",
     "render_audio",
+    "seconds",
     "seconds_map",
     "spans",
     "tempo_for_piece",

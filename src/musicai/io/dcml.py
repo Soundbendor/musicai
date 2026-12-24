@@ -26,10 +26,21 @@ from __future__ import annotations
 import csv
 import re
 import xml.etree.ElementTree as ET
+from bisect import bisect_right
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
+
+__all__ = [
+    "LABEL_COLUMNS",
+    "AttachedNote",
+    "attach",
+    "read_score_marks",
+    "read_table",
+    "unroll",
+    "write_attached",
+]
 
 #: Columns that hold exact positions and are converted to ``Fraction``.
 _FRACTIONS = frozenset({"quarterbeats", "duration_qb", "mc_onset", "quarterbeats_playthrough"})
@@ -40,8 +51,10 @@ _INTS = frozenset({"mc", "mn"})
 def read_table(path: str | Path) -> list[dict[str, Any]]:
     """Read a DCML TSV table as a list of rows.
 
-    Position columns (``quarterbeats``, ``duration_qb``, ``mc_onset``) become ``Fraction``;
-    measure counts become ``int``. Empty cells become ``None``. Other cells stay strings.
+    Position columns (``quarterbeats``, ``duration_qb``, ``mc_onset``,
+    ``quarterbeats_playthrough``) become ``Fraction``; measure counts (``mc``, ``mn``) become
+    ``int``. Empty cells, and the missing cells of a short row, become ``None``. Other cells
+    stay strings. A byte order mark at the start of the file is skipped.
 
     Parameters
     ----------
@@ -53,6 +66,12 @@ def read_table(path: str | Path) -> list[dict[str, Any]]:
     list of dict
         One dictionary per row, keyed by the header names.
 
+    Raises
+    ------
+    ValueError
+        If a row has more cells than the header, or a position or measure cell is not a
+        number. The message names the file, the line and the column.
+
     Examples
     --------
     >>> rows = read_table("harmonies.tsv")      # doctest: +SKIP
@@ -60,16 +79,24 @@ def read_table(path: str | Path) -> list[dict[str, Any]]:
     ('I', Fraction(0, 1))
     """
     rows: list[dict[str, Any]] = []
-    with Path(path).open(encoding="utf-8", newline="") as fh:
-        for raw in csv.DictReader(fh, delimiter="\t"):
+    with Path(path).open(encoding="utf-8-sig", newline="") as fh:
+        reader = csv.DictReader(fh, delimiter="\t")
+        for raw in reader:
+            where = f"{path}, line {reader.line_num}"
+            if None in raw:  # csv files the cells past the header under the key None
+                msg = f"{where}: the row has more cells than the header"
+                raise ValueError(msg)
             row: dict[str, Any] = {}
             for key, value in raw.items():
                 if value is None or value.strip() == "":
                     row[key] = None
-                elif key in _FRACTIONS:
-                    row[key] = Fraction(value.strip())
-                elif key in _INTS:
-                    row[key] = int(value)
+                elif key in _FRACTIONS or key in _INTS:
+                    try:
+                        row[key] = Fraction(value.strip()) if key in _FRACTIONS else int(value)
+                    except (ValueError, ZeroDivisionError):
+                        kind = "a number" if key in _FRACTIONS else "a whole number"
+                        msg = f"{where}: {key} must be {kind}, got {value!r}"
+                        raise ValueError(msg) from None
                 else:
                     row[key] = value
             rows.append(row)
@@ -100,8 +127,8 @@ def unroll(
         The measure marked "Fine" in the score (see :func:`read_score_marks`). After a D.S. jump,
         the walk stops here. Tables encode this stop in ``next`` for some pieces only.
     ds_from : int, optional
-        The measure marked "D.S." in the score. The stop at ``fine`` applies only after the jump
-        taken from this measure.
+        The measure marked "D.S." or "D.C." in the score. The stop at ``fine`` applies only
+        after the jump taken from this measure.
 
     Returns
     -------
@@ -111,9 +138,13 @@ def unroll(
     Raises
     ------
     ValueError
-        If a referred measure is missing or the walk does not end.
+        If ``measures`` is empty, a row has no ``mc``, a ``next`` cell is not a list of
+        measure numbers, a referred measure is missing or the walk does not end.
     """
-    by_mc = {int(m["mc"]): m for m in measures}
+    if not measures:
+        msg = "measures must list at least one measure, got none"
+        raise ValueError(msg)
+    by_mc = {_mc_of(m, "measures", i): m for i, m in enumerate(measures)}
     successors = {mc: _next_list(m) for mc, m in by_mc.items()}
     order: list[int] = []
     visits: dict[int, int] = {}
@@ -153,7 +184,9 @@ def unroll(
 
 
 def read_score_marks(path: str | Path) -> tuple[int | None, int | None]:
-    """Find the "Fine" and "D.S." measures in a MuseScore 3 file.
+    """Find the "Fine" and the "D.S." or "D.C." measures in a MuseScore 3 file.
+
+    The text of a mark is read through its formatting tags (``<b>Fine</b>``).
 
     Parameters
     ----------
@@ -163,8 +196,8 @@ def read_score_marks(path: str | Path) -> tuple[int | None, int | None]:
     Returns
     -------
     tuple of (int or None, int or None)
-        The 1-based measure numbers of the "Fine" text and of the "D.S." text in the first staff, or
-        None when the score has no such mark.
+        The 1-based measure numbers of the first "Fine" text and of the first "D.S." or "D.C."
+        text in the first staff, or None when the score has no such mark.
     """
     root = ET.parse(path).getroot()
     staff = next((st for st in root.iter("Staff") if st.find("Measure") is not None), None)
@@ -174,17 +207,39 @@ def read_score_marks(path: str | Path) -> tuple[int | None, int | None]:
     ds: int | None = None
     for i, measure in enumerate(staff.findall("Measure"), start=1):
         for el in measure.iter("text"):
-            text = " ".join((el.text or "").split())
+            text = " ".join("".join(el.itertext()).split())
             if fine is None and re.fullmatch(r"(?i)fine\.?", text):
                 fine = i
-            if ds is None and re.search(r"D\.\s?S\.", text):
+            if ds is None and re.search(r"D\.\s?[SC]\.", text):
                 ds = i
     return fine, ds
 
 
 def _next_list(row: dict[str, Any]) -> list[int]:
     cell = str(row.get("next") or "")
-    return [int(x) for x in cell.replace(";", ",").split(",") if x.strip()]
+    try:
+        return [int(x) for x in cell.replace(";", ",").split(",") if x.strip()]
+    except ValueError:
+        msg = f"measure {row.get('mc')}: next must list measure numbers, got {cell!r}"
+        raise ValueError(msg) from None
+
+
+def _mc_of(row: dict[str, Any], table: str, index: int) -> int:
+    """Return a row's measure count, or raise an error that names the row."""
+    try:
+        return int(row["mc"])
+    except (KeyError, TypeError, ValueError):
+        msg = f"{table} row {index}: mc must be a measure number, got {row.get('mc')!r}"
+        raise ValueError(msg) from None
+
+
+def _fraction_of(row: dict[str, Any], column: str, table: str, index: int) -> Fraction:
+    """Return a row's position cell as a ``Fraction``, or raise an error that names the row."""
+    try:
+        return Fraction(row[column])
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+        msg = f"{table} row {index}: {column} must be a number, got {row.get(column)!r}"
+        raise ValueError(msg) from None
 
 
 @dataclass(frozen=True)
@@ -204,9 +259,12 @@ class AttachedNote:
     note : dict
         The note row.
     harmony : dict or None
-        The harmony row in force at the onset, or ``None`` if no label covers it.
+        The row of the last harmony label at or before the onset, in playing order, or
+        ``None`` for a note before the first label. A label stays in force over barlines
+        until the next label.
     crosses_change : bool
-        True if the note sounds past the start of the next label.
+        True if the note sounds past the start of the next label, in its own measure or a
+        later one.
     """
 
     note_id: int
@@ -232,7 +290,7 @@ def attach(
     ----------
     measures, harmonies, notes : list of dict
         Rows of the DCML ``measures``, ``harmonies`` and ``notes`` tables, as from
-        :func:`read_dcml_table`.
+        :func:`read_table`.
     fine : int, optional
         The measure marked *Fine*, where the last pass ends.
     ds_from : int, optional
@@ -241,12 +299,14 @@ def attach(
     Returns
     -------
     list
-        One ``AttachedNote`` per note per playthrough, in playing order.
+        One ``AttachedNote`` per note per playthrough, in playing order. A note in a measure
+        that is never played gives no row.
 
     Raises
     ------
     ValueError
-        If the measures cannot be unrolled (the walk through the repeats does not end).
+        If the measures cannot be unrolled (the walk through the repeats does not end), or a
+        row lacks its ``mc``, ``mc_onset`` or (for a measure) ``duration_qb``.
 
     Examples
     --------
@@ -254,39 +314,44 @@ def attach(
     ...      {"mc": 2, "duration_qb": Fraction(4), "repeats": None, "next": ""}]
     >>> h = [{"mc": 1, "mc_onset": Fraction(0), "duration_qb": Fraction(4), "numeral": "I"}]
     >>> n = [{"mc": 2, "mc_onset": Fraction(0), "duration_qb": Fraction(1), "midi": 60}]
-    >>> [(a.playthrough, a.harmony) for a in attach(m, h, n)]
-    [(2, None)]
+    >>> [(a.playthrough, a.harmony["numeral"]) for a in attach(m, h, n)]
+    [(2, 'I')]
     """
-    duration = {int(m["mc"]): Fraction(m["duration_qb"]) for m in measures}
     order = unroll(measures, fine=fine, ds_from=ds_from)
-    starts = _playthrough_starts(order, duration)
-    by_mc: dict[int, list[dict[str, Any]]] = {}
-    for h in harmonies:
-        by_mc.setdefault(int(h["mc"]), []).append(h)
-    notes_by_mc: dict[int, list[tuple[int, dict[str, Any]]]] = {}
+    starts = _playthrough_starts(order, _durations(measures))
+    timeline = _label_timeline(order, starts, harmonies)
+    changes = [start for start, _, _ in timeline]
+    notes_by_mc: dict[int, list[tuple[int, dict[str, Any], Fraction]]] = {}
     for i, n in enumerate(notes):
-        notes_by_mc.setdefault(int(n["mc"]), []).append((i, n))
+        onset = _fraction_of(n, "mc_onset", "notes", i)  # whole notes from the measure start
+        notes_by_mc.setdefault(_mc_of(n, "notes", i), []).append((i, n, onset))
 
     out: list[AttachedNote] = []
     for k, mc in enumerate(order, start=1):
-        labels = sorted(by_mc.get(mc, []), key=lambda h: h["mc_onset"])
-        for note_id, note in notes_by_mc.get(mc, []):
-            onset = Fraction(note["mc_onset"])  # whole notes from the start of the measure
-            end = onset + Fraction(note["duration_qb"] or 0) / 4
-            label = _label_at(labels, onset)
-            crosses = any(onset < h["mc_onset"] < end for h in labels)
+        for note_id, note, onset in notes_by_mc.get(mc, []):
+            start = starts[k - 1] + 4 * onset
+            end = start + Fraction(note.get("duration_qb") or 0)
+            at = bisect_right(changes, start)  # the labels that start at or before the onset
             out.append(
                 AttachedNote(
                     note_id=note_id,
                     playthrough=k,
                     mc=mc,
-                    quarterbeats_playthrough=starts[k - 1] + 4 * onset,
+                    quarterbeats_playthrough=start,
                     note=note,
-                    harmony=label,
-                    crosses_change=crosses,
+                    harmony=timeline[at - 1][2] if at else None,
+                    crosses_change=at < len(changes) and changes[at] < end,
                 )
             )
     return out
+
+
+def _durations(measures: list[dict[str, Any]]) -> dict[int, Fraction]:
+    """Return each measure's length in quarter notes, keyed by ``mc``."""
+    return {
+        _mc_of(m, "measures", i): _fraction_of(m, "duration_qb", "measures", i)
+        for i, m in enumerate(measures)
+    }
 
 
 def _playthrough_starts(order: list[int], duration: dict[int, Fraction]) -> list[Fraction]:
@@ -298,14 +363,25 @@ def _playthrough_starts(order: list[int], duration: dict[int, Fraction]) -> list
     return starts
 
 
-def _label_at(labels: list[dict[str, Any]], onset: Fraction) -> dict[str, Any] | None:
-    current = None
-    for h in labels:
-        if h["mc_onset"] <= onset:
-            current = h
-        else:
-            break
-    return current
+def _label_timeline(
+    order: list[int], starts: list[Fraction], harmonies: list[dict[str, Any]]
+) -> list[tuple[Fraction, int, dict[str, Any]]]:
+    """Return every label of every playthrough as (start, playthrough, row), in playing order.
+
+    ``start`` is in quarter notes on the unrolled timeline. A label is in force from its
+    start to the start of the next entry, whatever measure that is in.
+    """
+    by_mc: dict[int, list[tuple[Fraction, dict[str, Any]]]] = {}
+    for i, h in enumerate(harmonies):
+        onset = _fraction_of(h, "mc_onset", "harmonies", i)
+        by_mc.setdefault(_mc_of(h, "harmonies", i), []).append((onset, h))
+    for labels in by_mc.values():
+        labels.sort(key=lambda pair: pair[0])
+    return [
+        (starts[k - 1] + 4 * onset, k, h)
+        for k, mc in enumerate(order, start=1)
+        for onset, h in by_mc.get(mc, [])
+    ]
 
 
 #: Harmony columns written by :func:`write_attached` by default.
@@ -321,8 +397,9 @@ def write_attached(
     """Write attached notes as a TSV, one row per note per playthrough.
 
     Columns are ``note_id``, ``playthrough``, ``mc``, ``quarterbeats_playthrough``,
-    ``crosses_change``, then every note column, then ``label_<name>`` for each name in
-    ``label_columns``. A note with no label gets empty label cells.
+    ``crosses_change``, then every other note column, then ``label_<name>`` for each name in
+    ``label_columns``. A note column with the name of one of the first five (``mc``, say) is
+    not written a second time. A note with no label gets empty label cells.
 
     Parameters
     ----------
@@ -344,20 +421,13 @@ def write_attached(
     PosixPath('labeled.tsv')
     """
     out = Path(path)
+    fixed = ["note_id", "playthrough", "mc", "quarterbeats_playthrough", "crosses_change"]
     note_cols: list[str] = []
     for a in attached:
         for key in a.note:
-            if key not in note_cols:
+            if key not in note_cols and key not in fixed:
                 note_cols.append(key)
-    head = [
-        "note_id",
-        "playthrough",
-        "mc",
-        "quarterbeats_playthrough",
-        "crosses_change",
-        *note_cols,
-        *(f"label_{c}" for c in label_columns),
-    ]
+    head = [*fixed, *note_cols, *(f"label_{c}" for c in label_columns)]
     with out.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.writer(fh, delimiter="\t", lineterminator="\n")
         writer.writerow(head)
