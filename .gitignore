@@ -38,3 +38,8 @@ WAITING-ON-PATRICK.md
 assets/soundfonts/
 *.sf2
 *.wav
+
+# Local Slurm logs and scratch sweeps of the experiments
+/experiments/*/logs/
+/experiments/*/*/logs/
+/experiments/romanalysis/survey/sweep/

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 from bisect import bisect_right
 from fractions import Fraction
@@ -32,7 +33,8 @@ from keyfind import (
 
 from musicai.io.dcml import read_table
 
-ROOT = Path("DCML-DistantListeningCorpus")
+# A local clone of the DCML Distant Listening Corpus: set MUSICAI_DCML_DIR to its root.
+ROOT = Path(os.environ.get("MUSICAI_DCML_DIR", "DCML-DistantListeningCorpus"))
 NUMERALS = ("i", "ii", "iii", "iv", "v", "vi", "vii")
 SCALES = {0: (0, 2, 4, 5, 7, 9, 11), 1: (0, 2, 3, 5, 7, 8, 10)}
 LETTERS = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}

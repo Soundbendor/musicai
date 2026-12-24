@@ -1,13 +1,13 @@
 import collections
 import csv
 import json
+import os
 import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(
-    "DCML-DistantListeningCorpus"
-)
+# A local clone of the DCML Distant Listening Corpus: set MUSICAI_DCML_DIR to its root.
+ROOT = pathlib.Path(os.environ.get("MUSICAI_DCML_DIR", "DCML-DistantListeningCorpus"))
 OUT = pathlib.Path(sys.argv[1])
 GRACE_TAGS = [
     "acciaccatura",

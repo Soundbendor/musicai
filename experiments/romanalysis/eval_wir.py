@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from bisect import bisect_right
 from collections import Counter
 from collections.abc import Callable
@@ -24,9 +25,13 @@ import music21
 from musicai.fitness.context import Context
 from musicai.io import load_chorale
 
-WIR = Path(
-    "When-in-Rome/Corpus/"
-    "Early_Choral/Bach,_Johann_Sebastian/Chorales"
+# A local clone of the When-in-Rome corpus: set MUSICAI_WIR_DIR to its root.
+WIR = (
+    Path(os.environ.get("MUSICAI_WIR_DIR", "When-in-Rome"))
+    / "Corpus"
+    / "Early_Choral"
+    / "Bach,_Johann_Sebastian"
+    / "Chorales"
 )
 SPLIT = Path(__file__).parent.parent / "representation" / "results" / "split.json"
 STEP = Fraction(1, 8)  # sampling grid in quarter notes

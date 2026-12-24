@@ -5,40 +5,90 @@ the format when the docs build).
 """
 
 import enum
+import importlib
 import inspect
+import pkgutil
+from collections.abc import Sequence
+from types import ModuleType
 
 import pytest
 
-import musicai.evo
-import musicai.evo.donnelly2011
-import musicai.evo.gp
-import musicai.evo.pymoo
-import musicai.evo.qd
-import musicai.evo.revisited
-import musicai.fitness
-import musicai.fitness.donnelly2011
-import musicai.fitness.form
-import musicai.fitness.revisited
-import musicai.io
-import musicai.score
-import musicai.theory
+import musicai
 
-MODULES = [
-    musicai.theory,
-    musicai.score,
-    musicai.io,
-    musicai.fitness,
-    musicai.fitness.donnelly2011,
-    musicai.fitness.form,
-    musicai.fitness.revisited,
-    musicai.evo,
-    musicai.evo.donnelly2011,
-    musicai.evo.gp,
-    musicai.evo.pymoo,
-    musicai.evo.qd,
-    musicai.evo.revisited,
-]
-PUBLIC = [getattr(m, n) for m in MODULES for n in m.__all__]
+
+def _public_modules() -> list[ModuleType]:
+    """Every public module that declares ``__all__``, found by walking the package.
+
+    Walking (instead of a hand-written list) means a new module is checked as soon as it exists.
+    """
+    names = [m.name for m in pkgutil.walk_packages(musicai.__path__, "musicai.")]
+    public = [n for n in names if not any(part.startswith("_") for part in n.split("."))]
+    modules = [importlib.import_module(n) for n in public]
+    return [m for m in modules if hasattr(m, "__all__")]
+
+
+def _unique(objects: Sequence[object]) -> list[object]:
+    """Drop repeats: a name re-exported by a parent package is checked once."""
+    seen: set[int] = set()
+    out: list[object] = []
+    for o in objects:
+        if id(o) not in seen:
+            seen.add(id(o))
+            out.append(o)
+    return out
+
+
+MODULES = _public_modules()
+
+# Audit 4 (A4-P5): modules this test did not reach before it walked the package. Each name
+# below still lacks an Examples section. Remove a name when its example is written (the
+# marks are not strict, so a fixed entry passes; do not add new names here).
+KNOWN_GAPS = frozenset(
+    {
+        "musicai.analysis.Harmony",
+        "musicai.analysis.analyze",
+        "musicai.analysis.local_keys",
+        "musicai.examples.Elite",
+        "musicai.examples.bach_style",
+        "musicai.examples.from_dict",
+        "musicai.io.ariatokens.TokenNote",
+        "musicai.io.ariatokens.match_notes",
+        "musicai.io.ariatokens.tokenize_notes",
+        "musicai.io.dcml.AttachedNote",
+        "musicai.io.dcml.read_score_marks",
+        "musicai.io.dcml.unroll",
+        "musicai.io.dcml_export.frames",
+        "musicai.io.dcml_export.midi_schedule",
+        "musicai.io.dcml_export.midi_times",
+        "musicai.io.dcml_export.ramp_tempo_map",
+        "musicai.io.dcml_export.read_text_spans",
+        "musicai.io.dcml_export.seconds",
+        "musicai.io.dcml_export.read_tempo_map",
+        "musicai.io.dcml_export.read_tremolos",
+        "musicai.io.dcml_export.render_audio",
+        "musicai.io.dcml_export.seconds_map",
+        "musicai.io.dcml_export.spans",
+        "musicai.io.dcml_export.tempo_for_piece",
+        "musicai.io.dcml_export.tie_heads",
+        "musicai.io.dcml_export.timed_notes",
+        "musicai.io.dcml_export.write_manifest",
+        "musicai.io.dcml_export.write_midi",
+        "musicai.io.dcml_export.write_tsv",
+    }
+)
+
+
+def _params(objects: Sequence[object]) -> list[object]:
+    """Parametrize ``objects``, marking the known gaps as expected failures."""
+    out: list[object] = []
+    for o in objects:
+        name = f"{o.__module__}.{o.__qualname__}"  # type: ignore[attr-defined]
+        gap = pytest.mark.xfail(reason="A4-P5: no Examples section yet", strict=False)
+        out.append(pytest.param(o, id=o.__name__, marks=gap if name in KNOWN_GAPS else ()))  # type: ignore[attr-defined]
+    return out
+
+
+PUBLIC = _unique([getattr(m, n) for m in MODULES for n in m.__all__])
 CLASSES = [o for o in PUBLIC if inspect.isclass(o)]
 
 
@@ -60,14 +110,14 @@ METHODS += [m for cls in CLASSES if issubclass(cls, enum.Enum) for m in _methods
 FUNCTIONS = [o for o in PUBLIC if inspect.isfunction(o)]
 
 
-@pytest.mark.parametrize("func", FUNCTIONS, ids=lambda f: f.__name__)
+@pytest.mark.parametrize("func", _params(FUNCTIONS))
 def test_functions_have_examples(func: object) -> None:
     doc = inspect.getdoc(func)
     assert doc is not None
     assert "Examples\n" in doc
 
 
-@pytest.mark.parametrize("cls", CLASSES, ids=lambda c: c.__name__)
+@pytest.mark.parametrize("cls", _params(CLASSES))
 def test_classes_have_examples(cls: type) -> None:
     assert cls.__doc__ is not None
     assert "Examples\n" in inspect.cleandoc(cls.__doc__)

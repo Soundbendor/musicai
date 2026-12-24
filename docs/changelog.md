@@ -16,6 +16,92 @@
   chord reading, in place of a harmony with no numeral. On 305 Bach chorales this raises
   agreement with the When-in-Rome analyses from 84.2% to 85.6% (root), 76.7% to 77.9% (chord).
 
+### Review fixes
+
+A full review of the package fixed the items below. Seeded searches that use
+`chorale_rules` can return a different (equally scored) result than before, because
+some rules count differently. Searches with other fitness functions are unchanged.
+
+**Theory**
+
+- Fixed: diminished chords on the lowered or sharpened seventh degree of a minor key are labeled `bviio` and `#viio` and round-trip.
+- Fixed: `RomanNumeral.candidates` names correct secondary targets in modal keys.
+- Fixed: tunings can be pickled and copied. Their reprs show the reference pitch and frequency.
+- Changed: `RegularTemperament` objects are equal only when they also agree on the exact fifth ratio. `ScalaTuning` and `JustIntonation` compare by value.
+- Changed: `ScalaTuning` reads a one-line string as a file path.
+- Changed: `JustIntonation(ratios=...)` requires `Interval` keys.
+- Changed: `Key("C minor", Mode.MAJOR)` raises `ValueError`.
+- Changed: non-integer arguments (floats, bools) raise `TypeError` in `PitchClass`, `PCInterval`, `PCSet`, `Pitch`, `Interval.from_steps`, `ScaleDegree`, `Tuplet`, `NotatedValue`, `TimeSignature`, `MeterMap` and `EqualTemperament`. `Accidental.from_alter` rejects floats.
+- Changed: tuning frequencies and sizes must be positive finite numbers.
+- Fixed: `Key.spell` keeps the key's own notes in keys with triple accidentals.
+- Fixed: `Meter` and `MeterMap` reprs round-trip. `Duration.parse("3/0")` raises `ValueError`. `max_dots` is validated.
+- Added: `Scale - Interval`.
+
+**Score and file formats**
+
+- MusicXML export: an accidental is shown on a struck note that follows a tie across the bar line. A fermata rest cut by a bar line gets one fermata. A zero-length score exports one whole-bar rest. Control characters are dropped. A lyric of only hyphens is a single syllable.
+- music21 import: additive meters (`3+2/8`), a lone short bar (no longer a pickup), parts without measures, and plain streams are read correctly.
+- `Score.bars`: bars past the end give an empty score. Negative bar numbers raise `ValueError`.
+- `a + b` keeps the key of `b` when `a` has none.
+- `Voice.merge_rests` no longer joins a rest onto a fermata rest.
+- `Voice.delete` reports an out-of-range index clearly.
+- A pickup bar longer than the music keeps its declared length.
+- `musicai.io.midi` declares `__all__`.
+
+**Fitness rules**
+
+- `Spacing` now flags crossed adjacent voices that are more than the limit apart.
+- `FinalCadence` accepts a plagal approach only from the chord on scale degree 4. Ii-I no longer passes.
+- `PhraseEnding` no longer treats the melody's final fermata as an interior phrase ending.
+- `SixFour` no longer counts a six-four that no other harmony follows.
+- `FinalDownbeat` follows the meter map (pickups, meter changes) and names the right voice when a voice is empty.
+- `RomanNumerals` keeps two chords that share a numeral across a key change as two tokens.
+- `RuleSet(empty=...)` outside `[0, 1]`, a negative or NaN `Violation.severity`, and a non-positive `TargetLength` now raise `ValueError`.
+- `Report.__str__` shows the score actually used for a rule with nothing to check.
+- `NGramModel` is hashable and no longer divides by zero on an empty count table.
+- `StyleModel.to_dict` and `save` write strict JSON (`null` for an infinite threshold or missing held-out value).
+
+**Search engines**
+
+- Fixed: `musicai.evo.pymoo.run(algorithm="nsga3")` with one objective no longer hangs. It raises `ValueError`.
+- Fixed: a fitness or objective that returns NaN no longer wins or stops a search. The GA ranks it last and
+  never keeps it as an elite, a MAP-Elites archive never stores it, and the pymoo adapter keeps it out of the front.
+- Fixed: `Descriptor.bin` accepts infinite and very large values.
+- Fixed: `MapElites.run` after a manual `MapElites.evaluate` call no longer skips that genotype or fails on an
+  empty archive.
+- Fixed: `Repair` keeps every pitch inside ranges narrower than an octave.
+- Fixed: a very large `GAConfig.tau` no longer overflows in the middle of a run.
+- Changed: `FixedRhythmVoices` rejects an empty `ranges` and a range with no pitch of the key. `ranges` may be an iterator.
+- Changed: `OnePoint` checks `at` on construction. `MapElites` checks `crossover_rate`. `Archive` rejects duplicate
+  descriptor names and `Descriptor` rejects infinite bounds.
+- Changed: the DEAP and pymoo adapters check `population`, `generations` and their rates, and the DEAP adapter
+  accepts `repair="default"` like the other engines.
+- Docs: `Result.evaluations` and repeated `GeneticAlgorithm.run` calls are described. `deap.run` notes that it
+  reseeds the global `random`.
+
+**GP, progressions and the 2011 system**
+
+- GP: a best tree that cannot be evaluated gives `value=None`. Failing or NaN scores rank last. Subtree mutation no longer raises on deep types. `Tree` checks arity. `GPConfig` checks `init_depth`. `GP` checks that every input has a value. Zero-argument primitives are rejected. `to_deap` orders inputs as documented.
+- Progression: inverted sevenths encode as the seventh chord. `NumeralPrior.from_dict`, `probability`, `choose`, `root`, the vocabulary and leading holds are validated. A free voice with no chord tone in range raises a clear `ValueError`.
+- 2011 and revisited GA: `Config` and `FreeParts` validate their settings. `encode` rejects durations and pitches the genome cannot hold. NaN fitness ranks last.
+- Revisited GA: at least one elite is kept whenever `elite > 0`. `match_probabilities` validates its arguments.
+
+**Analysis and DCML tools**
+
+- Fixed: `analyze` no longer fails on sonorities with double flats or sharps, keeps all alternative readings, and does not call a cadence on a secondary dominant's target.
+- Fixed: chord finding in dorian, phrygian, aeolian and locrian keys uses the minor weights.
+- Fixed: `analyze` and `local_keys` reject a `change_cost` that is negative, infinite or not a number.
+- Fixed: DCML labels are carried over barlines in `attach`, `spans`, `frames` and MIDI lyrics. `read_score_marks` reads D.C. And formatted text.
+- Fixed: `read_table` reads files with a byte order mark and reports the file and line of a bad row.
+- Fixed: `dcml_export` validates tempos, hop, span kinds and `appoggiatura_fraction`, keeps very short durations exact, and sorts tempo maps.
+- Changed: `write_manifest` rejects a setting named `limits`.
+
+**Project**
+
+- Docs: reference pages for `musicai.analysis`, the DCML export and token matching.
+- Experiments: corpus locations come from `MUSICAI_WIR_DIR` and `MUSICAI_DCML_DIR`.
+- Packaging: the sdist no longer ships `experiments/`.
+
 ## 0.8.2 (2026-12-05)
 
 - Fix: `RomanNumeral.analyze(None, key)` raised `AttributeError`; it now returns `None`, so

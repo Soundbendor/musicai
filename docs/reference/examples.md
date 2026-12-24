@@ -25,6 +25,11 @@ Bach-likeness
    bits
    corrupt
 
+.. data:: CORRUPTIONS
+
+   ``("bass-octave", "alto-step", "chord-tone", "random")``: the kinds of corruption that
+   :func:`corrupt` accepts.
+
 Precomputed archives
 --------------------
 

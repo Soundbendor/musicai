@@ -20,6 +20,12 @@ sphinx-build -W --keep-going -b html docs docs/_build/html
 `pytest` also runs every docstring example in `src/` and every `>>>` example in `docs/`.
 Set `HYPOTHESIS_PROFILE=ci` for the longer property-test run used in CI.
 
+Three tests need local resources and are skipped in CI. The DCML corpus test runs when
+`MUSICAI_DCML_DIR` points at a local clone of the corpus. The audio render test runs when
+`MUSICAI_SOUNDFONT` and `MUSICAI_FLUIDSYNTH` are set. The token matching test runs when
+`ariautils` is installed. Run them by hand after a change to `musicai.io.dcml`,
+`musicai.io.dcml_export` or `musicai.io.ariatokens`.
+
 ## Conventions
 
 - **Docstrings** follow [numpydoc](https://numpydoc.readthedocs.io/en/latest/format.html). Every

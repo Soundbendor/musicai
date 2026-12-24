@@ -30,7 +30,7 @@ classifiers = [
 ]
 
 # Runtime extras are added in the milestone that implements them, so that every declared
-# bound is tested. musicai.fitness needs none (statistical and learned models come in M4).
+# bound is tested. musicai.fitness needs none.
 [project.optional-dependencies]
 io = ["music21>=9.5"]
 render = ["verovio>=4.3"]
@@ -58,7 +58,7 @@ path = "src/musicai/__init__.py"
 packages = ["src/musicai"]
 
 [tool.hatch.build.targets.sdist]
-exclude = ["/reference", "/.github"]
+exclude = ["/reference", "/.github", "/experiments", "/logs", "/assets", "/tools", "/docs/_build"]
 
 # ---------------------------------------------------------------- tests
 [tool.pytest.ini_options]
