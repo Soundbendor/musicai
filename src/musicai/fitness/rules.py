@@ -13,6 +13,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import override
 
+from musicai.fitness.context import _DOMINANT as _DOMINANT_QUALITIES
 from musicai.fitness.context import Context, HarmonicFunction
 from musicai.fitness.core import Rule, RuleResult, RuleSet
 from musicai.score.ranges import SATB, VoiceRange
@@ -61,11 +62,12 @@ _DIMINISHED = frozenset(
         Quality.TRIPLY_DIMINISHED,
     }
 )
-_M2 = Interval("m2")
+_MINOR_SECOND = Interval("m2")
 _P5 = Interval("P5")
 _P8 = Interval("P8")
 _TRIADS = frozenset({ChordQuality.MAJOR, ChordQuality.MINOR})
-_DOMINANT_QUALITIES = frozenset({ChordQuality.MAJOR, ChordQuality.DOMINANT_SEVENTH})
+_STEPS = ("", "a minor second", "a major second", "a minor third", "a major third",
+          "a fourth", "a tritone")  # fmt: skip
 
 
 def _perfect_class(upper: Pitch, lower: Pitch) -> str | None:
@@ -338,6 +340,8 @@ class VoiceOverlap(Rule):
 class Spacing(Rule):
     """Adjacent upper voices are at most an octave apart.
 
+    The distance counts whichever voice is on top, so crossed voices are checked too.
+
     Parameters
     ----------
     upper : Interval, optional
@@ -370,7 +374,7 @@ class Spacing(Rule):
                 if limit is None or a is None or b is None:
                     continue
                 n += 1
-                gap = a - b
+                gap = abs(a - b)  # crossed voices are judged by their distance too
                 if gap > limit:
                     msg = f"voices {k} and {k + 1} are a {gap} apart"
                     found.append(self._violation(v.offset, (k, k + 1), msg))
@@ -564,7 +568,7 @@ class LeadingToneResolution(Rule):
                 if p0 is None or p1 is None or p0.pitch_name != lt:
                     continue
                 n += 1
-                if p1 - p0 != _M2:
+                if p1 - p0 != _MINOR_SECOND:
                     tonic = ctx.keys[i - 1].tonic
                     msg = f"leading tone {lt} does not rise to {tonic}"
                     found.append(self._violation(ctx.verticalities[i].offset, (k,), msg))
@@ -670,7 +674,8 @@ class SixFour(Rule):
     Only six-fours on a beat are checked (off the beat they are passing formations). A
     cadential six-four keeps its bass (in any octave) into a major triad or dominant
     seventh on that bass; a pedal six-four has the same bass before and after; a passing
-    six-four has a bass that steps through it in one direction.
+    six-four has a bass that steps through it in one direction. A six-four that no
+    other harmony follows cannot be judged and is not counted.
 
     Examples
     --------
@@ -700,13 +705,13 @@ class SixFour(Rule):
                 continue
             if not ctx.on_beat[i] or (i > 0 and _same_harmony(hs[i - 1], chord)):
                 continue
-            n += 1
             b = ps[i][bass]
             before = ps[i - 1][bass] if i > 0 else None
             j = next((j for j in range(i + 1, len(hs)) if not _same_harmony(hs[j], chord)), None)
             after = ps[j][bass] if j is not None else None
             if b is None or after is None or j is None:
-                continue
+                continue  # nothing follows, so the resolution cannot be judged
+            n += 1
             nxt = hs[j]
             cadential = (
                 after.pitch_name == b.pitch_name
@@ -757,8 +762,8 @@ class OpeningChord(Rule):
 class FinalCadence(Rule):
     """The piece ends on a root-position tonic triad, approached from the dominant.
 
-    Two opportunities: the final chord, and the chord before it (a dominant, or a
-    subdominant for a plagal cadence).
+    Two opportunities: the final chord, and the chord before it (a dominant, or the
+    subdominant on scale degree 4 for a plagal cadence; ii–I does not count).
 
     Examples
     --------
@@ -799,15 +804,39 @@ class FinalCadence(Rule):
         )
         if before is None:
             return self._result(1, found)
-        if ctx.functions[before] not in (HarmonicFunction.DOMINANT, HarmonicFunction.SUBDOMINANT):
+        if not (ctx.functions[before] is HarmonicFunction.DOMINANT or _plagal(ctx, before)):
             msg = f"the final chord is approached from {_name(ctx, before)}"
             found.append(self._violation(ctx.verticalities[before].offset, (), msg))
         return self._result(2, found)
 
 
+def _plagal(ctx: Context, i: int) -> bool:
+    """Whether the harmony at ``i`` is a subdominant chord on scale degree 4 (IV or iv)."""
+    chord = ctx.harmonies[i]
+    if chord is None or chord.root is None:
+        return False
+    if ctx.functions[i] is not HarmonicFunction.SUBDOMINANT:
+        return False
+    return ctx.keys[i].degree_of(chord.root).number == 4
+
+
+def _phrase_ends(ctx: Context) -> list[int]:
+    """Return the indices of the interior phrase endings: full fermatas before the end.
+
+    The last full verticality and the melody's last note belong to
+    :class:`FinalCadence`, even when the lower voices move on under a final fermata.
+    """
+    attacks = [j for j, v in enumerate(ctx.verticalities) if v.attacks and v.attacks[0]]
+    final = attacks[-1] if attacks else None  # the melody's last note
+    return [i for i in ctx.fermatas if i not in (ctx.last_full, final) and ctx.full[i]]
+
+
 @dataclass(frozen=True)
 class PhraseEnding(Rule):
     """Each phrase (a fermata before the last) ends on a root-position major or minor triad.
+
+    The melody's last fermata belongs to :class:`FinalCadence`, even when the lower
+    voices move on under it.
 
     Examples
     --------
@@ -823,10 +852,7 @@ class PhraseEnding(Rule):
     @override
     def check(self, ctx: Context) -> RuleResult:
         n, found = 0, []
-        last = ctx.last_full
-        for i in ctx.fermatas:
-            if i == last or not ctx.full[i]:
-                continue
+        for i in _phrase_ends(ctx):
             n += 1
             chord = ctx.chords[i]
             assert chord is not None
@@ -879,12 +905,7 @@ class PhraseCadence(Rule):
     @override
     def check(self, ctx: Context) -> RuleResult:
         n, found = 0, []
-        last = ctx.last_full
-        attacks = [j for j, v in enumerate(ctx.verticalities) if v.attacks and v.attacks[0]]
-        final = attacks[-1] if attacks else None  # the melody's last note
-        for i in ctx.fermatas:
-            if i in (last, final) or not ctx.full[i]:
-                continue
+        for i in _phrase_ends(ctx):
             end = ctx.harmonies[i] or ctx.chords[i]
             if end is None or end.root is None:
                 continue  # PhraseEnding reports unrecognized phrase endings
@@ -920,15 +941,10 @@ def _cadential(prev: Chord, end: Chord) -> bool:
     if d == 2 and end.quality is ChordQuality.MAJOR:  # IV-V half
         return True
     # Deceptive: a major or dominant chord to the chord a step above, V-vi or V-VI.
-    return prev.quality in _DOMINANT_LIKE and (
+    return prev.quality in _DOMINANT_QUALITIES and (
         (d == 2 and end.quality is ChordQuality.MINOR)
         or (d == 1 and end.quality is ChordQuality.MAJOR)
     )
-
-
-_DOMINANT_LIKE = frozenset({ChordQuality.MAJOR, ChordQuality.DOMINANT_SEVENTH})
-_STEPS = ("", "a minor second", "a major second", "a minor third", "a major third",
-          "a fourth", "a tritone")  # fmt: skip
 
 
 def _motion(ctx: Context, before: int, at: int, prev: Chord, end: Chord) -> str:
@@ -965,7 +981,7 @@ def chorale_rules(
 
     Parameters
     ----------
-    aggregate : {"ratio", "penalty"}, default "ratio"
+    aggregate : {"ratio", "penalty", "sum"}, default "ratio"
         How rules combine (see :class:`RuleSet`).
     interior_cadences : bool, default True
         Include :class:`PhraseCadence` (cadential root motion at every interior phrase

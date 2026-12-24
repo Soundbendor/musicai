@@ -29,7 +29,12 @@ class Violation:
     message : str
         A short explanation, such as ``"parallel fifths"``.
     severity : float
-        How much it counts (1 is one full violation).
+        How much it counts (1 is one full violation). Not negative.
+
+    Raises
+    ------
+    ValueError
+        If ``severity`` is negative or NaN.
 
     Examples
     --------
@@ -43,6 +48,11 @@ class Violation:
     voices: tuple[int, ...]
     message: str
     severity: float = 1.0
+
+    def __post_init__(self) -> None:
+        if not self.severity >= 0:
+            msg = f"severity must be non-negative, got {self.severity!r}"
+            raise ValueError(msg)
 
 
 @dataclass(frozen=True, slots=True)
@@ -250,9 +260,10 @@ class Report:
     def __str__(self) -> str:
         width = max((len(r.rule) for r in self.results), default=4)
         lines = [f"{'rule':<{width}}  weight  checked  broken  score"]
-        for w, r in zip(self.weights, self.results, strict=True):
+        rows = zip(self.weights, self.results, self.scores, strict=True)
+        for w, r, score in rows:
             lines.append(
-                f"{r.rule:<{width}}  {w:>6g}  {r.opportunities:>7}  {len(r):>6}  {r.score:.3f}"
+                f"{r.rule:<{width}}  {w:>6g}  {r.opportunities:>7}  {len(r):>6}  {score:.3f}"
             )
         lines.append(f"{'fitness':<{width}}  {'':>6}  {'':>7}  {'':>6}  {self.fitness:.3f}")
         return "\n".join(lines)
@@ -277,7 +288,8 @@ class RuleSet:
     Raises
     ------
     ValueError
-        If two rules share a name, a weight is negative, or ``aggregate`` is unknown.
+        If two rules share a name, a weight is negative, ``aggregate`` is unknown, or
+        ``empty`` is outside ``[0, 1]``.
 
     See Also
     --------
@@ -313,6 +325,9 @@ class RuleSet:
             raise ValueError(msg)
         self._aggregate = aggregate
         self._empty = float(empty)
+        if not 0.0 <= self._empty <= 1.0:
+            msg = f"empty must be between 0 and 1, got {empty!r}"
+            raise ValueError(msg)
         items: list[tuple[Rule, float]] = []
         source: Iterable[object] = list(rules.items()) if isinstance(rules, Mapping) else rules
         for item in source:

@@ -224,7 +224,8 @@ class _VoiceViewpoint(Viewpoint):
     ----------
     voices : tuple of int, optional
         Which voices to read (negative indices count from the bottom; ``(-1,)`` is the
-        bass). All voices when not given, pooled into one model.
+        bass). All voices when not given, pooled into one model. A voice the score
+        does not have is skipped.
     name : str, optional
         A label to use instead of the default (``kind``, plus the voices when given).
     """
@@ -422,11 +423,15 @@ class RomanNumerals(Viewpoint):
         """
         everyone = tuple(range(len(ctx.voices)))
         seq: list[Token] = []
+        last: object = None
         for v, h, key in zip(ctx.verticalities, ctx.harmonies, ctx.keys, strict=True):
             rn = None if h is None else RomanNumeral.analyze(h, key)
             symbol = UNKNOWN_CHORD if rn is None else str(rn)
-            if not seq or seq[-1].symbol != symbol:
+            # Merge a held harmony, but keep two chords that share a numeral in two keys.
+            chord = (symbol, None if h is None else (h.root, h.quality))
+            if chord != last:
                 seq.append(Token(symbol, v.offset, everyone))
+                last = chord
         return [tuple(seq)] if seq else []
 
 
@@ -557,7 +562,7 @@ class NGramModel:
     """
 
     order: int
-    counts: Mapping[tuple[str, ...], Mapping[str, int]]
+    counts: Mapping[tuple[str, ...], Mapping[str, int]] = field(hash=False)
     vocabulary: frozenset[str]
     _totals: dict[tuple[str, ...], tuple[int, int]] = field(init=False, repr=False, compare=False)
 
@@ -639,7 +644,7 @@ class NGramModel:
         for k in range(n + 1):
             sub = h[n - k :]
             seen = self.counts.get(sub)
-            if seen is None:
+            if not seen:  # no data for this context (or an empty table): back off
                 break
             total, types = self._totals[sub]
             p = (seen.get(symbol, 0) + types * p) / (total + types)
@@ -800,6 +805,11 @@ class Likelihood(Rule):
 
 
 # ------------------------------------------------------------------------------- style
+
+
+def _finite_or_none(x: float) -> float | None:
+    """Return ``x``, or ``None`` when it is infinite or NaN (strict JSON has neither)."""
+    return x if math.isfinite(x) else None
 
 
 def _quantile(values: Sequence[float], q: float) -> float:
@@ -1052,7 +1062,9 @@ class StyleModel:
         Returns
         -------
         dict
-            Viewpoints, thresholds, held-out surprisals and n-gram counts.
+            Viewpoints, thresholds, held-out surprisals and n-gram counts. A viewpoint
+            that found no tokens has an infinite threshold and no held-out surprisal,
+            both written as ``None`` so the result is strict JSON.
 
         Examples
         --------
@@ -1069,8 +1081,8 @@ class StyleModel:
             "entries": [
                 {
                     "viewpoint": e.viewpoint.to_dict(),
-                    "threshold": e.threshold,
-                    "heldout": e.heldout,
+                    "threshold": _finite_or_none(e.threshold),
+                    "heldout": _finite_or_none(e.heldout),
                     "model": e.model.to_dict(),
                 }
                 for e in self._entries
@@ -1112,8 +1124,8 @@ class StyleModel:
                 (
                     _viewpoint_from_dict(e["viewpoint"]),
                     NGramModel.from_dict(e["model"]),
-                    float(e["threshold"]),
-                    float(e["heldout"]),
+                    math.inf if e["threshold"] is None else float(e["threshold"]),
+                    math.nan if e["heldout"] is None else float(e["heldout"]),
                 )
                 for e in d["entries"]
             ]
@@ -1138,7 +1150,8 @@ class StyleModel:
         >>> StyleModel.load(path).heldout == style.heldout
         True
         """
-        Path(path).write_text(json.dumps(self.to_dict()), encoding="utf-8")
+        text = json.dumps(self.to_dict(), allow_nan=False)
+        Path(path).write_text(text, encoding="utf-8")
 
     @classmethod
     def load(cls, path: str | Path) -> StyleModel:

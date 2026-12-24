@@ -159,7 +159,7 @@ dependencies and is reproducible from a seed:
 >>> result.fitness
 1.0
 >>> [str(v) for v in result.best.voices]
-['E5q D5q C5h^', 'G4q A4q E4h^', 'C4q A3q G3h^', 'E3q F2q C3h^']
+['E5q D5q C5h^', 'G4q F4q G4h^', 'G3q D4q E4h^', 'C3q B2q C3h^']
 
 ```
 

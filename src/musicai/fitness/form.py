@@ -43,7 +43,12 @@ class TargetLength(Rule):
     Parameters
     ----------
     length : Fraction, default 4
-        The target length in whole notes (four bars of 4/4).
+        The target length in whole notes (four bars of 4/4). Must be positive.
+
+    Raises
+    ------
+    ValueError
+        If ``length`` is not positive.
 
     Examples
     --------
@@ -57,6 +62,11 @@ class TargetLength(Rule):
     length: Fraction = Fraction(4)
     name = "target-length"
     description = "The piece lasts the target length."
+
+    def __post_init__(self) -> None:
+        if not self.length > 0:
+            msg = f"length must be positive, got {self.length!r}"
+            raise ValueError(msg)
 
     @override
     def check(self, ctx: Context) -> RuleResult:
@@ -111,7 +121,9 @@ class FinalDownbeat(Rule):
 
     One opportunity per voice: its last note must begin at the same time as the
     lowest voice's, on the first beat of a bar, and last at least ``hold`` whole
-    notes.
+    notes. Bars follow the score's meter map, so a pickup and meter changes count.
+    Voices without notes are skipped, and a violation names the voice by its index in
+    the score.
 
     Parameters
     ----------
@@ -134,19 +146,19 @@ class FinalDownbeat(Rule):
     @override
     def check(self, ctx: Context) -> RuleResult:
         lasts = []
-        for v in ctx.voices:
+        for k, v in enumerate(ctx.voices):
             notes = [(o, e) for o, e in v.timed() if isinstance(e, Note)]
             if notes:
-                lasts.append(notes[-1])
+                lasts.append((k, *notes[-1]))
         if not lasts:
             return self._result(0, ())
-        meter = ctx.score.meter
-        start = lasts[-1][0]
+        meters = ctx.score.meter_map
+        start = lasts[-1][1]
         found = []
-        for k, (off, note) in enumerate(lasts):
+        for k, off, note in lasts:
             if off != start:
                 msg = f"voice {k} starts its last note apart from the bass"
-            elif off.value % meter.bar_duration.value != 0:
+            elif meters.locate(off)[1].value != 0:
                 msg = f"voice {k} starts its last note off the downbeat"
             elif note.duration.value < self.hold:
                 msg = f"voice {k} ends on a note shorter than {Fraction(self.hold)}"
