@@ -27,7 +27,7 @@ from typing import Any
 class TokenNote:
     """One note as the tokenizer wrote it.
 
-    Attributes
+    Parameters
     ----------
     index : int
         Position among the notes, in tokenizer order.
@@ -37,6 +37,12 @@ class TokenNote:
         MIDI pitch.
     dur_ms : int
         Duration in milliseconds.
+
+    Examples
+    --------
+    >>> note = TokenNote(index=0, abs_ms=500, pitch=60, dur_ms=250)
+    >>> note.abs_ms + note.dur_ms
+    750
     """
 
     index: int
@@ -77,6 +83,14 @@ def tokenize_notes(midi: str | Path) -> list[TokenNote]:
         If ariautils is not installed.
     ValueError
         If the detokenized note count differs from the token count.
+
+    Examples
+    --------
+    The call needs ariautils and a MIDI file, so it is not run here:
+
+    >>> notes = tokenize_notes("piece.mid")  # doctest: +SKIP
+    >>> notes[0]  # doctest: +SKIP
+    TokenNote(index=0, abs_ms=0, pitch=60, dur_ms=500)
     """
     midi_dict_cls, tokenizer_cls = _require()
     tokenizer = tokenizer_cls()
@@ -134,6 +148,21 @@ def match_notes(
         ``matched``, ``matched_onset_pitch`` (second pass), ``unmatched_rows``,
         ``unmatched_tokens``, and ``ambiguous`` (first-pass rows with more than one candidate).
         A row with ``tie_continuation`` takes the match of the note that holds it.
+
+    Examples
+    --------
+    The tokenizer wrote the two notes in the other order, and moved one by 4 ms:
+
+    >>> rows = [
+    ...     {"onset_s": 0.0, "offset_s": 0.5, "midi": 60},
+    ...     {"onset_s": 0.5, "offset_s": 1.0, "midi": 64},
+    ... ]
+    >>> tokens = [TokenNote(0, 504, 64, 500), TokenNote(1, 0, 60, 500)]
+    >>> matches, counts = match_notes(rows, tokens)
+    >>> matches
+    [1, 0]
+    >>> counts["matched"], counts["unmatched_tokens"]
+    (2, 0)
     """
     by_pitch: dict[int, list[TokenNote]] = {}
     for t in tokens:

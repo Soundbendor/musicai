@@ -24,6 +24,7 @@ from musicai.theory.pitch import Accidental, Pitch, Step
 
 if TYPE_CHECKING:
     from musicai.score.score import Part, Score
+    from musicai.theory.duration import Duration
     from musicai.theory.key import Key
     from musicai.theory.meter import Meter
 
@@ -61,6 +62,8 @@ def _divisions(measures: Sequence[Measure]) -> int:
             for ne in voice:
                 d = math.lcm(d, ne.value.duration.quarter_length.denominator)
                 d = math.lcm(d, ne.position.quarter_length.denominator)
+        for pos, _ in m.key_changes:
+            d = math.lcm(d, pos.quarter_length.denominator)
     return d
 
 
@@ -98,15 +101,19 @@ def _key_alters(key: Key | None) -> dict[Step, Fraction]:
 
 
 def _shown_accidentals(
-    measure_voices: Sequence[Sequence[NotatedEvent]], key: Key | None
+    measure_voices: Sequence[Sequence[NotatedEvent]],
+    key: Key | None,
+    key_changes: Sequence[tuple[Duration, Key]] = (),
 ) -> set[tuple[int, int, int]]:
     """Return (voice, piece, pitch index) of note heads that need a written accidental.
 
     Standard rule: an accidental is shown when a note's alteration differs from what is in
     force for that letter and octave (the key signature, or an earlier accidental in the
-    bar). Tied continuations show none.
+    bar). Tied continuations show none. A key change inside the bar starts again from the
+    new signature.
     """
     sig = _key_alters(key)
+    pending = list(key_changes)
     state: dict[tuple[Step, int], Fraction] = {}
     heads: list[tuple[Fraction, int, int, int, Pitch, bool]] = []
     for vi, voice in enumerate(measure_voices):
@@ -115,7 +122,10 @@ def _shown_accidentals(
                 heads.append((ne.position.value, vi, pi, k, p, not ne.is_first))
     heads.sort(key=lambda h: (h[0], h[1], h[2], h[3]))
     shown: set[tuple[int, int, int]] = set()
-    for _, vi, pi, k, p, continued in heads:
+    for pos, vi, pi, k, p, continued in heads:
+        while pending and pending[0][0].value <= pos:
+            sig = _key_alters(pending.pop(0)[1])
+            state.clear()
         slot = (p.step, p.octave)
         current = state.get(slot, sig[p.step])
         if continued:
@@ -420,10 +430,27 @@ def _measure_notes(
     divisions: int,
     unfinished: Set[int] = frozenset(),
 ) -> None:
-    """Write one part's voices in one measure, with backups between voices."""
-    shown = _shown_accidentals(voices, m.key)
+    """Write one part's voices in one measure, with backups between voices.
+
+    Key changes inside the bar go in the first voice: before the piece that starts at the
+    change, or between a backup and a forward when a piece is sounding across it.
+    """
+    shown = _shown_accidentals(voices, m.key, m.key_changes)
     bar_len = int(m.duration.quarter_length * divisions)
+    pending = [(int(pos.quarter_length * divisions), key) for pos, key in m.key_changes]
+
+    def key_changes_before(cursor: int) -> None:
+        while pending and pending[0][0] <= cursor:
+            at, key = pending.pop(0)
+            if at < cursor:
+                _sub(_sub(me, "backup"), "duration", cursor - at)
+            _attributes(me, divisions=None, key=key, meter=None, clef=None)
+            if at < cursor:
+                _sub(_sub(me, "forward"), "duration", cursor - at)
+
     for vi, voice in enumerate(voices):
+        if vi == 1:
+            key_changes_before(bar_len)
         if vi:
             bk = _sub(me, "backup")
             _sub(bk, "duration", bar_len)
@@ -431,6 +458,8 @@ def _measure_notes(
         beams = _beams(voice, m.meter)
         tuplets = _tuplets(voice)
         for pi, ne in enumerate(voice):
+            if vi == 0:
+                key_changes_before(int(ne.position.quarter_length * divisions))
             _note(
                 me,
                 ne,
@@ -442,6 +471,7 @@ def _measure_notes(
                 beams=beams.get(pi, ()),
                 tuplet=tuplets.get(pi, ()),
             )
+    key_changes_before(bar_len)
 
 
 def to_musicxml(score: Score, path: str | Path | None = None) -> str:
@@ -449,7 +479,8 @@ def to_musicxml(score: Score, path: str | Path | None = None) -> str:
 
     Bars, ties and written values come from :meth:`~musicai.score.Score.measures`. Accidentals are
     written by the usual rule (shown when they differ from the key signature or an earlier
-    accidental in the bar), and each part gets a clef chosen from its range.
+    accidental in the bar), and each part gets a clef chosen from its range. A key change
+    inside a bar is written where it falls, as a second ``<attributes>`` element in the bar.
 
     Parameters
     ----------
@@ -493,7 +524,8 @@ def to_musicxml(score: Score, path: str | Path | None = None) -> str:
                 meter=m.meter if m.meter != prev_meter else None,
                 clef=_clef(part) if mi == 0 else None,
             )
-            prev_key, prev_meter = m.key, m.meter
+            prev_key = m.key_changes[-1][1] if m.key_changes else m.key
+            prev_meter = m.meter
             _measure_notes(me, m, m.voices[lo:hi], divisions, unfinished)
             if mi == len(measures) - 1:
                 bl = _sub(me, "barline", location="right")

@@ -15,7 +15,7 @@ from musicai.theory._immutable import Immutable, Rational, as_fraction, is_exact
 from musicai.theory.chord import Chord
 from musicai.theory.duration import Duration
 from musicai.theory.interval import Interval
-from musicai.theory.pitch import Pitch
+from musicai.theory.pitch import Pitch, Step
 
 if TYPE_CHECKING:
     from musicai.score.voice import Voice
@@ -509,6 +509,19 @@ def _rebuild_rest(duration: Duration, fermata: bool) -> Rest:
     return Rest(duration, fermata=fermata)
 
 
+def _spellings(pitch: Pitch) -> list[Pitch]:
+    """Return the other spellings of a pitch, the simplest accidentals first."""
+    out = []
+    for step in Step:
+        try:
+            other = pitch.respell(step)
+        except ValueError:
+            continue
+        if other != pitch:
+            out.append(other)
+    return sorted(out, key=lambda p: abs(p.semitones - Pitch(p.step, octave=p.octave).semitones))
+
+
 class ChordEvent(_Sounding):
     """Several pitches struck together and held for one duration.
 
@@ -529,8 +542,14 @@ class ChordEvent(_Sounding):
     Raises
     ------
     ValueError
-        If the duration is not positive or there are fewer than two pitches (a single
-        pitch is a :class:`Note`; doubled pitches such as ``"C4 C4"`` are allowed).
+        If the duration is not positive or there are fewer than two different pitches
+        (a single pitch is a :class:`Note`).
+
+    Notes
+    -----
+    A pitch given more than once is kept once, without a warning: imported files spell a
+    unison between two voices on one staff as a chord with a doubled pitch. Only exact
+    repeats are dropped, so an enharmonic pair such as ``"C#4 Db4"`` stays two pitches.
 
     Examples
     --------
@@ -541,6 +560,8 @@ class ChordEvent(_Sounding):
     'MAJOR'
     >>> (c + Interval("M2")).pitches
     (Pitch('D4'), Pitch('F#4'), Pitch('A4'))
+    >>> ChordEvent("C4 C4 G4", "h")
+    ChordEvent('C4 G4', 'h')
     """
 
     __slots__ = ("_chord",)
@@ -556,10 +577,16 @@ class ChordEvent(_Sounding):
         lyric: str | None = None,
     ) -> None:
         c = chord if isinstance(chord, Chord) else Chord(chord)
-        if len(c.pitches) < 2:
+        distinct = tuple(dict.fromkeys(c.pitches))
+        if len(distinct) < len(c.pitches):
+            c = Chord(distinct)
+        if len(distinct) < 2:
             # A one-pitch chord is a note; allowing it made such voices non-monophonic and
             # broke round trips through MusicXML (audit finding S1).
-            msg = f"a ChordEvent needs at least two pitches, got {len(c.pitches)}; use a Note"
+            msg = (
+                f"a ChordEvent needs at least two different pitches, got {len(distinct)}; "
+                "use a Note"
+            )
             raise ValueError(msg)
         self._set("_chord", c)
         self._init_duration(duration)
@@ -632,8 +659,15 @@ class ChordEvent(_Sounding):
         >>> ChordEvent("C4 E4 G4", "q").transpose(Interval("m3"))
         ChordEvent('Eb4 G4 Bb4', 'q')
         """
-        moved = Chord(p.transpose(by, **kwargs) for p in self._chord.pitches)  # type: ignore[arg-type]
-        return self._replace(chord=moved)
+        new: list[Pitch] = []
+        for p in self._chord.pitches:
+            q = p.transpose(by, **kwargs)  # type: ignore[arg-type]
+            if q in new:
+                # Respelling merged two enharmonic pitches (Bbb and Cbbb both become A):
+                # spell this one on another letter so that every pitch of the chord stays.
+                q = next((r for r in _spellings(q) if r not in new), q)
+            new.append(q)
+        return self._replace(chord=Chord(new))
 
     def _key(self) -> tuple[object, ...]:
         return (self._chord, self._duration, *self._marks_key())

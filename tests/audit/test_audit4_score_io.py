@@ -4,6 +4,7 @@ Tests marked ``xfail`` assert the correct behavior for a confirmed finding (ids 
 ``logs/audit4/score_io.md``). Tests that need music21 skip when it is not installed.
 """
 
+import itertools
 import pickle
 import re
 import xml.etree.ElementTree as ET
@@ -32,7 +33,7 @@ from musicai.score import (
     VoiceBuilder,
     VoiceRange,
 )
-from musicai.theory import Duration, Interval, Key, KeyMap, Meter, MeterMap, Offset, Pitch
+from musicai.theory import Chord, Duration, Interval, Key, KeyMap, Meter, MeterMap, Offset, Pitch
 from tests.strategies import event_durations, whole_pitches
 
 plain_notes = st.builds(Note, whole_pitches, event_durations)
@@ -145,10 +146,24 @@ def test_merge_rests_stops_at_a_fermata() -> None:
     assert Voice("C4h rq^ rq D4h").merge_rests() == Voice("C4h rq^ rq D4h")
 
 
-@pytest.mark.xfail(reason="A4-S14: ChordEvent accepts the same pitch twice")
-def test_chord_event_rejects_duplicate_pitches() -> None:
-    with pytest.raises(ValueError, match="pitch"):
-        ChordEvent("C4 C4", "q")
+def test_chord_event_keeps_a_repeated_pitch_once() -> None:
+    # A4-S14: exact repeats are dropped without a warning; enharmonic pairs stay.
+    c = ChordEvent("C4 G4 C4 C4", "q", fermata=True, lyric="la")
+    assert c.pitches == (Pitch("C4"), Pitch("G4"))
+    assert c == ChordEvent("C4 G4", "q", fermata=True, lyric="la")
+    assert hash(c) == hash(ChordEvent("C4 G4", "q", fermata=True, lyric="la"))
+    assert ChordEvent(Chord("C4 C4 E4"), "q").chord == Chord("C4 E4")
+    assert ChordEvent("C#4 Db4", "q").pitches == (Pitch("C#4"), Pitch("Db4"))
+    assert Voice("<C4 C4 E4>q").events == (ChordEvent("C4 E4", "q"),)
+    assert pickle.loads(pickle.dumps(c)) == c
+
+
+def test_chord_event_of_one_repeated_pitch_is_rejected() -> None:
+    for pitches in ("C4 C4", "C4 C4 C4"):
+        with pytest.raises(ValueError, match=r"two different pitches.*use a Note"):
+            ChordEvent(pitches, "q")
+    with pytest.raises(ValueError, match="two different pitches"):
+        Voice("<C4 C4>q")
 
 
 # ---------------------------------------------------------------- textures, verticalities, ranges
@@ -205,17 +220,15 @@ def test_range_rejects_inverted_bounds_and_compares_by_spelling() -> None:
     assert Pitch("B#3") in r
 
 
-@pytest.mark.xfail(reason="A4-S13: clamp leaves a range narrower than an octave")
-def test_clamp_result_is_in_a_narrow_range_or_raises() -> None:
+def test_clamp_in_a_range_narrower_than_an_octave() -> None:
+    # A4-S13 (kept, documented): the result is the lowest octave at or above ``low``,
+    # which can lie above ``high`` when the range is narrower than an octave.
     r = VoiceRange(Pitch("C4"), Pitch("E4"))
-    try:
-        p = r.clamp(Pitch("G5"))
-    except ValueError:
-        return
-    assert p in r
-
-
-# ---------------------------------------------------------------- scores
+    assert r.clamp(Pitch("D2")) == Pitch("D4")
+    assert r.clamp(Pitch("E6")) == Pitch("E4")
+    assert r.clamp(Pitch("G5")) == Pitch("G4")
+    assert r.clamp(Pitch("G1")) == Pitch("G4")
+    assert r.clamp(Pitch("B3")) == Pitch("B4")
 
 
 def test_score_needs_parts_but_allows_empty_voices() -> None:
@@ -305,7 +318,6 @@ def test_bars_past_the_end_are_an_empty_score() -> None:
     assert Score(["C4w D4w"]).bars(9).duration == Duration(0)
 
 
-@pytest.mark.xfail(reason="A4-S10: slicing a held note repeats its fermata on the first piece")
 def test_bars_keep_a_fermata_on_the_last_piece_only() -> None:
     s = Score(["C4w^ D4w"], meter="2/4")
     assert s.bars(1, 1).parts[0].voices == (Voice("C4h"),)
@@ -410,7 +422,6 @@ def test_musicxml_fermata_rest_across_a_bar_line_has_one_fermata() -> None:
     assert to_musicxml(Score(["C4h rw^ D4h"])).count("<fermata") == 1
 
 
-@pytest.mark.xfail(reason="A4-S8: a key change inside a bar is not written")
 def test_musicxml_writes_a_key_change_inside_a_bar() -> None:
     s = Score(["F#4h F4h"], key=KeyMap("C major", changes={Offset(1, 2): Key("G major")}))
     assert to_musicxml(s).count("<fifths>") == 2
@@ -623,3 +634,159 @@ def test_musicxml_drops_control_characters_in_names_and_lyrics() -> None:
 
 def test_midi_module_declares_its_public_names() -> None:
     assert midi_module.__all__ == ["read_score", "to_midi"]
+
+
+# ---------------------------------------------------------------- approved design changes
+
+
+def test_between_keeps_start_marks_and_end_marks_on_their_own_pieces() -> None:
+    # A4-S10: lyric and articulations follow the event's start, the fermata its end.
+    n = Note("C4", "w", articulations=[Articulation.STACCATO], fermata=True, lyric="la")
+    v = Voice([n])
+    half = Duration(1, 2)
+    first = v.between(Offset(0), Offset(1, 2)).events[0]
+    assert first == Note("C4", half, articulations=[Articulation.STACCATO], lyric="la")
+    last = v.between(Offset(1, 2), Offset(1)).events[0]
+    assert last == Note("C4", half, fermata=True)
+    middle = v.between(Offset(1, 4), Offset(3, 4)).events[0]
+    assert middle == Note("C4", half)
+    assert v.between(Offset(0), Offset(1)).events[0] is n
+
+
+def test_between_clips_chords_and_rests_by_the_same_rule() -> None:
+    c = ChordEvent("C4 E4", "w", articulations=[Articulation.ACCENT], fermata=True, lyric="a")
+    v = Voice([c, Rest("w", fermata=True)])
+    a = v.between(Offset(1, 2), Offset(3, 2))
+    assert a.events == (ChordEvent("C4 E4", "h", fermata=True), Rest("h"))
+    b = v.between(Offset(0), Offset(1, 2))
+    assert b.events == (ChordEvent("C4 E4", "h", articulations=[Articulation.ACCENT], lyric="a"),)
+    assert v.between(Offset(3, 2), Offset(2)).events == (Rest("h", fermata=True),)
+
+
+def test_between_pieces_join_back_to_one_fermata_and_one_lyric() -> None:
+    v = Voice([Note("C4", "w", fermata=True, lyric="la"), Note("D4", "w")])
+    cuts = [Offset(0), Offset(1, 4), Offset(3, 4), Offset(5, 4), Offset(2)]
+    pieces = [e for a, b in itertools.pairwise(cuts) for e in v.between(a, b)]
+    assert sum(isinstance(e, Note) and e.fermata for e in pieces) == 1
+    assert sum(isinstance(e, Note) and e.lyric == "la" for e in pieces) == 1
+    assert sum((e.duration.value for e in pieces), start=Duration(0).value) == 2
+
+
+def test_texture_between_and_score_bars_follow_the_voice_rule() -> None:
+    t = (Voice("C4w^") | Voice("E3h G3h")).between(Offset(0), Offset(1, 2))
+    assert t.voices == (Voice("C4h"), Voice("E3h"))
+    s = Score(["C4w^ D4w"], meter="2/4")
+    assert s.bars(1, 2).parts[0].voices == (Voice("C4w^"),)
+
+
+def test_voice_builder_rest_takes_a_keyword_only_fermata() -> None:
+    # A4-S16
+    assert VoiceBuilder().rest("h").build() == Voice("rh")
+    assert VoiceBuilder().note("C4", "h").rest("h", fermata=True).build() == Voice("C4h rh^")
+    with pytest.raises(TypeError):
+        VoiceBuilder().rest("h", True)  # type: ignore[call-arg]
+
+
+def _fifths(xml: str) -> list[str]:
+    return re.findall(r"<fifths>(-?\d+)</fifths>", xml)
+
+
+def test_measure_lists_key_changes_inside_the_bar_only() -> None:
+    # A4-S8
+    km = KeyMap("C major", changes={Offset(1, 2): "G major", Offset(1): "D major"})
+    ms = Score(["C4w D4w"], key=km).measures()
+    assert ms[0].key == Key("C major")
+    assert ms[0].key_changes == ((Duration(1, 2), Key("G major")),)
+    assert ms[1].key == Key("D major")
+    assert ms[1].key_changes == ()
+    assert pickle.loads(pickle.dumps(ms[0])) == ms[0]
+    assert ms[0] != Score(["C4w D4w"], key="C major").measures()[0]
+    assert Score(["C4w"]).measures()[0].key_changes == ()
+
+
+def test_measure_rejects_key_changes_outside_the_bar_or_out_of_order() -> None:
+    m = Score(["C4w"]).measures()[0]
+    g, d = Key("G major"), Key("D major")
+
+    def build(changes: list[tuple[Duration, Key]]) -> object:
+        return type(m)(m.number, m.offset, m.duration, m.meter, m.key, m.voices, changes)
+
+    for bad in ([(Duration(0), g)], [(Duration(1), g)], [(Duration(1, 2), g), (Duration(1, 4), d)]):
+        with pytest.raises(ValueError, match="key changes"):
+            build(bad)
+    assert build([(Duration(1, 4), g), (Duration(1, 2), d)]) != m
+
+
+def test_musicxml_key_change_at_a_note_boundary_needs_no_backup() -> None:
+    s = Score(["F#4h F4h", "C3w"], key=KeyMap("C major", changes={Offset(1, 2): "G major"}))
+    xml = to_musicxml(s)
+    part1 = xml[xml.index('<part id="P1">') : xml.index('<part id="P2">')]
+    assert _fifths(part1) == ["0", "1"]
+    assert "<backup>" not in part1
+    # The F natural after the change is not in the new signature, so it shows a natural.
+    assert part1.count("<accidental>natural</accidental>") == 1
+    # In the bass part a whole note sounds across the change: backup, attributes, forward.
+    part2 = xml[xml.index('<part id="P2">') :]
+    assert _fifths(part2) == ["0", "1"]
+    assert part2.count("<backup>") == part2.count("<forward>") == 1
+    ET.fromstring(xml[xml.index("<score-partwise") :])
+
+
+def test_musicxml_accidentals_restart_at_a_key_change_inside_a_bar() -> None:
+    s = Score(["F#4q F#4q F#4q F4q"], key=KeyMap("C major", changes={Offset(1, 2): "G major"}))
+    xml = to_musicxml(s)
+    # F# (shown), F# (carried), then G major: F# (in the signature), F natural (shown).
+    assert re.findall(r"<accidental>(\w+)</accidental>", xml) == ["sharp", "natural"]
+
+
+def test_musicxml_writes_each_key_once_after_a_change_inside_a_bar() -> None:
+    km = KeyMap("C major", changes={Offset(1, 2): "G major", Offset(5, 4): "F major"})
+    xml = to_musicxml(Score(["C4w D4w E4w"], key=km))
+    assert _fifths(xml) == ["0", "1", "-1"]
+
+
+def test_musicxml_key_change_off_the_note_grid_keeps_whole_durations() -> None:
+    s = Score(["C4w"], key=KeyMap("C major", changes={Offset(1, 3): "G major"}))
+    xml = to_musicxml(s)
+    assert "<divisions>3</divisions>" in xml
+    assert re.findall(r"<backup>\s*<duration>(\d+)</duration>", xml) == ["8"]
+
+
+@pytest.mark.parametrize(
+    "voices",
+    [["F#4h F4h"], ["F#4w"], ["F#4w", "C3h D3h"], ["F#4w", "C3w"], ["G4q F#4h. G4w", "G2w G2w"]],
+)
+def test_music21_round_trip_of_a_key_change_inside_a_bar(voices: list[str]) -> None:
+    pytest.importorskip("music21")
+    s = Score(voices, key=KeyMap("C major", changes={Offset(1, 2): "G major"}))
+    back = from_music21(to_music21(s))
+    assert back.key_map == s.key_map
+    assert back.voices == s.voices
+
+
+def test_from_music21_reads_a_doubled_chord_pitch_once() -> None:
+    m21 = pytest.importorskip("music21")
+    part = m21.stream.Part()
+    part.append(m21.chord.Chord(["C4", "C4"], quarterLength=1))
+    part.append(m21.chord.Chord(["C4", "E4", "E4"], quarterLength=1))
+    v = from_music21(m21.stream.Score([part])).voices[0]
+    assert v.events[:2] == (Note("C4", "q"), ChordEvent("C4 E4", "q"))
+
+
+def test_map_pitches_that_merges_chord_pitches_gives_a_note() -> None:
+    v = Voice([ChordEvent("C4 C5 E5", "q", fermata=True, lyric="la")])
+    octave_4 = v.map_pitches(lambda p: Pitch(f"{p.pitch_name}4"))
+    assert octave_4.events == (ChordEvent("C4 E4", "q", fermata=True, lyric="la"),)
+    one = v.map_pitches(lambda _: Pitch("D4"))
+    assert one.events == (Note("D4", "q", fermata=True, lyric="la"),)
+    assert one.is_monophonic
+
+
+def test_transposing_a_chord_keeps_enharmonic_pitches_apart() -> None:
+    # Bbb7 and Cbbb8 sound the same; respelling by semitones must not merge them.
+    for text in ("<Bbb7 Cbbb8>w", "<C#0 Bbb7 Cbbb8>w"):
+        v = Voice(text)
+        for n in (-1, 0, 1):
+            w = v.transpose(n)
+            assert [p.semitones for p in w.pitches] == [p.semitones + n for p in v.pitches]
+            assert len(set(w.pitches)) == len(w.pitches)

@@ -56,7 +56,8 @@ def test_s1_one_pitch_chord_rejected() -> None:
         ChordEvent(["C4"], "q")
     with pytest.raises(ValueError, match="at least two"):
         Voice("<C4>q")
-    assert ChordEvent("C4 C4", "q").pitches == (Pitch("C4"), Pitch("C4"))
+    with pytest.raises(ValueError, match="at least two"):
+        ChordEvent("C4 C4", "q")  # a doubled pitch counts once (audit 4, S14)
 
 
 def test_s2_repr_of_unwritable_duration() -> None:

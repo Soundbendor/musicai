@@ -63,8 +63,40 @@ def _map_pitches(event: Event, func: Callable[[Pitch], Pitch]) -> Event:
     if isinstance(event, Note):
         return event.with_pitch(func(event.pitch))
     if isinstance(event, ChordEvent):
-        return event._replace(chord=Chord(func(p) for p in event.pitches))
+        pitches = list(dict.fromkeys(func(p) for p in event.pitches))
+        if len(pitches) > 1:
+            return event._replace(chord=Chord(pitches))
+        # Every pitch landed on one pitch: a chord of one pitch is a note.
+        return Note(
+            pitches[0],
+            event.duration,
+            articulations=event.articulations,
+            fermata=event.fermata,
+            lyric=event.lyric,
+        )
     return event
+
+
+def _clip(event: Event, length: Rational, *, has_start: bool, has_end: bool) -> Event:
+    """Return the piece of ``event`` of the given length left by :meth:`Voice.between`.
+
+    The lyric and articulations belong to the event's start and the fermata to its end,
+    so a piece without that edge drops them (a fermata on a piece that is tied onward
+    would mark a phrase end in the middle of a held note).
+    """
+    if has_start and has_end:
+        return event
+    piece = event.with_duration(Duration(length))
+    if isinstance(piece, Rest):
+        return piece if has_end or not piece.fermata else Rest(piece.duration)
+    if not isinstance(piece, Note | ChordEvent):
+        return piece
+    changes: dict[str, object] = {}
+    if not has_start:
+        changes.update(articulations=(), lyric=None)
+    if not has_end:
+        changes["fermata"] = False
+    return piece._replace(**changes)
 
 
 class Voice(Immutable):
@@ -292,7 +324,9 @@ class Voice(Immutable):
         Returns
         -------
         Voice
-            A voice starting at offset 0. Clipped notes keep their pitch and marks.
+            A voice starting at offset 0. A clipped event keeps its pitches. Its lyric
+            and articulations stay only on a piece that holds the event's start, and its
+            fermata only on a piece that holds the event's end.
 
         Raises
         ------
@@ -303,6 +337,9 @@ class Voice(Immutable):
         --------
         >>> Voice("C4h D4h E4h").between(Offset(1, 4), Offset(1))
         Voice('C4q D4h')
+        >>> v = Voice("C4w^")
+        >>> v.between(Offset(0), Offset(1, 2)), v.between(Offset(1, 2), Offset(1))
+        (Voice('C4h'), Voice('C4h^'))
         """
         a, b = start.value, end.value
         if b < a:
@@ -312,7 +349,7 @@ class Voice(Immutable):
         for s, e in zip(self._starts, self._events, strict=False):
             lo, hi = max(s, a), min(s + e.duration.value, b)
             if hi > lo:
-                out.append(e if hi - lo == e.duration.value else e.with_duration(Duration(hi - lo)))
+                out.append(_clip(e, hi - lo, has_start=lo == s, has_end=hi == s + e.duration.value))
         return Voice(out)
 
     @overload
@@ -447,7 +484,8 @@ class Voice(Immutable):
         Returns
         -------
         Voice
-            The mapped voice, rhythm unchanged.
+            The mapped voice, rhythm unchanged. Chord pitches that land on the same pitch
+            count once, and a chord left with one pitch becomes a note.
 
         Examples
         --------
@@ -809,13 +847,15 @@ class VoiceBuilder:
         """
         return self.append(Note(pitch, duration, **kwargs))  # type: ignore[arg-type]
 
-    def rest(self, duration: Duration | str | Rational) -> VoiceBuilder:
+    def rest(self, duration: Duration | str | Rational, *, fermata: bool = False) -> VoiceBuilder:
         """Append a :class:`Rest` and return the builder.
 
         Parameters
         ----------
         duration : Duration, str, int or Fraction
             The length.
+        fermata : bool, default False
+            Whether the rest carries a fermata.
 
         Returns
         -------
@@ -826,8 +866,10 @@ class VoiceBuilder:
         --------
         >>> VoiceBuilder().rest("w").build()
         Voice('rw')
+        >>> VoiceBuilder().note("C4", "h").rest("h", fermata=True).build()
+        Voice('C4h rh^')
         """
-        return self.append(Rest(duration))
+        return self.append(Rest(duration, fermata=fermata))
 
     def chord(
         self,

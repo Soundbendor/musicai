@@ -96,10 +96,13 @@ def _event(n: Any, d: Duration) -> Event:
     """Convert one music21 note, chord or rest of length ``d``."""
     if n.isRest:
         return Rest(d, fermata=_marks(n)["fermata"])
-    if n.isChord and len(n.pitches) > 1:
-        return ChordEvent([_pitch(p) for p in n.pitches], d, **_marks(n))
-    if n.isChord:  # a one-note chord is a note
-        return Note(_pitch(n.pitches[0]), d, **_marks(n))
+    if n.isChord:
+        # A doubled pitch (two voices of one staff in unison) counts once, and a chord
+        # left with one pitch is a note.
+        pitches = list(dict.fromkeys(_pitch(p) for p in n.pitches))
+        if len(pitches) > 1:
+            return ChordEvent(pitches, d, **_marks(n))
+        return Note(pitches[0], d, **_marks(n))
     return Note(_pitch(n.pitch), d, **_marks(n))
 
 

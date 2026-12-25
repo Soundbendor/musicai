@@ -146,6 +146,14 @@ class Measure(Immutable):
         The key at the start of the bar.
     voices : sequence of sequence of NotatedEvent
         The written pieces of each voice of the score, in score voice order.
+    key_changes : sequence of (Duration, Key), optional
+        Key changes inside the bar, each as the position in the bar and the new key, in
+        time order. A change on the bar line is the next bar's ``key``, not listed here.
+
+    Raises
+    ------
+    ValueError
+        If a key change does not lie strictly inside the bar, or the positions do not rise.
 
     Examples
     --------
@@ -156,15 +164,31 @@ class Measure(Immutable):
     [(0, '1/4'), (1, '3/4'), (2, '3/4')]
     >>> [str(e.value) for e in s.measures()[1].voices[0]]
     ['h', 'q']
+
+    A key change inside a bar:
+
+    >>> from musicai.theory import KeyMap, Offset
+    >>> s = Score(["F#4h F4h"], key=KeyMap("G major", changes={Offset(1, 2): "C major"}))
+    >>> s.measures()[0].key, s.measures()[0].key_changes
+    (Key('G major'), ((Duration(1, 2), Key('C major')),))
     """
 
-    __slots__ = ("_duration", "_key", "_meter", "_number", "_offset", "_voices")
+    __slots__ = (
+        "_duration",
+        "_key",
+        "_key_changes",
+        "_meter",
+        "_number",
+        "_offset",
+        "_voices",
+    )
     _number: int
     _offset: Offset
     _duration: Duration
     _meter: Meter
     _key: Key | None
     _voices: tuple[tuple[NotatedEvent, ...], ...]
+    _key_changes: tuple[tuple[Duration, Key], ...]
 
     def __init__(
         self,
@@ -174,13 +198,25 @@ class Measure(Immutable):
         meter: Meter,
         key: Key | None,
         voices: Sequence[Sequence[NotatedEvent]],
+        key_changes: Sequence[tuple[Duration, Key]] = (),
     ) -> None:
+        changes = tuple((pos, k) for pos, k in key_changes)
+        last = Duration(0)
+        for pos, _ in changes:
+            if not last < pos < duration:
+                msg = (
+                    f"key changes must rise and lie inside the bar (0 to {duration.value}), "
+                    f"got position {pos.value}"
+                )
+                raise ValueError(msg)
+            last = pos
         self._set("_number", number)
         self._set("_offset", offset)
         self._set("_duration", duration)
         self._set("_meter", meter)
         self._set("_key", key)
         self._set("_voices", tuple(tuple(v) for v in voices))
+        self._set("_key_changes", changes)
 
     @property
     def number(self) -> int:
@@ -208,6 +244,11 @@ class Measure(Immutable):
         return self._key
 
     @property
+    def key_changes(self) -> tuple[tuple[Duration, Key], ...]:
+        """Key changes inside the bar, as ``(position in the bar, key)`` pairs in time order."""
+        return self._key_changes
+
+    @property
     def voices(self) -> tuple[tuple[NotatedEvent, ...], ...]:
         """The written pieces of each voice."""
         return self._voices
@@ -228,7 +269,15 @@ class Measure(Immutable):
         return NotImplemented
 
     def _tuple(self) -> tuple[object, ...]:
-        return (self._number, self._offset, self._duration, self._meter, self._key, self._voices)
+        return (
+            self._number,
+            self._offset,
+            self._duration,
+            self._meter,
+            self._key,
+            self._voices,
+            self._key_changes,
+        )
 
     def __hash__(self) -> int:
         return hash((Measure, self._tuple()))
@@ -297,6 +346,11 @@ def notate(
                 meter_map.meter_at(bar),
                 None if key_map is None else key_map.key_at(off),
                 [pv[k] for pv in per_voice],
+                [
+                    (Duration(o.value - starts[k]), key)
+                    for o, key in (() if key_map is None else key_map.changes)
+                    if starts[k] < o.value < ends[k]
+                ],
             )
         )
     return tuple(out)

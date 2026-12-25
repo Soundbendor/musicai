@@ -13,7 +13,11 @@ Function                                    Needs        Extra
 :func:`read_dcml_table`, :func:`attach`     nothing      DCML TSV tables
 :func:`write_attached`                      nothing      DCML TSV tables
 :func:`to_svg`                              Verovio      ``musicai[render]``
+:mod:`musicai.io.ariatokens`                ariautils    none (see below)
 ==========================================  ===========  ======================
+
+ariautils is not on PyPI and has no extra here: install it from the aria-utils GitHub
+repository. Only :func:`musicai.io.ariatokens.tokenize_notes` calls it.
 
 For example:
 
