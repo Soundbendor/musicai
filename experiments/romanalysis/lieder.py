@@ -17,8 +17,8 @@ from pathlib import Path
 import music21
 from eval_wir import WIR, fill_unread, predicted, sample
 
-from musicai._chordfinding import slots
-from musicai._keyfinding import find_keys
+from musicai._analysis.chordfinding import slots
+from musicai._analysis.keyfinding import find_keys
 from musicai.fitness.context import Context
 from musicai.io import from_music21
 

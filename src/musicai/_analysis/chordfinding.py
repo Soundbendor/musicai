@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 
-from musicai._chordweights import WEIGHTS
+from musicai._analysis.chordweights import WEIGHTS
 from musicai.fitness.context import Context
 from musicai.theory import Chord, ChordQuality, Key, Mode, Pitch, PitchName
 

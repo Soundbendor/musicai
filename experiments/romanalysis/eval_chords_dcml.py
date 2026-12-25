@@ -19,8 +19,8 @@ from chordfind import show, tally
 from eval_wir import fill_unread, predicted
 from keyfind_dcml import ROOT, _onset, global_key, local_key
 
-from musicai._chordfinding import WEIGHTS, find_chords
-from musicai._keyfinding import find_keys
+from musicai._analysis.chordfinding import WEIGHTS, find_chords
+from musicai._analysis.keyfinding import find_keys
 from musicai.fitness.context import Context
 from musicai.io.dcml import read_table
 from musicai.score import ChordEvent, Note, Verticality

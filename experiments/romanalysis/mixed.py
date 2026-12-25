@@ -12,7 +12,7 @@ from pathlib import Path
 
 from chordfind import extract, score, show, train
 
-from musicai._chordweights import WEIGHTS
+from musicai._analysis.chordweights import WEIGHTS
 
 LIEDER = Path(__file__).parent / "logs" / "lieder.pkl"
 

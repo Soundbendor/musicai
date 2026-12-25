@@ -122,7 +122,7 @@ def unroll(
     Parameters
     ----------
     measures : list of dict
-        Rows of a DCML ``measures`` table, as from :func:`read_table`.
+        Rows of a DCML ``measures`` table, as from :func:`musicai.io.read_dcml_table`.
     fine : int, optional
         The measure marked "Fine" in the score (see :func:`read_score_marks`). After a D.S. jump,
         the walk stops here. Tables encode this stop in ``next`` for some pieces only.
@@ -140,6 +140,13 @@ def unroll(
     ValueError
         If ``measures`` is empty, a row has no ``mc``, a ``next`` cell is not a list of
         measure numbers, a referred measure is missing or the walk does not end.
+
+    Examples
+    --------
+    Measures 1 and 2 are repeated, then measure 3 ends the piece.
+
+    >>> unroll([{"mc": 1, "next": "2"}, {"mc": 2, "next": "1, 3"}, {"mc": 3, "next": ""}])
+    [1, 2, 1, 2, 3]
     """
     if not measures:
         msg = "measures must list at least one measure, got none"
@@ -198,6 +205,19 @@ def read_score_marks(path: str | Path) -> tuple[int | None, int | None]:
     tuple of (int or None, int or None)
         The 1-based measure numbers of the first "Fine" text and of the first "D.S." or "D.C."
         text in the first staff, or None when the score has no such mark.
+
+    Examples
+    --------
+    >>> import tempfile
+    >>> tmp = tempfile.TemporaryDirectory()
+    >>> score = Path(tmp.name) / "piece.mscx"
+    >>> _ = score.write_text(
+    ...     "<museScore><Staff><Measure/><Measure><text>Fine</text></Measure>"
+    ...     "<Measure><text>D.S. al Fine</text></Measure></Staff></museScore>"
+    ... )
+    >>> read_score_marks(score)
+    (2, 3)
+    >>> tmp.cleanup()
     """
     root = ET.parse(path).getroot()
     staff = next((st for st in root.iter("Staff") if st.find("Measure") is not None), None)
@@ -246,7 +266,7 @@ def _fraction_of(row: dict[str, Any], column: str, table: str, index: int) -> Fr
 class AttachedNote:
     """One note in one playthrough, with the harmony in force at its onset.
 
-    Attributes
+    Parameters
     ----------
     note_id : int
         The index of the row in the notes table.
@@ -265,6 +285,18 @@ class AttachedNote:
     crosses_change : bool
         True if the note sounds past the start of the next label, in its own measure or a
         later one.
+
+    Examples
+    --------
+    >>> m = [{"mc": 1, "duration_qb": Fraction(4), "next": ""}]
+    >>> h = [{"mc": 1, "mc_onset": Fraction(0), "numeral": "I"},
+    ...      {"mc": 1, "mc_onset": Fraction(1, 2), "numeral": "V"}]
+    >>> n = [{"mc": 1, "mc_onset": Fraction(1, 4), "duration_qb": Fraction(2), "midi": 60}]
+    >>> note = attach(m, h, n)[0]
+    >>> note.playthrough, note.quarterbeats_playthrough, note.harmony["numeral"]
+    (1, Fraction(1, 1), 'I')
+    >>> note.crosses_change
+    True
     """
 
     note_id: int
@@ -290,7 +322,7 @@ def attach(
     ----------
     measures, harmonies, notes : list of dict
         Rows of the DCML ``measures``, ``harmonies`` and ``notes`` tables, as from
-        :func:`read_table`.
+        :func:`musicai.io.read_dcml_table`.
     fine : int, optional
         The measure marked *Fine*, where the last pass ends.
     ds_from : int, optional
@@ -298,8 +330,8 @@ def attach(
 
     Returns
     -------
-    list
-        One ``AttachedNote`` per note per playthrough, in playing order. A note in a measure
+    list of AttachedNote
+        One per note per playthrough, in playing order. A note in a measure
         that is never played gives no row.
 
     Raises
@@ -403,8 +435,8 @@ def write_attached(
 
     Parameters
     ----------
-    attached : list
-        The result of :func:`attach`.
+    attached : list of AttachedNote
+        The result of :func:`musicai.io.attach`.
     path : str or Path
         The output file.
     label_columns : tuple of str, optional

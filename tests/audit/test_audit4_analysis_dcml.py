@@ -3,6 +3,7 @@
 Every table here is a tiny synthetic fixture. No corpus content is used.
 """
 
+import importlib
 import itertools
 import json
 import subprocess
@@ -15,8 +16,8 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from musicai import _keyfinding
-from musicai._chordweights import WEIGHTS
+from musicai._analysis import keyfinding as _keyfinding
+from musicai._analysis.chordweights import WEIGHTS
 from musicai.analysis import _cadence, analyze, local_keys
 from musicai.fitness import Context
 from musicai.io import dcml_export as export
@@ -604,6 +605,27 @@ class TestManifest:
         assert payload["bpm"] == "1/3"
         assert payload["out"] == "/x"
         assert payload["limits"] == list(export.LIMITS)
+
+    def test_a_setting_may_be_named_path(self, tmp_path: Path) -> None:
+        # A4-A19 (E5): the file path is positional-only, so ``path`` is free as a setting.
+        out = export.write_manifest(tmp_path / "m.json", path="scores/piece", bpm=96)
+        payload = json.loads(out.read_text(encoding="utf-8"))
+        assert out == tmp_path / "m.json"
+        assert payload["path"] == "scores/piece"
+
+    def test_path_cannot_be_given_by_keyword_alone(self) -> None:
+        with pytest.raises(TypeError):
+            export.write_manifest(path="m.json")  # type: ignore[call-arg]
+
+
+class TestPrivatePackage:
+    def test_models_live_in_the_private_package(self) -> None:
+        # A4-A22 (E3): the fitted models moved to ``musicai._analysis``.
+        for name in ("keyfinding", "chordfinding", "chordweights"):
+            importlib.import_module(f"musicai._analysis.{name}")
+        for old in ("_keyfinding", "_chordfinding", "_chordweights"):
+            with pytest.raises(ModuleNotFoundError):
+                importlib.import_module(f"musicai.{old}")
 
 
 # ---------------------------------------------------------------------------------------------

@@ -19,8 +19,8 @@ from pathlib import Path
 
 from eval_wir import changes, fill_unread, predicted, sample
 
-from musicai._chordfinding import Slot, decode, pcs_of, slots, transition
-from musicai._keyfinding import find_keys
+from musicai._analysis.chordfinding import Slot, decode, pcs_of, slots, transition
+from musicai._analysis.keyfinding import find_keys
 from musicai.fitness.context import Context
 from musicai.io import load_chorale
 

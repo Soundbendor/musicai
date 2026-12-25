@@ -1,4 +1,4 @@
-"""Weights of the context chord model (generated, see ``_chordfinding``).
+"""Weights of the context chord model (generated, see ``chordfinding``).
 
 Fitted on Bach chorales and on art songs (OpenScore Lieder) with the analyses in
 When-in-Rome (CC BY-SA 4.0), leaving out held-out composers.

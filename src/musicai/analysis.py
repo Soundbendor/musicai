@@ -19,8 +19,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from musicai._chordfinding import find_chords
-from musicai._keyfinding import CHANGE_COST, find_keys
+from musicai._analysis.chordfinding import find_chords
+from musicai._analysis.keyfinding import CHANGE_COST, find_keys
 from musicai.fitness.context import Context
 from musicai.score import Score
 from musicai.theory import Cadence, Chord, Key, Offset, RomanNumeral
@@ -32,7 +32,7 @@ __all__ = ["Harmony", "analyze", "local_keys"]
 class Harmony:
     """A run of verticalities that share one Roman-numeral label.
 
-    Attributes
+    Parameters
     ----------
     offset : Offset
         Where the harmony starts.
@@ -46,6 +46,15 @@ class Harmony:
         Whether the top voice has a fermata on this harmony.
     cadence : Cadence or None
         The cadence that ends a phrase here (a fermata, with a recognized root motion).
+
+    Examples
+    --------
+    >>> from musicai.examples import chorale
+    >>> first = analyze(chorale("bwv269"))[0]
+    >>> first.numeral, first.key, first.fermata
+    (RomanNumeral('I'), Key('G major'), False)
+    >>> str(first)
+    '@0 G major: I'
     """
 
     offset: Offset
@@ -117,6 +126,13 @@ def local_keys(score: Score, *, change_cost: float = CHANGE_COST) -> tuple[Key, 
     ------
     ValueError
         If ``change_cost`` is negative, infinite or NaN.
+
+    Examples
+    --------
+    >>> from musicai.examples import chorale
+    >>> keys = local_keys(chorale("bwv269"))
+    >>> len(keys), keys[0]
+    (80, Key('G major'))
     """
     return find_keys(Context(score), _checked_cost(change_cost))
 
@@ -150,6 +166,20 @@ def analyze(
         In time order. Consecutive verticalities with the same label and key are merged. A
         verticality with no chord reading continues the previous harmony, so ``numeral`` is
         ``None`` only before the first reading or for a chord with no name in the key.
+
+    Raises
+    ------
+    ValueError
+        If ``modulate`` is true and ``change_cost`` is negative, infinite or NaN.
+
+    Examples
+    --------
+    >>> from musicai.examples import chorale
+    >>> labels = analyze(chorale("bwv269"))
+    >>> [str(label.numeral) for label in labels[:6]]
+    ['I', 'IV6', 'vi', 'V6', 'I', 'V']
+    >>> [label.cadence.value for label in labels if label.cadence][:2]
+    ['HC', 'PAC']
     """
     ctx = Context(score)
     keys = find_keys(ctx, _checked_cost(change_cost)) if modulate else ctx.keys
