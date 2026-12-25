@@ -39,6 +39,7 @@ numpydoc_xref_aliases = {
     **{name: f"musicai.score.{name}" for name in musicai.score.__all__},
     **{name: f"musicai.fitness.{name}" for name in musicai.fitness.__all__},
     **{name: f"musicai.evo.{name}" for name in musicai.evo.__all__},
+    "AttachedNote": "musicai.io.dcml.AttachedNote",
     "Path": "pathlib.Path",
     "Fraction": "fractions.Fraction",
     "mapping": "collections.abc.Mapping",
@@ -70,19 +71,14 @@ numpydoc_validation_exclude = {
     # Dataclass fields are documented in the class's Parameters section.
     r"^musicai\.(fitness|evo)\.(Violation|RuleResult|MelodicMotion|Report|Token|GAConfig|Result"
     r"|GenerationStats|Individual)\.\w+$",
-    # These dataclasses list their fields under Attributes.
-    r"^musicai\.analysis\.Harmony(\.\w+)?$",
-    r"^musicai\.io\.dcml\.AttachedNote(\.\w+)?$",
-    r"^musicai\.io\.ariatokens\.TokenNote(\.\w+)?$",
-    # The DCML export helpers do not yet follow the full docstring standard.
-    r"^musicai\.io\.dcml_export\.",
+    r"^musicai\.analysis\.Harmony\.\w+$",
+    r"^musicai\.io\.dcml\.AttachedNote\.\w+$",
+    r"^musicai\.io\.ariatokens\.TokenNote\.\w+$",
 }
 
 # music21 and DEAP have no intersphinx inventory, so their types are named but not linked.
 nitpick_ignore_regex = [
     ("py:(class|obj)", r"(music21|deap)\..*"),
-    # The DCML docstrings name helpers by their module path or as internal functions.
-    ("py:(mod|func|obj)", r"(musicai\.io\.dcml(\.(attach|read_table))?|AttachedNote|read_table)"),
 ]
 
 myst_enable_extensions = ["colon_fence", "deflist", "dollarmath"]

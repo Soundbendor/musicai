@@ -102,6 +102,73 @@ some rules count differently. Searches with other fitness functions are unchange
 - Experiments: corpus locations come from `MUSICAI_WIR_DIR` and `MUSICAI_DCML_DIR`.
 - Packaging: the sdist no longer ships `experiments/`.
 
+### Behavior changes after the review
+
+These follow from the review and change behavior or seeded results.
+
+**Theory**
+
+- `RomanNumeral` equality and hashing compare the chord function, not the text: `V2` equals
+  `V42` and `viiø7` equals `vii/o7`. `figure` keeps the text as written.
+- New numeral sign `+M` for the augmented major seventh chord (`I+M7`). `RomanNumeral.analyze`
+  now labels these chords.
+- A quality sign wins over the numeral's case (`Iø7` is accepted, as `Io7` already was).
+  A slashed figure such as `V6/4` raises with a hint to write `V64`.
+- `Chord.pitch_class_set` is `None` for a microtonal chord. It raised before.
+- `ScaleDegree + 0` keeps the alteration.
+- `MeterMap.meter_at` and `MeterMap.starting_at` raise `ValueError` for a negative bar, as
+  `bar_start` does. Bar 0 is the pickup in all three.
+
+**Score and file formats**
+
+- `to_musicxml` writes a key change that falls inside a bar. `Measure.key_changes` lists them.
+- `Voice.between` and `Score.bars`: a clipped note keeps its lyric and articulations only on the
+  piece with its start, and its fermata only on the piece with its end.
+- `ChordEvent` keeps a repeated pitch once. A chord of one repeated pitch is rejected, and
+  `from_music21` reads it as a note.
+- Transposing a `ChordEvent` by semitones keeps two enharmonic pitches apart (B double flat
+  and C triple flat stay two pitches) where respelling used to merge them.
+- `VoiceBuilder.rest()` takes `fermata=` (keyword-only).
+- The `musicai.io` page says that `musicai.io.ariatokens` needs ariautils from GitHub.
+
+**Fitness**
+
+- `musicai.fitness` exports `TargetLength`, `EndTogether`, `FinalDownbeat`, `revisited_rules`
+  and `donnelly2011_rules`.
+- `chorale_rules` takes a keyword `empty` (the score of a rule with nothing to check).
+- A viewpoint that names a voice the score does not have raises `ValueError` (it was skipped
+  silently). Use `0` and `-1` for the top and bottom voice of any score.
+- `LeapSize`, `donnelly2011.LeapHeight` and the melodic viewpoints read a chord event inside a
+  voice as its highest pitch. New `Context.melodies`.
+- `donnelly2011.VoiceRange2011` counts only the parts it has a range for.
+- `donnelly2011.ParallelFifths` documents that the interval is read by part order, so crossed
+  parts are not reordered.
+- The bundled `bach_style` model was refitted after the Roman-numeral viewpoint fix. Its mean on
+  the held-out chorales moved from 3.3624 to 3.3626 bits.
+
+**Search**
+
+- `ProgressionVoicing` no longer voices a chord without its root: initializers, `voice()`,
+  `Revoice` and `Invert` keep the root in the melody or a lower voice whenever a voice's range
+  holds it. Where one voice cannot take the root in order, the nearest ordered column with the
+  root is used before any voice crosses. Seeded results change.
+- `bach_prior()` was refitted with the current encoding (an inverted seventh chord counts as a
+  seventh chord), on the same 319 chorales. Seeded results that use the prior change.
+- `musicai.evo.revisited` keeps every part in its range after a mutation (`FreeParts.clamp`,
+  new). The 2011 GA is unchanged, and its drift out of range is documented.
+- `donnelly2011.Config` documents that a population below 5 keeps no elite.
+- `progression.START` is exported.
+
+**Analysis and DCML tools**
+
+- `write_manifest` takes its file path as a positional-only argument, so a setting can be named
+  `path`.
+- The private key and chord models moved to `musicai._analysis`. Public names and results are
+  unchanged.
+- Every public function and class of `musicai.analysis`, `musicai.io.dcml`,
+  `musicai.io.dcml_export`, `musicai.io.ariatokens` and `musicai.examples` has an Examples
+  section, and the reference lists all 13 export constants.
+
 ## 0.8.2 (2026-12-05)
 
 - Fix: `RomanNumeral.analyze(None, key)` raised `AttributeError`; it now returns `None`, so

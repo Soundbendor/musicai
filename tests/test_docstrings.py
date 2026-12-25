@@ -40,52 +40,10 @@ def _unique(objects: Sequence[object]) -> list[object]:
 
 MODULES = _public_modules()
 
-# Audit 4 (A4-P5): modules this test did not reach before it walked the package. Each name
-# below still lacks an Examples section. Remove a name when its example is written (the
-# marks are not strict, so a fixed entry passes; do not add new names here).
-KNOWN_GAPS = frozenset(
-    {
-        "musicai.analysis.Harmony",
-        "musicai.analysis.analyze",
-        "musicai.analysis.local_keys",
-        "musicai.examples.Elite",
-        "musicai.examples.bach_style",
-        "musicai.examples.from_dict",
-        "musicai.io.ariatokens.TokenNote",
-        "musicai.io.ariatokens.match_notes",
-        "musicai.io.ariatokens.tokenize_notes",
-        "musicai.io.dcml.AttachedNote",
-        "musicai.io.dcml.read_score_marks",
-        "musicai.io.dcml.unroll",
-        "musicai.io.dcml_export.frames",
-        "musicai.io.dcml_export.midi_schedule",
-        "musicai.io.dcml_export.midi_times",
-        "musicai.io.dcml_export.ramp_tempo_map",
-        "musicai.io.dcml_export.read_text_spans",
-        "musicai.io.dcml_export.seconds",
-        "musicai.io.dcml_export.read_tempo_map",
-        "musicai.io.dcml_export.read_tremolos",
-        "musicai.io.dcml_export.render_audio",
-        "musicai.io.dcml_export.seconds_map",
-        "musicai.io.dcml_export.spans",
-        "musicai.io.dcml_export.tempo_for_piece",
-        "musicai.io.dcml_export.tie_heads",
-        "musicai.io.dcml_export.timed_notes",
-        "musicai.io.dcml_export.write_manifest",
-        "musicai.io.dcml_export.write_midi",
-        "musicai.io.dcml_export.write_tsv",
-    }
-)
-
 
 def _params(objects: Sequence[object]) -> list[object]:
-    """Parametrize ``objects``, marking the known gaps as expected failures."""
-    out: list[object] = []
-    for o in objects:
-        name = f"{o.__module__}.{o.__qualname__}"  # type: ignore[attr-defined]
-        gap = pytest.mark.xfail(reason="A4-P5: no Examples section yet", strict=False)
-        out.append(pytest.param(o, id=o.__name__, marks=gap if name in KNOWN_GAPS else ()))  # type: ignore[attr-defined]
-    return out
+    """Parametrize ``objects`` with their names as test ids."""
+    return [pytest.param(o, id=o.__name__) for o in objects]  # type: ignore[attr-defined]
 
 
 PUBLIC = _unique([getattr(m, n) for m in MODULES for n in m.__all__])
