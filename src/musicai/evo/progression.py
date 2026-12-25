@@ -1180,10 +1180,13 @@ class ProgressionVoicing:
 
         Each sonority (melody plus sampled lower voices) is analyzed in the local key and
         read without its inversion: an inverted seventh chord (``V65``) as the seventh
-        chord (``V7``) if that is allowed, else as its triad (``V``), and an applied chord
-        the same way (``V6/V`` as ``V/V``). A chord outside the
+        chord (``V7``) if that is allowed, else as its triad (``V``). A chord outside the
         allowed numerals becomes :data:`HOLD` (or, at the start, the first allowed
         numeral), so encoding Bach is a projection.
+
+        The analysis is :meth:`RomanNumeral.analyze <musicai.theory.RomanNumeral.analyze>`
+        without ``secondary=True``, so it never names an applied chord: D-F#-A in C major
+        reads as ``II``, not ``V/V``, and becomes a hold unless ``II`` is allowed.
 
         Parameters
         ----------
@@ -1202,6 +1205,14 @@ class ProgressionVoicing:
         >>> s = Score(Voice("E5h D5h") | Voice("G4h G4h") | Voice("C4h B3h") | Voice("C3h G2h"))
         >>> genome.encode(s)[0]
         ('I', 'V')
+
+        An applied dominant is held:
+
+        >>> genome = ProgressionVoicing(Voice("E5h D5h D5h"), key="C major")
+        >>> s = Score(Voice("E5h D5h D5h") | Voice("G4h A4h G4h") | Voice("C4h F#4h B3h")
+        ...           | Voice("C3h D3h G2h"))
+        >>> genome.encode(s)[0]
+        ('I', '=', 'V')
         """
         rows = self._base.encode(score)
         numerals = []

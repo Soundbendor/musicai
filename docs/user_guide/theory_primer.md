@@ -121,10 +121,10 @@ RomanNumeral('Ger65')
 
 ```
 
-Numeral signs: case gives the triad (`V` major, `v` minor), `o` diminished, `ø` half-diminished,
-`+` augmented, `M` a major seventh. Figures give the inversion (`6`, `64`, `7`, `65`, `43`, `42`),
-a prefix alters the root (`bVI`), and `/X` makes the chord secondary (`V7/V`). The augmented
-sixths are `It6`, `Fr43` and `Ger65`.
+Numeral signs: case gives the triad (`V` major, `v` minor), `o` diminished, `ø` half-diminished, `+`
+augmented, `M` a major seventh, `+M` an augmented triad with a major seventh (`I+M7`). Figures give
+the inversion (`6`, `64`, `7`, `65`, `43`, `42`), a prefix alters the root (`bVI`), and `/X` makes
+the chord secondary (`V7/V`). The augmented sixths are `It6`, `Fr43` and `Ger65`.
 
 ## Tuning
 

@@ -191,6 +191,12 @@ from musicai.evo import deap as adapter
 best, fitness, log = adapter.run(genome, chorale_rules(), population=100, generations=300, seed=0)
 ```
 
+DEAP's algorithms draw from Python's global `random` module, so a seeded `adapter.run` calls
+`random.seed(seed)` for you, and code that draws from `random` afterward is affected. If you
+build your own loop from `adapter.toolbox(..., rng=random.Random(seed))`, call
+`random.seed(seed)` yourself as well. The `rng` covers only MusicAI's operators, and DEAP's
+selection does not use it.
+
 ## Harmonizing ten chorales
 
 `experiments/chorale_harmonizer/run.py` takes the

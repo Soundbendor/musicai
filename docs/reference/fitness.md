@@ -29,6 +29,9 @@ Analysis
    MelodicMotion
    HarmonicFunction
 
+:attr:`Context.melodies` gives each voice as runs of ``(offset, pitch)`` split at rests, with a
+chord event read as its highest pitch. The melodic rules and viewpoints read voices through it.
+
 Melodic rules
 -------------
 
@@ -100,4 +103,13 @@ Viewpoints
    Durations
    RomanNumerals
    Voicings
+
+Also importable from here
+-------------------------
+
+Five more names import from ``musicai.fitness`` and are documented with their own modules:
+the form rules :class:`~musicai.fitness.form.TargetLength`,
+:class:`~musicai.fitness.form.EndTogether` and :class:`~musicai.fitness.form.FinalDownbeat`,
+and the rule sets :func:`~musicai.fitness.revisited.revisited_rules` and
+:func:`~musicai.fitness.donnelly2011.donnelly2011_rules`.
 ```
