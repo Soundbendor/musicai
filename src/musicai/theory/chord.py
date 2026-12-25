@@ -204,10 +204,12 @@ class Chord(Immutable):
         return tuple(dict.fromkeys(p.pitch_name for p in self._pitches))
 
     @property
-    def pitch_class_set(self) -> PCSet:
-        """The 12-tone pitch-class set."""
+    def pitch_class_set(self) -> PCSet | None:
+        """The 12-tone pitch-class set, or ``None`` if a pitch is microtonal."""
         from musicai.theory.pitchclass import PCSet  # noqa: PLC0415
 
+        if any(p.semitones.denominator != 1 for p in self._pitches):
+            return None
         return PCSet(self._pitches)
 
     @property
@@ -283,9 +285,10 @@ class Chord(Immutable):
 
 _NUMERALS = ("I", "II", "III", "IV", "V", "VI", "VII")
 _RN_RE = re.compile(
-    r"^(?P<acc>bb|b|##|#)?(?P<num>[IViv]+)(?P<sym>o|ø|/o|\+|M)?(?P<fig>7|65|43|42|2|64|6)?"
+    r"^(?P<acc>bb|b|##|#)?(?P<num>[IViv]+)(?P<sym>o|ø|/o|\+M|\+|M)?(?P<fig>7|65|43|42|2|64|6)?"
     r"(?:/(?P<sec>.+))?$"
 )
+_SLASHED_FIGURE_RE = re.compile(r"(\d*)/(\d+)$")  # "V6/4": figures take no slash
 _ACC_ALTER = {"": 0, "b": -1, "bb": -2, "#": 1, "##": 2}
 
 
@@ -333,10 +336,19 @@ class RomanNumeral(Immutable):
     """A Roman-numeral chord function, independent of any particular key.
 
     The numeral's case gives the triad quality (upper major, lower minor), ``o`` diminished,
-    ``ø`` (or ``/o``) half-diminished, ``+`` augmented, and ``M`` a major seventh. Figures
-    give the inversion (``6``, ``64`` for triads; ``7``, ``65``, ``43``, ``42`` or ``2`` for
-    seventh chords). An accidental prefix alters the root (``bVI``), and ``/X`` makes it
-    secondary (``V7/V``).
+    ``ø`` (or ``/o``) half-diminished, ``+`` augmented, ``M`` a major seventh and ``+M`` an
+    augmented triad with a major seventh (``I+M7``). Figures give the inversion (``6``, ``64``
+    for triads; ``7``, ``65``, ``43``, ``42`` or ``2`` for seventh chords), written without a
+    slash (``V64``, not ``V6/4``). An accidental prefix alters the root (``bVI``), and ``/X``
+    makes it secondary (``V7/V``).
+
+    A quality sign wins over the case of the numeral: ``Io`` and ``io`` are both diminished,
+    ``i+`` and ``I+`` both augmented, and ``Iø7`` is half-diminished. Case matters only where
+    no sign fixes the third (``V`` and ``v``, ``IM7`` and ``iM7``).
+
+    Two numerals are equal when they name the same chord function, however they are written:
+    ``V2`` equals ``V42`` and ``viiø7`` equals ``vii/o7``. :attr:`figure` and ``str`` keep the
+    text as written.
 
     In minor keys the root comes from the natural minor scale, except that a diminished or
     half-diminished chord on the seventh degree uses the raised leading tone (``viio7`` in C
@@ -361,6 +373,8 @@ class RomanNumeral(Immutable):
     PitchName('Ab')
     >>> RomanNumeral("iv6").quality, RomanNumeral("iv6").inversion
     (<ChordQuality.MINOR: 'minor'>, 1)
+    >>> RomanNumeral("V2") == RomanNumeral("V42"), RomanNumeral("V2").figure
+    (True, 'V2')
     """
 
     __slots__ = ("_alter", "_degree", "_figure", "_inversion", "_quality", "_secondary")
@@ -372,6 +386,14 @@ class RomanNumeral(Immutable):
     _secondary: RomanNumeral | None
 
     def __init__(self, figure: str) -> None:
+        slashed = _SLASHED_FIGURE_RE.search(figure.strip())
+        if slashed is not None:
+            upper_fig, lower_fig = slashed.groups()
+            msg = (
+                f"cannot parse Roman numeral {figure!r}: write figures without a slash "
+                f"({upper_fig + lower_fig!r}, not {upper_fig + '/' + lower_fig!r})"
+            )
+            raise ValueError(msg)
         m = _RN_RE.match(figure.strip())
         if m is None or m["num"].upper() not in _NUMERALS:
             msg = f"cannot parse Roman numeral {figure!r}"
@@ -382,7 +404,7 @@ class RomanNumeral(Immutable):
             msg = f"mixed-case numeral in {figure!r}"
             raise ValueError(msg)
         fig = "42" if fig == "2" else fig
-        seventh = fig in _SEVENTH_FIGURES or sym in {"ø", "/o", "M"}
+        seventh = fig in _SEVENTH_FIGURES or sym in {"ø", "/o", "M", "+M"}
         quality = _numeral_quality(upper, sym, seventh, figure)
         figures = _SEVENTH_FIGURES if seventh else _TRIAD_FIGURES
         if fig == "" and seventh:
@@ -627,11 +649,15 @@ class RomanNumeral(Immutable):
 
     def __eq__(self, other: object) -> bool:
         if isinstance(other, RomanNumeral):
-            return self._figure == other._figure
+            return self._fields() == other._fields()
         return NotImplemented
 
     def __hash__(self) -> int:
-        return hash((RomanNumeral, self._figure))
+        return hash((RomanNumeral, self._fields()))
+
+    def _fields(self) -> tuple[object, ...]:
+        """Return the parsed fields that equality and hashing compare (not the text)."""
+        return (self._degree, self._alter, self._quality, self._inversion, self._secondary)
 
     def __repr__(self) -> str:
         return f"RomanNumeral({self._figure!r})"
@@ -654,14 +680,19 @@ _QUALITY_SPELLING: dict[ChordQuality, tuple[bool, str]] = {
     ChordQuality.MINOR_MAJOR_SEVENTH: (False, "M"),
     ChordQuality.HALF_DIMINISHED_SEVENTH: (False, "ø"),
     ChordQuality.DIMINISHED_SEVENTH: (False, "o"),
+    ChordQuality.AUGMENTED_MAJOR_SEVENTH: (True, "+M"),
 }
 
 
 _SEVENTH_BY_SYMBOL = {
     ("o", True): ChordQuality.DIMINISHED_SEVENTH,
     ("o", False): ChordQuality.DIMINISHED_SEVENTH,
+    ("ø", True): ChordQuality.HALF_DIMINISHED_SEVENTH,
     ("ø", False): ChordQuality.HALF_DIMINISHED_SEVENTH,
+    ("/o", True): ChordQuality.HALF_DIMINISHED_SEVENTH,
     ("/o", False): ChordQuality.HALF_DIMINISHED_SEVENTH,
+    ("+M", True): ChordQuality.AUGMENTED_MAJOR_SEVENTH,
+    ("+M", False): ChordQuality.AUGMENTED_MAJOR_SEVENTH,
     ("M", True): ChordQuality.MAJOR_SEVENTH,
     ("M", False): ChordQuality.MINOR_MAJOR_SEVENTH,
     ("", True): ChordQuality.DOMINANT_SEVENTH,

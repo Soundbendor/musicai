@@ -154,23 +154,85 @@ class TestRomanNumeral:
         assert "V/ii" in found
         assert "V/iio" not in found
 
-    @pytest.mark.xfail(reason="A4-T16: RomanNumeral equality compares raw text")
-    @pytest.mark.parametrize(("a", "b"), [("V2", "V42"), ("viiø7", "vii/o7")])
+    @pytest.mark.parametrize(
+        ("a", "b"),
+        [
+            ("V2", "V42"),
+            ("viiø7", "vii/o7"),
+            ("Io", "io"),
+            ("I+", "i+"),
+            ("Iø7", "iø7"),
+            ("V2/V", "V42/V"),
+            ("V7/viio", "V7/VIIo"),
+            (" V7 ", "V7"),
+        ],
+    )
     def test_equal_numerals_with_different_spelling(self, a: str, b: str) -> None:
         key = Key("C major")
-        assert RomanNumeral(a).chord(key) == RomanNumeral(b).chord(key)
-        assert RomanNumeral(a) == RomanNumeral(b)
+        first, second = RomanNumeral(a), RomanNumeral(b)
+        assert first.chord(key) == second.chord(key)
+        assert first == second
+        assert hash(first) == hash(second)
+        assert len({first, second}) == 1
+        assert first.figure == a.strip()
+        assert str(second) == b.strip()
 
-    @pytest.mark.xfail(reason="A4-T17: augmented major seventh chords have no Roman numeral")
+    @pytest.mark.parametrize(
+        ("a", "b"),
+        [("V", "v"), ("V", "V7"), ("V6", "V64"), ("V", "bV"), ("V/V", "V/ii"), ("V", "V/V")],
+    )
+    def test_different_functions_are_unequal(self, a: str, b: str) -> None:
+        assert RomanNumeral(a) != RomanNumeral(b)
+        assert RomanNumeral(a) != a
+
+    def test_pickle_keeps_the_text_as_written(self) -> None:
+        numeral = pickle.loads(pickle.dumps(RomanNumeral("V2")))
+        assert numeral.figure == "V2"
+        assert numeral == RomanNumeral("V42")
+
     def test_augmented_major_seventh_is_labeled(self) -> None:
         chord = Chord("C4 E4 G#4 B4")
+        key = Key("C major")
         assert chord.quality is ChordQuality.AUGMENTED_MAJOR_SEVENTH
-        assert RomanNumeral.analyze(chord, Key("C major")) is not None
+        assert RomanNumeral.analyze(chord, key) == RomanNumeral("I+M7")
+        assert RomanNumeral("I+M7").chord(key, octave=4) == chord
+        assert RomanNumeral("I+M").quality is ChordQuality.AUGMENTED_MAJOR_SEVENTH
+
+    @pytest.mark.parametrize("inversion", [0, 1, 2, 3])
+    def test_augmented_major_seventh_round_trips_in_every_inversion(self, inversion: int) -> None:
+        key = Key("a minor")
+        chord = Chord.from_root(Pitch("C4"), ChordQuality.AUGMENTED_MAJOR_SEVENTH, inversion)
+        numeral = RomanNumeral.analyze(chord, key)
+        assert numeral is not None
+        assert numeral.figure == "III+M" + ("7", "65", "43", "42")[inversion]
+        assert numeral.chord(key).pitch_names == chord.pitch_names
+
+    def test_augmented_triad_figures_are_unchanged(self) -> None:
+        assert RomanNumeral("I+6").quality is ChordQuality.AUGMENTED
+        with pytest.raises(ValueError, match="does not fit"):
+            RomanNumeral("I+M6")
+        with pytest.raises(ValueError, match="unsupported seventh-chord numeral"):
+            RomanNumeral("I+7")
+
+    def test_a_quality_sign_wins_over_case(self) -> None:
+        assert RomanNumeral("Io").quality is ChordQuality.DIMINISHED
+        assert RomanNumeral("i+").quality is ChordQuality.AUGMENTED
+        assert RomanNumeral("Io7").quality is ChordQuality.DIMINISHED_SEVENTH
+        assert RomanNumeral("Iø7").quality is ChordQuality.HALF_DIMINISHED_SEVENTH
+        assert RomanNumeral("VII/o65").quality is ChordQuality.HALF_DIMINISHED_SEVENTH
+        assert RomanNumeral("IM7").quality is not RomanNumeral("iM7").quality
 
     @pytest.mark.parametrize("text", ["", "VIII", "V/", "/V", "V6/4", "Vb", "5", "V77"])
     def test_junk_numerals_raise_value_error(self, text: str) -> None:
         with pytest.raises(ValueError):  # noqa: PT011
             RomanNumeral(text)
+
+    @pytest.mark.parametrize(("text", "hint"), [("V6/4", "'64'"), ("I/6", "'6'"), ("V4/3", "'43'")])
+    def test_slashed_figures_get_a_hint(self, text: str, hint: str) -> None:
+        with pytest.raises(ValueError, match="without a slash") as error:
+            RomanNumeral(text)
+        assert hint in str(error.value)
+        assert repr(text) in str(error.value)
 
 
 class TestChord:
@@ -179,11 +241,9 @@ class TestChord:
         assert chord.quality is None
         assert chord.root is None
 
-    @pytest.mark.xfail(
-        reason="A4-T18: pitch_class_set raises on microtonal chords", raises=ValueError
-    )
-    def test_microtonal_chord_pitch_class_set_does_not_raise(self) -> None:
-        assert Chord("C+4 E4 G4").pitch_class_set is not None
+    def test_microtonal_chord_has_no_pitch_class_set(self) -> None:
+        assert Chord("C+4 E4 G4").pitch_class_set is None
+        assert Chord("C4 E4 G4").pitch_class_set == PCSet([0, 4, 7])
 
     def test_contains_takes_pitches_and_names(self) -> None:
         chord = Chord("C4 E4 G4")
@@ -398,9 +458,39 @@ class TestMeter:
         meters = MeterMap("4/4", changes={3: Meter("5/4", groups=(2, 3))})
         assert eval(repr(meters)) == meters
 
-    @pytest.mark.xfail(reason="A4-T24: a change from 4/4 to C is kept as a meter change")
-    def test_common_time_is_not_a_meter_change(self) -> None:
-        assert MeterMap("4/4", changes={3: "C"}) == MeterMap("4/4")
+    def test_common_time_after_four_four_is_a_meter_change(self) -> None:
+        # Decided (A4-T24): the display symbol is part of the meter, so 4/4 to C is a change.
+        meters = MeterMap("4/4", changes={3: "C"})
+        assert meters != MeterMap("4/4")
+        assert len(meters.changes) == 1
+        assert meters.meter_at(3).bar_duration == meters.meter_at(2).bar_duration
+        assert MeterMap("4/4", changes={3: "4/4"}) == MeterMap("4/4")
+        assert MeterMap("C", changes={3: "C"}) == MeterMap("C")
+
+    @pytest.mark.parametrize("bar", [-1, -7])
+    def test_negative_bars_raise_everywhere(self, bar: int) -> None:
+        meters = MeterMap("4/4", pickup=Duration(1, 4), changes={3: "3/4"})
+        for method in (meters.meter_at, meters.bar_start, meters.starting_at):
+            with pytest.raises(ValueError, match="non-negative"):
+                method(bar)
+
+    @pytest.mark.parametrize("bar", [True, 1.0, "1", None, Fraction(1)])
+    def test_bar_numbers_must_be_integers(self, bar: object) -> None:
+        meters = MeterMap("4/4", changes={3: "3/4"})
+        for method in (meters.meter_at, meters.bar_start, meters.starting_at):
+            with pytest.raises((TypeError, ValueError)):
+                method(bar)  # type: ignore[arg-type]
+
+    def test_bar_zero_is_the_pickup(self) -> None:
+        meters = MeterMap("4/4", pickup=Duration(1, 4), changes={3: "3/4"})
+        assert meters.meter_at(0) == Meter("4/4")
+        assert meters.bar_start(0) == Offset(0)
+        assert meters.starting_at(0) is meters
+        plain = MeterMap("3/4")
+        assert plain.meter_at(0) == Meter("3/4")
+        assert plain.bar_start(0) == plain.bar_start(1) == Offset(0)
+        assert plain.starting_at(0) is plain
+        assert plain.starting_at(1) == plain
 
     @pytest.mark.parametrize("bar", [Fraction(5, 2), 2.5])
     def test_change_bars_must_be_integers(self, bar: object) -> None:
@@ -449,9 +539,14 @@ class TestKey:
         with pytest.raises(TypeError):
             ScaleDegree(number)  # type: ignore[arg-type]
 
-    @pytest.mark.xfail(reason="A4-T28: ScaleDegree + 0 drops the alteration")
     def test_adding_zero_steps_is_the_identity(self) -> None:
         assert ScaleDegree(4, 1) + 0 == ScaleDegree(4, 1)
+        assert ScaleDegree(7, Fraction(-1, 2)) + 0 == ScaleDegree(7, Fraction(-1, 2))
+
+    def test_a_real_move_drops_the_alteration(self) -> None:
+        assert ScaleDegree(4, 1) + 1 == ScaleDegree(5)
+        assert ScaleDegree(4, 1) + 7 == ScaleDegree(4)
+        assert ScaleDegree(4, 1) + -1 == ScaleDegree(3)
 
     def test_scale_subtracts_an_interval(self) -> None:
         scale = Key("D major").scale

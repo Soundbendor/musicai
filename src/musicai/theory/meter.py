@@ -267,7 +267,7 @@ class Meter(Immutable):
     _ts: TimeSignature
     _beat: Duration
     _group_starts: tuple[Duration, ...]
-    _levels: tuple[tuple[Fraction, frozenset[Fraction] | Fraction], ...]
+    _levels: tuple[frozenset[Fraction] | Fraction, ...]
 
     def __init__(
         self,
@@ -296,15 +296,13 @@ class Meter(Immutable):
         for g in beat_groups:
             starts.append(acc)
             acc += g * beat
-        levels: list[tuple[Fraction, frozenset[Fraction] | Fraction]] = [
-            (Fraction(0), frozenset({Fraction(0)}))
-        ]
+        levels: list[frozenset[Fraction] | Fraction] = [frozenset({Fraction(0)})]
         if len(beat_groups) > 1 and any(g > 1 for g in beat_groups):
-            levels.append((Fraction(0), frozenset(starts)))
-        levels.append((Fraction(0), beat))
+            levels.append(frozenset(starts))
+        levels.append(beat)
         sub = beat / 3 if ts.is_compound else beat / 2
         while sub >= _MIN_GRID:
-            levels.append((Fraction(0), sub))
+            levels.append(sub)
             sub /= 2
         self._set("_ts", ts)
         self._set("_beat", Duration(beat))
@@ -376,7 +374,7 @@ class Meter(Immutable):
         [0, 1, 1]
         """
         p = self._check_position(position)
-        for level, (_, grid) in enumerate(self._levels):
+        for level, grid in enumerate(self._levels):
             if isinstance(grid, frozenset):
                 if p in grid:
                     return level
@@ -406,8 +404,8 @@ class Meter(Immutable):
 
     def _boundaries(self) -> list[Fraction]:
         # The first level below the bar: group starts if present, otherwise beats.
-        if len(self._levels) > 1 and isinstance(self._levels[1][1], frozenset):
-            return sorted(self._levels[1][1])
+        if len(self._levels) > 1 and isinstance(self._levels[1], frozenset):
+            return sorted(self._levels[1])
         beat = self._beat.value
         n = int(self.bar_duration.value / beat)
         return [k * beat for k in range(n)]
@@ -539,7 +537,12 @@ class MeterMap(Immutable):
     """Bars on a score timeline: a meter, an optional pickup and meter changes.
 
     Bars are numbered from 1 for the first full bar. A pickup (anacrusis) is bar 0, and its
-    notes sit at the *end* of a notional full bar.
+    notes sit at the *end* of a notional full bar. Bar 0 is a legal bar number even with no
+    pickup (it is then empty). Negative bar numbers raise ``ValueError`` in every method.
+
+    A meter change is any change of the :class:`Meter`, including its display symbol:
+    ``4/4`` followed by ``C`` is kept as a change, because a score that prints the new
+    signature must write it back out. A change to the very same meter is dropped.
 
     Parameters
     ----------
@@ -612,6 +615,14 @@ class MeterMap(Immutable):
         """Length of the pickup bar (zero if none)."""
         return self._pickup
 
+    @staticmethod
+    def _check_bar(bar: int) -> int:
+        """Return ``bar`` if it is an int of 0 or more (0 is the pickup), else raise."""
+        if as_int(bar, what="bar") < 0:
+            msg = f"bar numbers are non-negative, got {bar}"
+            raise ValueError(msg)
+        return bar
+
     def meter_at(self, bar: int) -> Meter:
         """Return the meter in force in a bar.
 
@@ -625,11 +636,17 @@ class MeterMap(Immutable):
         Meter
             The meter of that bar.
 
+        Raises
+        ------
+        ValueError
+            If ``bar`` is negative.
+
         Examples
         --------
         >>> MeterMap("4/4", changes={3: "3/4"}).meter_at(3)
         Meter('3/4')
         """
+        self._check_bar(bar)
         k = max(0, bisect_right([b for b, _ in self._meters], bar) - 1)
         return self._meters[k][1]
 
@@ -657,10 +674,7 @@ class MeterMap(Immutable):
         >>> MeterMap("4/4", changes={3: "3/4"}).bar_start(4)
         Offset(11, 4)
         """
-        if bar < 0:
-            msg = f"bar numbers are non-negative, got {bar}"
-            raise ValueError(msg)
-        if bar == 0:
+        if self._check_bar(bar) == 0:
             return Offset(0)
         k = bisect_right([b for b, _ in self._meters], bar) - 1
         b0, m = self._meters[k]
@@ -788,12 +802,17 @@ class MeterMap(Immutable):
         MeterMap
             A map whose bar 1 is the given bar, with later changes renumbered.
 
+        Raises
+        ------
+        ValueError
+            If ``bar`` is negative.
+
         Examples
         --------
         >>> MeterMap("4/4", changes={3: "3/4"}).starting_at(2)
         MeterMap('4/4', changes={2: '3/4'})
         """
-        if bar <= 0:
+        if self._check_bar(bar) == 0:
             return self
         changes = {b - bar + 1: m for b, m in self._meters if b > bar}
         return MeterMap(self.meter_at(bar), changes=changes)

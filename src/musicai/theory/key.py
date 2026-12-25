@@ -112,7 +112,9 @@ class ScaleDegree(Immutable):
     """A scale degree (1–7), optionally altered, independent of any particular key.
 
     Scale degrees are points on a cycle of seven. Adding an int moves by scale steps, and
-    subtracting two degrees gives the steps up from one to the other.
+    subtracting two degrees gives the steps up from one to the other. A move lands on the
+    plain degree of the scale, so the alteration is dropped. Adding 0 is no move and returns
+    the degree unchanged.
 
     Parameters
     ----------
@@ -130,6 +132,8 @@ class ScaleDegree(Immutable):
     --------
     >>> ScaleDegree(7) + 1
     ScaleDegree(1)
+    >>> ScaleDegree(4, 1) + 1, ScaleDegree(4, 1) + 0
+    (ScaleDegree(5), ScaleDegree(4, Fraction(1, 1)))
     >>> ScaleDegree(5) - ScaleDegree(1)
     4
     >>> str(ScaleDegree(6, -1))
@@ -159,6 +163,8 @@ class ScaleDegree(Immutable):
 
     def __add__(self, steps: int) -> ScaleDegree:
         if is_int(steps):
+            if steps == 0:
+                return self
             return ScaleDegree((self._number - 1 + steps) % 7 + 1)
         return NotImplemented
 
