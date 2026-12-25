@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cached_property
 
-from musicai.score.events import Note
+from musicai.score.events import Event, Note
 from musicai.score.score import Score
 from musicai.score.verticality import Verticality
 from musicai.score.voice import Voice
@@ -30,6 +30,16 @@ _LEADING = frozenset(
     }
 )
 _TONIC = frozenset({ChordQuality.MAJOR, ChordQuality.MINOR})
+
+
+def top_pitch(event: Event) -> Pitch | None:
+    """Return the pitch an event contributes to its voice's melody.
+
+    A note gives its pitch, a chord event its highest pitch and a rest ``None``. Every
+    rule and viewpoint that reads a melody through chord events uses this one convention.
+    """
+    ps = event.pitches
+    return max(ps, key=lambda p: p.semitones) if ps else None
 
 
 class HarmonicFunction(enum.Enum):
@@ -284,8 +294,37 @@ class Context:
         return tuple(out)
 
     @cached_property
+    def melodies(self) -> tuple[tuple[tuple[tuple[Offset, Pitch], ...], ...], ...]:
+        """Each voice's melody as runs of ``(offset, pitch)``, split at rests.
+
+        A chord event counts as its highest pitch. A voice of rests has no runs.
+
+        Examples
+        --------
+        >>> from musicai.score import Voice
+        >>> ctx = Context(Score([Voice("C4q <C4 E4>q rq G4q")]))
+        >>> [[str(p) for _, p in run] for run in ctx.melodies[0]]
+        [['C4', 'E4'], ['G4']]
+        """
+        out = []
+        for voice in self.voices:
+            runs: list[list[tuple[Offset, Pitch]]] = [[]]
+            for off, e in voice.timed():
+                p = top_pitch(e)
+                if p is not None:
+                    runs[-1].append((off, p))
+                elif runs[-1]:
+                    runs.append([])
+            out.append(tuple(tuple(r) for r in runs if r))
+        return tuple(out)
+
+    @cached_property
     def motions(self) -> tuple[tuple[MelodicMotion, ...], ...]:
-        """Each voice's melodic motions, in time order."""
+        """Each voice's melodic motions between single notes, in time order.
+
+        A rest or a chord event breaks the melody here. Rules that read a line through
+        chord events use :attr:`melodies`.
+        """
         out = []
         for k, voice in enumerate(self.voices):
             ms: list[MelodicMotion] = []

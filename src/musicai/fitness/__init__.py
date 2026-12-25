@@ -5,7 +5,12 @@ A :class:`Rule` counts the places it could be broken and returns located
 :class:`RuleSet` weights rules into one fitness in ``[0, 1]`` and is itself callable on a
 score, so it plugs straight into a genetic algorithm. :func:`chorale_rules` gives the
 default four-part chorale rules. A :class:`StyleModel` (milestone M4) fits n-gram models of
-musical viewpoints to a corpus and turns them into :class:`Likelihood` rules.
+musical viewpoints to a corpus and turns them into :class:`Likelihood` rules. The rules
+of Donnelly and Sheppard (2011) and their revision come from
+:func:`~musicai.fitness.donnelly2011.donnelly2011_rules` and
+:func:`~musicai.fitness.revisited.revisited_rules`. Their single rules live in
+:mod:`musicai.fitness.donnelly2011` (some share a name with a chorale rule) and the form
+rules are exported here.
 
 For example:
 
@@ -23,6 +28,9 @@ import warnings
 
 from musicai.fitness.context import Context, HarmonicFunction, MelodicMotion
 from musicai.fitness.core import Report, Rule, RuleResult, RuleSet, Violation
+from musicai.fitness.donnelly2011 import donnelly2011_rules
+from musicai.fitness.form import EndTogether, FinalDownbeat, TargetLength
+from musicai.fitness.revisited import revisited_rules
 from musicai.fitness.rules import (
     AugmentedLeap,
     CompleteChord,
@@ -64,7 +72,9 @@ __all__ = [
     "CompleteChord",
     "Context",
     "Durations",
+    "EndTogether",
     "FinalCadence",
+    "FinalDownbeat",
     "HarmonicFunction",
     "Harmony",
     "HiddenPerfects",
@@ -90,6 +100,7 @@ __all__ = [
     "SixFour",
     "Spacing",
     "StyleModel",
+    "TargetLength",
     "Token",
     "Viewpoint",
     "Violation",
@@ -99,6 +110,8 @@ __all__ = [
     "Voicings",
     "chorale_rules",
     "default_viewpoints",
+    "donnelly2011_rules",
+    "revisited_rules",
 ]
 
 

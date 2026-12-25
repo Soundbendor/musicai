@@ -56,9 +56,9 @@ and the model notices, in order of how bad the damage is:
 >>> for kind in CORRUPTIONS:
 ...     print(kind, round(bits(corrupt(s, kind)), 2))
 bass-octave 3.68
-alto-step 4.88
-chord-tone 7.14
-random 9.86
+alto-step 4.89
+chord-tone 7.15
+random 9.87
 
 The same order holds on all ten chorales.
 

@@ -199,21 +199,23 @@ def _key_at(ctx: Context, offset: Offset) -> Key:
 
 
 def _voice_indices(ctx: Context, voices: tuple[int, ...] | None) -> list[int]:
+    """Return the voice indices a viewpoint reads; an index the score lacks raises."""
     n = len(ctx.voices)
     if voices is None:
         return list(range(n))
-    return sorted({v % n for v in voices if -n <= v < n})
+    missing = [v for v in voices if not -n <= v < n]
+    if missing:
+        msg = (
+            f"voice index {missing[0]} is out of range for a score with {n} "
+            f"voice{'s' if n != 1 else ''}"
+        )
+        raise ValueError(msg)
+    return sorted({v % n for v in voices})
 
 
-def _melodies(ctx: Context, k: int) -> list[list[tuple[Offset, Pitch]]]:
+def _melodies(ctx: Context, k: int) -> tuple[tuple[tuple[Offset, Pitch], ...], ...]:
     """Return voice ``k``'s runs of pitched events (top pitch of a chord), split at rests."""
-    runs: list[list[tuple[Offset, Pitch]]] = [[]]
-    for off, e in ctx.voices[k].timed():
-        if e.pitches:
-            runs[-1].append((off, max(e.pitches, key=lambda p: p.semitones)))
-        elif runs[-1]:
-            runs.append([])
-    return [r for r in runs if r]
+    return ctx.melodies[k]
 
 
 @dataclass(frozen=True)
@@ -224,10 +226,17 @@ class _VoiceViewpoint(Viewpoint):
     ----------
     voices : tuple of int, optional
         Which voices to read (negative indices count from the bottom; ``(-1,)`` is the
-        bass). All voices when not given, pooled into one model. A voice the score
-        does not have is skipped.
+        bass). All voices when not given, pooled into one model.
     name : str, optional
         A label to use instead of the default (``kind``, plus the voices when given).
+
+    Notes
+    -----
+    An index the score does not have raises ``ValueError``, both when a model is
+    fitted and when it scores. Indices are positions in the score at hand, not voice
+    names: ``0`` is always the top voice and ``-1`` always the bottom one, so a
+    viewpoint that uses only those (or all voices) reads a score with any number of
+    voices, while ``voices=(3,)`` needs at least four.
     """
 
     voices: tuple[int, ...] | None = None
@@ -903,7 +912,15 @@ class StyleModel:
         Raises
         ------
         ValueError
-            If ``folds`` or ``quantile`` is out of range.
+            If ``folds`` or ``quantile`` is out of range, or a viewpoint names a voice
+            index that a score of the corpus lacks.
+
+        Notes
+        -----
+        A fitted model reads any score by the same viewpoints. One fitted on four
+        voices scores a three-voice score when its viewpoints name voices from the
+        ends (``0``, ``-1``) or pool all voices, and raises ``ValueError`` when a
+        viewpoint names a voice the score lacks.
 
         Examples
         --------

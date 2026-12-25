@@ -28,7 +28,7 @@ from fractions import Fraction
 from itertools import pairwise
 from typing import override
 
-from musicai.fitness.context import Context
+from musicai.fitness.context import Context, top_pitch
 from musicai.fitness.core import Rule, RuleResult, RuleSet, Violation
 from musicai.score.events import Note
 from musicai.score.ranges import VoiceRange
@@ -258,6 +258,12 @@ class LeapHeight(Rule):
     largest : int, default 14
         The largest leap allowed, in semitones.
 
+    Notes
+    -----
+    As in every 2011 rule a rest does not break the melody: the leap is measured
+    between the notes on either side of it. A chord event inside a voice counts as its
+    highest pitch.
+
     Examples
     --------
     >>> from musicai.score import Score, Voice
@@ -271,13 +277,15 @@ class LeapHeight(Rule):
 
     @override
     def check(self, ctx: Context) -> RuleResult:
-        found = [
-            self._violation(off, (k,), f"leap of {abs(d)} semitones")
-            for k, ivs in _intervals(ctx)
-            for off, d in ivs
-            if abs(d) > self.largest
-        ]
-        return self._result(_two_note_opportunities(ctx), found)
+        n, found = 0, []
+        for k, voice in enumerate(ctx.voices):
+            line = [(off, p) for off, e in voice.timed() if (p := top_pitch(e)) is not None]
+            n += max(len(line) - 1, 0)
+            for (_, a), (off, b) in pairwise(line):
+                d = abs(b.semitones - a.semitones)
+                if d > self.largest:
+                    found.append(self._violation(off, (k,), f"leap of {d} semitones"))
+        return self._result(n, found)
 
 
 @dataclass(frozen=True)
@@ -356,6 +364,11 @@ class VoiceRange2011(Rule):
     ranges : sequence of VoiceRange
         One range per part, top part first.
 
+    Notes
+    -----
+    Opportunities are the notes of the parts that have a range. A part beyond the last
+    range is not checked and not counted.
+
     Examples
     --------
     >>> from musicai.score import Score, Voice
@@ -369,15 +382,16 @@ class VoiceRange2011(Rule):
 
     @override
     def check(self, ctx: Context) -> RuleResult:
-        found = []
+        count, found = 0, []
         for k, notes in _notes(ctx):
             if k >= len(self.ranges):
                 continue
             r = self.ranges[k]
+            count += len(notes)
             for off, n in notes:
                 if n.pitch not in r:
                     found.append(self._violation(off, (k,), f"{n.pitch} outside {r.name}"))
-        return self._result(_note_count(ctx), found)
+        return self._result(count, found)
 
 
 @dataclass(frozen=True)
@@ -448,6 +462,11 @@ class StepwiseMotion(Rule):
 
 # ---------------------------------------------------------------- harmony
 def _parallels(rule: Rule, ctx: Context, semitones: int, what: str) -> RuleResult:
+    """Count pairs of moving parts and flag those that keep the interval ``semitones``.
+
+    The interval is the higher-numbered part subtracted from the lower-numbered one,
+    modulo 12, with no reordering by pitch (the 2011 definition).
+    """
     n, found = 0, []
     rows = ctx.pitches
     for t in range(1, len(rows)):
@@ -492,6 +511,14 @@ class ParallelOctaves(Rule):
 @dataclass(frozen=True)
 class ParallelFifths(Rule):
     """No two parts move in perfect fifths (7 semitones, or compound) to new notes.
+
+    Notes
+    -----
+    The interval is measured from the lower part of the score up to the upper part,
+    by part order and not by pitch, as in the 2011 definition. Where two parts cross,
+    a fifth therefore reads as a fourth and is not flagged, and a fourth reads as a
+    fifth and is. :class:`~musicai.fitness.ParallelPerfects` orders the two pitches
+    first.
 
     Examples
     --------

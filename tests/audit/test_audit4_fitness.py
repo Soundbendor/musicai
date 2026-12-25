@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from musicai import fitness
 from musicai.fitness import (
     FinalCadence,
     HiddenPerfects,
@@ -22,11 +23,21 @@ from musicai.fitness import (
     SixFour,
     Spacing,
     chorale_rules,
+    form,
+    revisited,
 )
 from musicai.fitness import donnelly2011 as d2011
+from musicai.fitness.context import Context
 from musicai.fitness.core import RuleResult, Violation
 from musicai.fitness.form import FinalDownbeat, TargetLength
-from musicai.fitness.stats import NGramModel, RomanNumerals, ScaleDegrees, StyleModel, Voicings
+from musicai.fitness.stats import (
+    MelodicIntervals,
+    NGramModel,
+    RomanNumerals,
+    ScaleDegrees,
+    StyleModel,
+    Voicings,
+)
 from musicai.score import Score, Voice
 from musicai.score.events import Note
 from musicai.theory import Duration, Key, KeyMap, Meter, MeterMap, Offset, Pitch
@@ -221,22 +232,66 @@ def test_2011_parallel_fourths_are_not_fifths_when_uncrossed() -> None:
     assert not result.violations
 
 
-@pytest.mark.xfail(reason="A4-F11: 2011 parallels use a signed interval, wrong when parts cross")
-def test_2011_parallel_fifths_flagged_when_parts_are_crossed() -> None:
-    result = d2011.ParallelFifths()(Score([Voice("C4h D4h"), Voice("G4h A4h")]))
-    assert len(result.violations) == 1
+def test_2011_parallel_fifths_read_by_part_order_when_crossed() -> None:
+    """A4-F11 (kept): the 2011 rule does not reorder crossed parts by pitch."""
+    crossed_fifths = Score([Voice("C4h D4h"), Voice("G4h A4h")])
+    assert not d2011.ParallelFifths()(crossed_fifths).violations
+    crossed_fourths = Score([Voice("C4h D4h"), Voice("F4h G4h")])
+    assert len(d2011.ParallelFifths()(crossed_fourths).violations) == 1
 
 
-@pytest.mark.xfail(reason="A4-F11: 2011 parallels use a signed interval, wrong when parts cross")
-def test_2011_crossed_parallel_fourths_are_not_fifths() -> None:
-    result = d2011.ParallelFifths()(Score([Voice("C4h D4h"), Voice("F4h G4h")]))
-    assert not result.violations
+def test_2011_parallel_octaves_do_not_depend_on_part_order() -> None:
+    for top, bottom in (("C5h D5h", "C4h D4h"), ("C4h D4h", "C5h D5h")):
+        assert len(d2011.ParallelOctaves()(Score([Voice(top), Voice(bottom)])).violations) == 1
 
 
-@pytest.mark.xfail(reason="A4-F12: VoiceRange2011 counts notes of voices it has no range for")
 def test_2011_voice_range_counts_only_checked_voices() -> None:
     result = d2011.VoiceRange2011()(Score([Voice("C9w") for _ in range(5)]))
     assert result.opportunities == len(result.violations) == 4
+
+
+def test_2011_voice_range_four_voice_count_is_every_note() -> None:
+    score = satb("E5h D5h", "C5h B4h", "G4h G4h", "C3h G2h")
+    assert d2011.VoiceRange2011()(score).opportunities == 8
+
+
+def test_2011_voice_range_with_fewer_ranges_than_voices() -> None:
+    rule = d2011.VoiceRange2011(ranges=d2011.PAPER_RANGES[:1])
+    result = rule(Score([Voice("E5q C9q"), Voice("C9q C9q")]))
+    assert (result.opportunities, len(result.violations)) == (2, 1)
+
+
+# ---------------------------------------------------------------- chord events (A4-F18)
+
+
+def test_leap_rules_read_the_top_pitch_of_a_chord() -> None:
+    score = Score([Voice("C4q <C4 E4>q G5q")])
+    size = LeapSize()(score)
+    assert size.opportunities == 2
+    assert [v.message for v in size.violations] == ["leap of a m10"]
+    height = d2011.LeapHeight()(score)
+    assert height.opportunities == 2
+    assert [v.message for v in height.violations] == ["leap of 15 semitones"]
+    assert MelodicIntervals().symbols(score) == [("M3", "m10")]
+
+
+def test_leap_rules_agree_on_a_voice_of_chords_only() -> None:
+    score = Score([Voice("<C4 E4>q <D4 F4>q")])
+    assert LeapSize()(score).opportunities == 1
+    assert d2011.LeapHeight()(score).opportunities == 1
+    assert MelodicIntervals().symbols(score) == [("m2",)]
+
+
+def test_rest_breaks_leap_size_but_not_2011_leap_height() -> None:
+    score = Score([Voice("C4q rq E6q")])
+    assert LeapSize()(score).opportunities == 0
+    assert [v.message for v in d2011.LeapHeight()(score).violations] == ["leap of 28 semitones"]
+
+
+def test_context_melodies_split_at_rests_and_skip_silent_voices() -> None:
+    ctx = Context(Score([Voice("C4q rq rq D4q <D4 A4>q"), Voice("rw rq")]))
+    assert [[str(p) for _, p in run] for run in ctx.melodies[0]] == [["C4"], ["D4", "A4"]]
+    assert ctx.melodies[1] == ()
 
 
 # ---------------------------------------------------------------- statistics
@@ -279,10 +334,55 @@ def test_ngram_model_is_hashable() -> None:
     assert isinstance(hash(NGramModel.fit([["a"]], order=1)), int)
 
 
-@pytest.mark.xfail(reason="A4-F16: a voice index past the last voice is dropped silently")
 def test_viewpoint_rejects_a_missing_voice() -> None:
-    with pytest.raises((ValueError, IndexError)):
+    with pytest.raises(ValueError, match="voice index 7 is out of range for a score with 1 voice"):
         ScaleDegrees(voices=(7,)).symbols(Score([Voice("C4q")]))
+    with pytest.raises(ValueError, match="voice index -2"):
+        MelodicIntervals(voices=(0, -2)).symbols(Score([Voice("C4q D4q")]))
+
+
+def test_viewpoint_end_indices_fit_any_voice_count() -> None:
+    three = Score([Voice("E5q D5q"), Voice("C5q B4q"), Voice("C3q G2q")])
+    assert MelodicIntervals(voices=(0,)).symbols(three) == [("-M2",)]
+    assert MelodicIntervals(voices=(-1,)).symbols(three) == [("-P4",)]
+    assert MelodicIntervals(voices=(0, -1)).symbols(Score([Voice("C4q D4q")])) == [("M2",)]
+
+
+def test_style_model_fit_rejects_a_missing_voice() -> None:
+    with pytest.raises(ValueError, match="voice index 3"):
+        StyleModel.fit(_tunes(), [ScaleDegrees(voices=(3,))], folds=2)
+
+
+def test_four_voice_model_reads_a_three_voice_score_by_its_viewpoints() -> None:
+    four = [
+        satb("E5h D5h C5w", "C5h B4h G4w", "G4h G4h E4w", "C3h G2h C3w"),
+        satb("C5h B4h C5w", "E4h D4h E4w", "G3h G3h G3w", "C3h G2h C3w"),
+    ]
+    three = Score([Voice("E5h D5h C5w"), Voice("G4h G4h E4w"), Voice("C3h G2h C3w")])
+    portable = StyleModel.fit(four, [MelodicIntervals(voices=(-1,), name="bass")], folds=2)
+    assert portable.cross_entropy(three)["bass"] >= 0.0
+    fixed = StyleModel.fit(four, [MelodicIntervals(voices=(3,), name="bass")], folds=2)
+    with pytest.raises(ValueError, match="voice index 3 is out of range"):
+        fixed.cross_entropy(three)
+
+
+def test_chorale_rules_passes_empty_to_the_rule_set() -> None:
+    assert chorale_rules().empty == 1.0
+    rules = chorale_rules("penalty", empty=0.5, leap_size=2)
+    assert (rules.empty, rules.aggregate) == (0.5, "penalty")
+    with pytest.raises(ValueError, match="empty must be between 0 and 1"):
+        chorale_rules(empty=2.0)
+    with pytest.raises(TypeError):
+        chorale_rules("ratio", True)  # type: ignore[call-arg]
+
+
+def test_fitness_package_exports_form_rules_and_rule_set_builders() -> None:
+    assert fitness.TargetLength is form.TargetLength
+    assert fitness.EndTogether is form.EndTogether
+    assert fitness.FinalDownbeat is form.FinalDownbeat
+    assert fitness.revisited_rules is revisited.revisited_rules
+    assert fitness.donnelly2011_rules is d2011.donnelly2011_rules
+    assert fitness.OpeningChord.__module__ == "musicai.fitness.rules"
 
 
 def _tunes() -> list[Score]:

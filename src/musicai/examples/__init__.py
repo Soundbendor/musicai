@@ -158,6 +158,12 @@ def from_dict(d: Mapping[str, Any]) -> Score:
     ------
     ValueError
         If ``d`` is not in this format.
+
+    Examples
+    --------
+    >>> s = Score(["C5h^ B4h", "E4h D4h"], meter="2/2", key="C major", title="x")
+    >>> from_dict(to_dict(s)) == s
+    True
     """
     if d.get("format") != FORMAT:
         msg = f"not a {FORMAT!r} dict (format {d.get('format')!r})"
@@ -272,6 +278,14 @@ def bach_style() -> StyleModel:
     -------
     StyleModel
         A new model (changing it does not affect later calls).
+
+    Examples
+    --------
+    >>> model = bach_style()
+    >>> model is bach_style()
+    False
+    >>> 2 < bits(chorale("bwv269"), model) < 5
+    True
     """
     return StyleModel.from_dict(_style_dict())
 
@@ -331,6 +345,12 @@ class Elite:
         The chord chosen under each melody note (``"="`` holds the previous one).
     score : Score
         The harmonization.
+
+    Examples
+    --------
+    >>> elite = archive("bwv269")[0]
+    >>> len(elite.cell), 0 <= elite.fitness <= 1
+    (2, True)
     """
 
     cell: tuple[int, ...]

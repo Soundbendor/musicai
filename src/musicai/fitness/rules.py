@@ -144,6 +144,10 @@ class LeapSize(Rule):
         The largest leap allowed (default an octave). Donnelly and Sheppard (2011)
         allowed up to a ninth.
 
+    Notes
+    -----
+    A chord event inside a voice counts as its highest pitch. A rest breaks the melody.
+
     Examples
     --------
     >>> from musicai.score import Score, Voice
@@ -158,11 +162,13 @@ class LeapSize(Rule):
     @override
     def check(self, ctx: Context) -> RuleResult:
         n, found = 0, []
-        for motions in ctx.motions:
-            for m in motions:
-                n += 1
-                if abs(m.interval) > self.largest:
-                    found.append(self._violation(m.offset, (m.voice,), f"leap of a {m.interval}"))
+        for k, runs in enumerate(ctx.melodies):
+            for run in runs:
+                for (_, a), (off, b) in itertools.pairwise(run):
+                    n += 1
+                    iv = b - a
+                    if abs(iv) > self.largest:
+                        found.append(self._violation(off, (k,), f"leap of a {iv}"))
         return self._result(n, found)
 
 
@@ -975,7 +981,11 @@ def _name(ctx: Context, i: int) -> str:
 
 
 def chorale_rules(
-    aggregate: str = "ratio", *, interior_cadences: bool = True, **weights: float
+    aggregate: str = "ratio",
+    *,
+    interior_cadences: bool = True,
+    empty: float = 1.0,
+    **weights: float,
 ) -> RuleSet:
     """Return the default chorale rule set, all rules weighted 1 unless given.
 
@@ -986,6 +996,9 @@ def chorale_rules(
     interior_cadences : bool, default True
         Include :class:`PhraseCadence` (cadential root motion at every interior phrase
         ending). False gives the eighteen rules of the M3 and M4 experiments.
+    empty : float, default 1.0
+        The score of a rule that had nothing to check (see :class:`RuleSet`). ``empty``
+        is therefore not a rule weight.
     **weights : float
         Weights by rule name with ``-`` written as ``_`` (``parallel_perfects=3``).
 
@@ -1001,6 +1014,8 @@ def chorale_rules(
     ------
     KeyError
         If a weight names no rule.
+    ValueError
+        If ``empty`` is outside ``[0, 1]``.
 
     Examples
     --------
@@ -1009,6 +1024,8 @@ def chorale_rules(
     (19, 3.0)
     >>> len(chorale_rules(interior_cadences=False))
     18
+    >>> chorale_rules(empty=0.0).empty
+    0.0
     """
     rules: list[Rule] = [
         VoiceRanges(),
@@ -1037,5 +1054,7 @@ def chorale_rules(
     if unknown:
         raise KeyError(", ".join(sorted(unknown)))
     return RuleSet(
-        [(r, weights.get(r.name.replace("-", "_"), 1.0)) for r in rules], aggregate=aggregate
+        [(r, weights.get(r.name.replace("-", "_"), 1.0)) for r in rules],
+        aggregate=aggregate,
+        empty=empty,
     )

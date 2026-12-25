@@ -117,8 +117,9 @@ class TestViewpoints:
     def test_single_note_has_no_interval(self) -> None:
         assert MelodicIntervals().symbols(Score([Voice("C4w")])) == []
 
-    def test_voices_out_of_range_ignored(self) -> None:
-        assert MelodicIntervals(voices=(7,)).symbols(CADENCE) == []
+    def test_voices_out_of_range_rejected(self) -> None:
+        with pytest.raises(ValueError, match="voice index 7 is out of range"):
+            MelodicIntervals(voices=(7,)).symbols(CADENCE)
 
     def test_labels(self) -> None:
         assert MelodicIntervals().label == "melodic-interval"
