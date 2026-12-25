@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import abc
 import functools
+import itertools
 import json
 import math
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -50,6 +51,7 @@ from musicai.theory.pitch import Pitch, PitchName
 
 __all__ = [
     "HOLD",
+    "START",
     "ChangeNumeral",
     "Invert",
     "NumeralPrior",
@@ -512,6 +514,12 @@ class ProgressionVoicing:
     At each position the allowed numerals are those of ``numerals`` whose chord contains
     the melody note (all of them when none does), plus :data:`HOLD` after the first note.
 
+    Every voicing the genome or its operators make sounds the root of its numeral (in
+    the melody or a free voice), so the label and the sounding chord agree: ``vi`` is
+    never voiced as C, E, C, C. The one exception is a set of ranges none of which holds
+    the root (ranges narrower than an octave): the voicing is then left without it.
+    Genotypes built by hand are not checked.
+
     Parameters
     ----------
     template : Score or Voice
@@ -825,7 +833,8 @@ class ProgressionVoicing:
         allows (otherwise the nearest chord tone in its range). The root and
         third (and the seventh of a seventh chord) are then made present by moving a
         doubled voice (an upper voice if possible, else the bass), keeping the voices in
-        order.
+        order. If the root is still missing, a voice takes it even when that crosses
+        voices or gives up another chord tone (see :class:`ProgressionVoicing`).
 
         Parameters
         ----------
@@ -898,7 +907,87 @@ class ProgressionVoicing:
                     best = (cost, v, p)
             if best is not None:
                 out[best[1]] = best[2]
+        return self._keep_root(i, numeral, out, rng) or tuple(out)
+
+    def _has_root(self, i: int, numeral: str, col: Sequence[Pitch]) -> bool:
+        root = self.chord_tones(numeral, i)[0]
+        return root == self.melody_pitches[i].pitch_name or any(p.pitch_name == root for p in col)
+
+    def _keep_root(
+        self, i: int, numeral: str, col: Sequence[Pitch], rng: Random, *, fixed: int | None = None
+    ) -> tuple[Pitch, ...] | None:
+        """Return ``col`` with the chord's root sounding, or ``None`` if no voice can take it.
+
+        The cheapest move wins: a voice whose tone is doubled before one that holds the
+        only copy of its tone, a move that keeps the voices in order before one that
+        crosses them, an upper voice before the bass, then the smallest leap. ``fixed``
+        names a voice that must not move.
+        """
+        if self._has_root(i, numeral, col):
+            return tuple(col)
+        root = self.chord_tones(numeral, i)[0]
+        top = self.melody_pitches[i]
+        sounding = [top.pitch_name, *(p.pitch_name for p in col)]
+        bass = self.voices - 1
+        best: tuple[Fraction, int, Pitch] | None = None
+        for v in range(self.voices):
+            if v == fixed:
+                continue
+            pool = [p for p in self.candidates(v, i, numeral) if p.pitch_name == root]
+            if not pool:
+                continue
+            hi = (top if v == 0 else col[v - 1]).semitones
+            lo = col[v + 1].semitones if v < bass else None
+            ordered = [p for p in pool if p.semitones <= hi and (lo is None or p.semitones >= lo)]
+            p = _closest(ordered or pool, col[v], rng)
+            cost = (
+                abs(p.semitones - col[v].semitones)
+                + (0 if sounding.count(col[v].pitch_name) > 1 else 200)
+                + (0 if ordered else 100)
+                + (24 if v == bass else 0)
+            )
+            if best is None or cost < best[0]:
+                best = (cost, v, p)
+        if best is None:
+            return None
+        if best[0] >= 100:
+            # one move would cross voices or drop a chord tone: look for a whole column first
+            whole = self._ordered_with_root(i, numeral, col, fixed)
+            if whole is not None:
+                return whole
+        out = list(col)
+        out[best[1]] = best[2]
         return tuple(out)
+
+    def _ordered_with_root(
+        self, i: int, numeral: str, col: Sequence[Pitch], fixed: int | None
+    ) -> tuple[Pitch, ...] | None:
+        """Return the ordered column nearest ``col`` that sounds the root, or ``None``.
+
+        Columns are compared by the chord tones they leave out (root, third and seventh
+        before the fifth), then by how far the voices move from ``col``.
+        """
+        tones = self.chord_tones(numeral, i)
+        needed = set(tones[:2]) | ({tones[3]} if len(tones) > 3 else set())
+        top = self.melody_pitches[i]
+        pools = [
+            [col[v]] if v == fixed else list(self.candidates(v, i, numeral))
+            for v in range(self.voices)
+        ]
+        best: tuple[tuple[int, int, Fraction], tuple[Pitch, ...]] | None = None
+        for cand in itertools.product(*pools):
+            column = (top, *cand)
+            if any(a.semitones < b.semitones for a, b in itertools.pairwise(column)):
+                continue
+            names = {p.pitch_name for p in column}
+            if tones[0] not in names:
+                continue
+            leaps = (abs(p.semitones - q.semitones) for p, q in zip(cand, col, strict=True))
+            moved = sum(leaps, Fraction(0))
+            cost = (len(needed - names), len(set(tones) - names), moved)
+            if best is None or cost < best[0]:
+                best = (cost, cand)
+        return None if best is None else best[1]
 
     def _in_reach(self, voice: int, i: int, numeral: str) -> tuple[Pitch, ...]:
         """Return :meth:`candidates`, or raise if the voice's range holds no chord tone."""
@@ -965,7 +1054,8 @@ class ProgressionVoicing:
             elif lead:
                 cols.append(self.voice(i, n, cols[-1] if cols else None, rng))
             else:
-                cols.append(tuple(rng.choice(self._in_reach(v, i, n)) for v in range(self.voices)))
+                col = tuple(rng.choice(self._in_reach(v, i, n)) for v in range(self.voices))
+                cols.append(self._keep_root(i, n, col, rng) or col)
         rows = tuple(tuple(col[v] for col in cols) for v in range(self.voices))
         return tuple(numerals), rows
 
@@ -1090,7 +1180,8 @@ class ProgressionVoicing:
 
         Each sonority (melody plus sampled lower voices) is analyzed in the local key and
         read without its inversion: an inverted seventh chord (``V65``) as the seventh
-        chord (``V7``) if that is allowed, else as its triad (``V``). A chord outside the
+        chord (``V7``) if that is allowed, else as its triad (``V``), and an applied chord
+        the same way (``V6/V`` as ``V/V``). A chord outside the
         allowed numerals becomes :data:`HOLD` (or, at the start, the first allowed
         numeral), so encoding Bach is a projection.
 
@@ -1134,10 +1225,15 @@ _SEVENTH_FIGURES = frozenset({"7", "65", "43", "42", "2"})
 
 
 def _readings(numeral: str) -> tuple[str, ...]:
-    """Return a numeral as analyzed, then without its inversion, then as its triad."""
-    base = numeral.rstrip("0123456789")
-    seventh = (base + "7",) if numeral[len(base) :] in _SEVENTH_FIGURES else ()
-    return (numeral, *seventh, base)
+    """Return a numeral as analyzed, then without its inversion, then as its triad.
+
+    The figures of an applied chord sit before the slash: ``V65/V`` reads as ``V7/V``,
+    then ``V/V``.
+    """
+    head, slash, target = numeral.partition("/")
+    base = head.rstrip("0123456789")
+    seventh = (base + "7",) if head[len(base) :] in _SEVENTH_FIGURES else ()
+    return tuple(dict.fromkeys(n + slash + target for n in (head, *seventh, base)))
 
 
 def _no_leading_hold(numerals: Sequence[str]) -> None:
@@ -1162,6 +1258,29 @@ def _replace(
     numerals = (*g[0][:i], numeral, *g[0][i + 1 :])
     rows = tuple((*row[:i], col[v], *row[i + 1 :]) for v, row in enumerate(g[1]))
     return genome.normalize((numerals, rows))
+
+
+def _rooted(
+    genome: ProgressionVoicing,
+    g: ProgressionGenotype,
+    i: int,
+    col: Sequence[Pitch],
+    moved: int,
+    rng: Random,
+) -> ProgressionGenotype:
+    """Return ``g`` with ``col`` at position ``i``, keeping the chord's root sounding.
+
+    ``moved`` is the voice the mutation changed: another voice takes the root if the
+    move dropped the only one. When none can, ``g`` is returned unchanged (or, if ``g``
+    had no root there to begin with, the move is made as it is).
+    """
+    n = g[0][i]
+    kept = genome._keep_root(i, n, col, rng, fixed=moved)
+    if kept is None:
+        if genome._has_root(i, n, _column(g, i)):
+            return g
+        kept = tuple(col)
+    return _replace(genome, g, i, n, kept)
 
 
 def _chord_site(g: ProgressionGenotype, rng: Random) -> int | None:
@@ -1231,6 +1350,8 @@ class ChangeNumeral(ProgressionMutation):
 class Revoice(ProgressionMutation):
     """Move one free voice to another tone of its chord.
 
+    If the voice held the chord's only root, another voice takes the root.
+
     Examples
     --------
     >>> from musicai.score import Voice
@@ -1255,12 +1376,14 @@ class Revoice(ProgressionMutation):
         if not pool:
             return g
         col[v] = rng.choice(pool)
-        return _replace(genome, g, i, g[0][i], col)
+        return _rooted(genome, g, i, col, v, rng)
 
 
 @dataclass(frozen=True)
 class Invert(ProgressionMutation):
     """Put another tone of the chord in the bass (the nearest one).
+
+    If the bass held the chord's only root, an upper voice takes the root.
 
     Examples
     --------
@@ -1288,7 +1411,7 @@ class Invert(ProgressionMutation):
         if not pool:
             return g
         col[bass] = _closest(pool, col[bass], rng)
-        return _replace(genome, g, i, g[0][i], col)
+        return _rooted(genome, g, i, col, bass, rng)
 
 
 @dataclass(frozen=True)

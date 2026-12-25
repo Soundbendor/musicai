@@ -1,7 +1,7 @@
 """Audit 4: GP trees, the progression genome, the 2011 GA and its revisit (bug hunt, 2026-12).
 
-Tests marked ``xfail`` assert the correct behavior of a confirmed finding; the ids
-(A4-G1 ...) are those of ``logs/audit4/evo_models.md``.
+The ids (A4-G1 ...) are those of ``logs/audit4/evo_models.md``. Findings that were fixed or
+decided are tested as they now behave.
 """
 
 import itertools
@@ -10,7 +10,7 @@ import random
 from random import Random
 
 import pytest
-from hypothesis import HealthCheck, given, settings
+from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
 
 from musicai.evo import (
@@ -19,6 +19,7 @@ from musicai.evo import (
     ProgressionOnePoint,
     ProgressionRepair,
     ProgressionVoicing,
+    progression,
     progression_mutations,
     revisited,
 )
@@ -32,6 +33,7 @@ from musicai.evo.gp import (
     to_deap,
 )
 from musicai.evo.progression import ProgressionGenotype
+from musicai.fitness import revisited_rules
 from musicai.score import Score, Voice
 from musicai.score.ranges import VoiceRange
 from musicai.theory import Key, Pitch
@@ -307,6 +309,7 @@ def test_progression_invariants_in_hard_keys(key: str) -> None:
 
 @settings(deadline=None, max_examples=25, suppress_health_check=[HealthCheck.too_slow])
 @given(st.sampled_from(ALL_KEYS), SEEDS)
+@example("Gb minor", 0)  # the root fits only if two voices move
 def test_voice_is_ordered_in_range_and_in_the_chord(key: str, seed: int) -> None:
     scale = Key(key).scale
     melody = Voice(" ".join(f"{n}{4 if str(n)[0] in 'GAB' else 5}q" for n in scale))
@@ -512,11 +515,12 @@ def test_2011_config_rejects_bad_settings(bad: dict[str, object]) -> None:
         d11.Config(**bad)  # type: ignore[arg-type]
 
 
-@pytest.mark.xfail(reason="A4-G22: round(elite * population) is 0 below 5, so the best can be lost")
-def test_2011_small_population_keeps_its_best() -> None:
+def test_2011_small_population_can_lose_its_best() -> None:
+    # A4-G22, kept as published: round(elite * population) is 0 below 5, so no elite
     r = d11.run(d11.Config(population=5, max_generations=6, tolerance=-1), seed=1)
     best = [g.best for g in r.history]
-    assert best == sorted(best)
+    assert best != sorted(best)
+    assert "keeps no elite" in (d11.Config.__doc__ or "")
 
 
 @pytest.mark.parametrize("bad", [{"longest": 0}, {"longest": 1}, {"unit": 0}])
@@ -539,17 +543,71 @@ def test_free_parts_encode_rejects_overlong_notes() -> None:
         genome.encode(score)
 
 
-@pytest.mark.xfail(reason="A4-G25: Arpeggiate and the step rules move a part out of its range")
-def test_2011_rules_keep_parts_in_range() -> None:
+def _in_range(genome: d11.FreeParts, g: d11.Chromosome) -> bool:
+    return all(p in genome.ranges[k] for k, part in enumerate(g) for p, _ in part)
+
+
+def test_2011_rules_can_leave_the_range_and_clamp_restores_it() -> None:
+    # A4-G25, kept as published: only the first chord and the leap rule use the ranges
     genome = d11.FreeParts()
     rng = random.Random(0)
+    left = set()
     for rule in d11.mutation_rules():
         for _ in range(50):
             g = genome.initial(rng)
             for _ in range(6):
                 g = rule(genome, g, rng)
-            for k, part in enumerate(g):
-                assert all(p in genome.ranges[k] for p, _ in part), rule.name
+            if not _in_range(genome, g):
+                left.add(rule.name)
+            c = genome.clamp(g)
+            assert _in_range(genome, c), rule.name
+            assert [[d for _, d in part] for part in c] == [[d for _, d in part] for part in g]
+            assert genome.clamp(c) is c
+    assert "arpeggiate" in left
+    assert "leap" not in left
+
+
+def test_clamp_moves_to_the_nearest_end_of_the_range() -> None:
+    genome = d11.FreeParts()
+    g = (
+        ((Pitch("C7"), 4), (Pitch("E4"), 4)),
+        ((Pitch("C2"), 8),),
+        ((Pitch("G4"), 8),),
+        ((Pitch("C1"), 2), (Pitch("E4"), 6)),
+    )
+    c = genome.clamp(g)
+    assert c[0] == ((Pitch("C6"), 4), (Pitch("E4"), 4))
+    assert c[1] == ((Pitch("G3"), 8),)
+    assert c[2] is g[2] or c[2] == g[2]
+    assert c[3] == ((Pitch("E2"), 2), (Pitch("E4"), 6))
+    assert genome.clamp(()) == ()
+
+
+def test_clamp_uses_the_keys_scale_pitches() -> None:
+    # the ends of a range need not be scale pitches: clamp lands on the nearest one inside
+    ranges = (VoiceRange(Pitch("F#4"), Pitch("C#6")),) * 4
+    genome = d11.FreeParts(ranges)
+    (part, *_rest) = genome.clamp((((Pitch("C7"), 8),), ((Pitch("C3"), 8),)) * 2)
+    assert part == ((Pitch("C6"), 8),)
+    assert genome.clamp((((Pitch("C3"), 8),),) * 4)[0] == ((Pitch("G4"), 8),)
+
+
+@pytest.mark.parametrize("credit", ["none", "matching"])
+def test_revisited_keeps_parts_in_range(credit: str) -> None:
+    genome = d11.FreeParts()
+    seen: list[Score] = []
+    inner = revisited_rules()
+
+    def fitness(s: Score) -> float:
+        seen.append(s)
+        return float(inner(s))
+
+    cfg = revisited.Config(population=40, generations=12, credit=credit)
+    r = revisited.run(cfg, genome=genome, fitness=fitness, seed=3)
+    assert _in_range(genome, r.genotype)
+    assert len(seen) > 100
+    for s in seen:
+        assert _in_range(genome, genome.encode(s))
 
 
 def test_2011_nan_fitness_never_leads() -> None:
@@ -608,3 +666,114 @@ def test_revisited_nan_fitness_never_leads() -> None:
 def test_match_probabilities_rejects_bad_rewards(rewards: tuple[float, ...]) -> None:
     with pytest.raises(ValueError, match="reward"):
         revisited.match_probabilities((0.25,) * 4, rewards, 1.0, 0.05)
+
+
+# ---------------------------------------------------------------- root of the chord (E28)
+def _rootless(genome: ProgressionVoicing, g: ProgressionGenotype) -> list[int]:
+    out = []
+    for i, n in enumerate(g[0]):
+        root = genome.chord_tones(genome.harmony(g, i), 0 if n == HOLD else i)[0]
+        if n == HOLD:
+            continue
+        names = {genome.melody_pitches[i].pitch_name, *(row[i].pitch_name for row in g[1])}
+        if root not in names:
+            out.append(i)
+    return out
+
+
+@pytest.mark.parametrize("key", sorted(MELODIES))
+@pytest.mark.parametrize("init", ["random", "harmonic", "tonic"])
+def test_every_initializer_voices_the_root(key: str, init: str) -> None:
+    genome = ProgressionVoicing(Voice(MELODIES[key]), key=key)
+    for seed in range(40):
+        g = getattr(genome, init)(Random(seed))
+        assert not _rootless(genome, g), (seed, g[0])
+
+
+@pytest.mark.parametrize("key", sorted(MELODIES))
+def test_operators_keep_the_root(key: str) -> None:
+    genome = ProgressionVoicing(Voice(MELODIES[key]), key=key)
+    rng = Random(7)
+    pop = [genome.random(rng) for _ in range(6)]
+    repair, cross = ProgressionRepair(), ProgressionOnePoint()
+    for _ in range(400):
+        m = rng.choice(progression_mutations())
+        g = repair(genome, m(genome, rng.choice(pop), rng), rng)
+        assert not _rootless(genome, g), (m.name, g[0])
+        a, b = cross(genome, g, rng.choice(pop), rng)
+        assert not _rootless(genome, a)
+        assert not _rootless(genome, b)
+        pop[rng.randrange(len(pop))] = a
+
+
+def test_vi_under_a_tonic_melody_note_sounds_its_root() -> None:
+    # the user-guide case: vi under C used to come out as C, E, C, C
+    genome = ProgressionVoicing(Voice("D5h C5h"), key="C major")
+    prev = (Pitch("G4"), Pitch("D4"), Pitch("G2"))
+    for seed in range(60):
+        col = genome.voice(1, "vi", prev, Random(seed))
+        assert "A" in {p.pitch_name.name for p in col}, seed
+
+
+def test_revoice_and_invert_never_drop_the_only_root() -> None:
+    genome = ProgressionVoicing(Voice("E5w"), key="C major")
+    g: ProgressionGenotype = (("I",), ((Pitch("G4"),), (Pitch("E4"),), (Pitch("C3"),)))
+    revoice, invert = progression_mutations()[1], progression_mutations()[2]
+    for seed in range(60):
+        for m in (revoice, invert):
+            out = m(genome, g, Random(seed))
+            assert not _rootless(genome, out), (m.name, seed)
+    moved = [invert(genome, g, Random(seed)) for seed in range(10)]
+    assert any(o[1][2][0].pitch_name.name != "C" for o in moved)  # the bass still inverts
+
+
+def test_root_fallback_when_no_range_holds_it() -> None:
+    # ranges narrower than an octave with no A: vi cannot sound its root, and nothing raises
+    narrow = (
+        VoiceRange(Pitch("C4"), Pitch("G4")),
+        VoiceRange(Pitch("C4"), Pitch("G4")),
+        VoiceRange(Pitch("C3"), Pitch("G3")),
+    )
+    genome = ProgressionVoicing(Voice("C5w"), key="C major", ranges=narrow)
+    col = genome.voice(0, "vi", None, Random(0))
+    assert {p.pitch_name.name for p in col} <= {"C", "E"}
+    g: ProgressionGenotype = (("vi",), tuple((p,) for p in col))
+    for m in progression_mutations()[1:]:
+        m(genome, g, Random(1))
+
+
+def test_voicing_with_root_already_present_is_unchanged_by_the_guarantee() -> None:
+    genome = ProgressionVoicing(Voice("C5h B4h"), key="C major")
+    prev = (Pitch("G4"), Pitch("E4"), Pitch("C3"))
+    assert genome.voice(1, "V", prev, Random(1)) == (Pitch("G4"), Pitch("D4"), Pitch("G2"))
+
+
+def test_start_is_exported() -> None:
+
+    assert "START" in progression.__all__
+    assert progression.START == "^"
+
+
+@pytest.mark.parametrize(
+    ("numeral", "expected"),
+    [
+        ("V6/V", ("V6/V", "V/V")),
+        ("V65/V", ("V65/V", "V7/V", "V/V")),
+        ("viio6/ii", ("viio6/ii", "viio/ii")),
+        ("V/V", ("V/V",)),
+    ],
+)
+def test_readings_keep_the_target_of_an_applied_chord(
+    numeral: str, expected: tuple[str, ...]
+) -> None:
+    assert progression._readings(numeral) == expected
+
+
+def test_encode_holds_a_chord_the_analysis_names_outside_the_key() -> None:
+    # The analysis names D-F#-A in C major ``II6``, not ``V6/V``, so encode holds it.
+    genome = ProgressionVoicing(Voice("E5h D5h"), key="C major")
+    score = Score(
+        Voice("E5h D5h") | Voice("G4h A4h") | Voice("C4h D4h") | Voice("C3h F#3h"),
+        key="C major",
+    )
+    assert genome.encode(score)[0] == ("I", progression.HOLD)

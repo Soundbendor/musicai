@@ -21,6 +21,9 @@ changes:
    are credited the same way. The probabilities then do move (duplication rises from
    0.2 to about 0.4), but the music is no better than with the 2011 starting values
    held fixed (``experiments/revisited``), so credit is off by default.
+4. **Parts stay in range**: after every mutation a pitch that left its part's range is
+   moved to the nearest pitch in it (:meth:`FreeParts.clamp
+   <musicai.evo.donnelly2011.FreeParts.clamp>`). The 2011 GA lets parts drift out.
 
 >>> from musicai.evo.revisited import Config, run
 >>> result = run(Config(population=30, generations=4), seed=0)
@@ -347,7 +350,7 @@ def run(  # noqa: PLR0915 - one loop, kept together to read like the 2011 GA
             else:
                 if op == "mutation":
                     k = rng.choices(range(len(rules)), weights=rs)[0]
-                    kids = (rules[k](genome, a, rng),)
+                    kids = (genome.clamp(rules[k](genome, a, rng)),)
                 elif op == "inversion":
                     kids = (inversion(genome, a, rng),)
                 else:

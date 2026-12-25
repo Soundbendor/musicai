@@ -94,7 +94,10 @@ class FreeParts:
     ----------
     ranges : sequence of VoiceRange, optional
         One range per part, top first (default the paper's Fig. 3,
-        :data:`~musicai.fitness.donnelly2011.PAPER_RANGES`).
+        :data:`~musicai.fitness.donnelly2011.PAPER_RANGES`). The ranges bind the first
+        chord and the leap rule only: the other mutation rules move by scale steps and
+        can carry a part out of its range, as in the 2011 system (the fitness rules
+        penalize it). :meth:`clamp` brings a chromosome back into range.
     key : Key or str, default "C major"
         The key of every pitch; mutation rules move within its scale.
     unit : Fraction, default 1/8
@@ -215,6 +218,49 @@ class FreeParts:
         4
         """
         return self._index[b.semitones] - self._index[a.semitones]
+
+    def clamp(self, genotype: Chromosome) -> Chromosome:
+        """Return the chromosome with every pitch inside its part's range.
+
+        A pitch above the range becomes the highest scale pitch in it, a pitch below
+        becomes the lowest. The 2011 GA does not do this;
+        :func:`musicai.evo.revisited.run` does, after every mutation.
+
+        Parameters
+        ----------
+        genotype : Chromosome
+            The chromosome.
+
+        Returns
+        -------
+        Chromosome
+            The clamped chromosome (the same object when nothing was out of range).
+
+        Examples
+        --------
+        >>> genome = FreeParts()
+        >>> g = genome.initial(random.Random(0))
+        >>> high = (((Pitch("C7"), 8),), *g[1:])
+        >>> genome.clamp(high)[0], genome.clamp(g) is g
+        (((Pitch('C6'), 8),), True)
+        """
+        out = []
+        changed = False
+        for k, genes in enumerate(genotype):
+            low, high = self._in_range[k][0], self._in_range[k][-1]
+            part = []
+            for p, d in genes:
+                q = (
+                    high
+                    if p.semitones > high.semitones
+                    else low
+                    if p.semitones < low.semitones
+                    else p
+                )
+                changed = changed or q is not p
+                part.append((q, d))
+            out.append(tuple(part))
+        return tuple(out) if changed else genotype
 
     @staticmethod
     def length(part: PartGenes) -> int:
@@ -704,7 +750,8 @@ def mutation_rules() -> tuple[MutationRule, ...]:
     -------
     tuple of MutationRule
         Repeat, split, arpeggiate, leap, upper and lower neighbor, anticipation, delay,
-        passing tones, delete and merge.
+        passing tones, delete and merge. Only the leap rule looks at the part's range:
+        arpeggiate and the step rules can move a part out of it.
 
     Examples
     --------
@@ -852,7 +899,9 @@ class Config:
     population : int, default 1000
         Individuals per generation.
     elite : float, default 0.1
-        Fraction of the best copied unchanged into the next generation.
+        Fraction of the best copied unchanged into the next generation. The count is
+        ``round(elite * population)``, so a population below 5 keeps no elite and can
+        lose its best (:mod:`musicai.evo.revisited` always keeps one).
     cull : float, default 0.1
         Fraction of the weakest removed before breeding.
     tournament : int, default 2

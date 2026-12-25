@@ -86,7 +86,7 @@ a chord, change its inversion or smooth its voice leading:
 >>> result = GeneticAlgorithm(genome, chorale_rules(),
 ...                           GAConfig(population=40, generations=30), seed=4).run()
 >>> result.genotype[0], result.fitness
-(('I', 'ii7', 'IV', 'ii7', '=', 'V', 'I'), 1.0)
+(('I', 'ii7', 'vi', 'ii7', 'vi', 'viio', 'I'), 1.0)
 
 ```
 
@@ -143,12 +143,12 @@ fittest harmonization that falls in it:
 >>> qd = MapElites(genome, chorale_rules(), [harmonic_rhythm(4), motion(4)], seed=0)
 >>> archive = qd.run(iterations=50, batch=10)
 >>> len(archive), archive.coverage
-(6, 0.375)
+(13, 0.8125)
 >>> for e in archive.elites()[:3]:
 ...     print(archive.cell(e.descriptors), round(e.fitness, 3), e.genotype[0])
-(3, 1) 0.991 ('vi', 'V7', 'IV', 'ii', 'vi', 'V7', 'I')
-(2, 1) 0.991 ('I', 'ii', 'ii7', 'ii', 'vi', 'V7', 'I')
-(3, 2) 0.991 ('vi', 'V7', 'IV', 'ii', 'vi', 'V7', 'I')
+(3, 1) 1.0 ('I', 'V7', 'vi', 'ii', 'vi', 'V7', 'I')
+(3, 2) 1.0 ('I', 'V7', 'vi', 'ii', 'vi', 'V7', 'I')
+(2, 1) 1.0 ('I', 'V7', 'vi', '=', 'vi', 'V7', 'I')
 
 ```
 
