@@ -9,6 +9,12 @@ weights come from training chorales only. The development score is 5-fold cross-
     python experiments/romanalysis/cache_chorales.py
     python experiments/romanalysis/keyfind.py            # development chorales
     python experiments/romanalysis/keyfind.py --test     # held-out chorales
+    python experiments/romanalysis/keyfind.py --tables   # the package's tables and weights
+
+``--tables`` fits on the development chorales and prints ``_PC``, ``_CHORD``, ``_FERMATA``,
+``_FINAL`` and the weights as they stand in ``src/musicai/_analysis/keyfinding.py``.
+``--shipped`` keeps the package's weights instead of tuning them (with ``--test`` and
+``--tables``).
 """
 
 from __future__ import annotations
@@ -16,11 +22,13 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import textwrap
 from bisect import bisect_right
 from pathlib import Path
 
 import numpy as np
 
+from musicai._analysis import keyfinding
 from musicai.theory import Key
 
 CACHE = Path(__file__).parent / "logs" / "chorales.jsonl"
@@ -40,6 +48,17 @@ OTHER = len(QUALITIES)
 NAMES = ("pc", "chord", "fermata", "final", "change", "distance", "mode", "signature")
 START = (1.0, 1.0, 1.0, 1.0, 6.0, 1.0, 1.0, 1.0)
 GRID = (0.0, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0)
+# The weights the package ships, in the order of NAMES.
+SHIPPED = (
+    keyfinding._W_PC,
+    keyfinding._W_CHORD,
+    keyfinding._W_FERMATA,
+    keyfinding._W_FINAL,
+    keyfinding.CHANGE_COST,
+    keyfinding._W_DISTANCE,
+    keyfinding._W_MODE,
+    keyfinding._W_SIGNATURE,
+)
 
 # Key state k = tonic pitch class + 12 * mode.
 TONIC = np.arange(24) % 12
@@ -83,13 +102,14 @@ class Piece:
     @classmethod
     def from_record(cls, record: dict) -> Piece:
         """Build a chorale from one line of the cache."""
-        rows = record["rows"]
-        end = rows[-1][0] + 1
+        # A sonority sounds until its own stop time, so a rest is silence and the last
+        # sonority counts its written length. musicai._analysis.keyfinding counts the same way.
+        rows, stops = record["rows"], record["stops"]
+        end = max(stops)
         steps = math.ceil(end)
         total = np.zeros((steps, 12))
         weight: list[dict] = [{} for _ in range(steps)]
-        for i, (onset, pcs, _, chord, _) in enumerate(rows):
-            stop = rows[i + 1][0] if i + 1 < len(rows) else end
+        for (onset, pcs, _, chord, _), stop in zip(rows, stops, strict=True):
             for step in range(int(onset), math.ceil(stop)):
                 span = min(stop, step + 1) - max(onset, step)
                 total[step, pcs] += span
@@ -112,11 +132,20 @@ class Piece:
 
 def fit_tables(pieces: list[Piece]) -> dict[str, np.ndarray]:
     """Return add-one smoothed log probabilities counted from the analyses."""
+    counts = {name: table + 1 for name, table in count_tables(pieces).items()}
+    out = {"pc": np.log(counts["pc"] / counts["pc"].sum(axis=1, keepdims=True))}
+    for table in ("chord", "fermata", "final"):
+        out[table] = np.log(counts[table] / counts[table].sum(axis=(1, 2), keepdims=True))
+    return out
+
+
+def count_tables(pieces: list[Piece]) -> dict[str, np.ndarray]:
+    """Return the raw counts behind :func:`fit_tables`."""
     counts = {
-        "pc": np.ones((2, 12)),
-        "chord": np.ones((2, 12, OTHER + 1)),
-        "fermata": np.ones((2, 12, OTHER + 1)),
-        "final": np.ones((2, 12, OTHER + 1)),
+        "pc": np.zeros((2, 12)),
+        "chord": np.zeros((2, 12, OTHER + 1)),
+        "fermata": np.zeros((2, 12, OTHER + 1)),
+        "final": np.zeros((2, 12, OTHER + 1)),
     }
     for piece in pieces:
         for step, key in enumerate(piece.gold):
@@ -131,10 +160,39 @@ def fit_tables(pieces: list[Piece]) -> dict[str, np.ndarray]:
                 if chord is not None:
                     mode, tonic = divmod(int(piece.gold[step]), 12)
                     counts[table][mode, (chord[0] - tonic) % 12, chord[1]] += 1
-    out = {"pc": np.log(counts["pc"] / counts["pc"].sum(axis=1, keepdims=True))}
+    return counts
+
+
+def package_source(counts: dict[str, np.ndarray], weights: tuple[float, ...]) -> str:
+    """Return the tables and weights as the constants of ``musicai._analysis.keyfinding``."""
+    rows = ",\n".join(
+        "    (" + ", ".join(str(round(float(v))) for v in row) + ")" for row in counts["pc"]
+    )
+    out = [f"_PC = (\n{rows},\n)"]
     for table in ("chord", "fermata", "final"):
-        out[table] = np.log(counts[table] / counts[table].sum(axis=(1, 2), keepdims=True))
-    return out
+        modes = []
+        for mode in range(2):
+            items = [
+                f"({d}, {q}): {int(n)}"
+                for d in range(12)
+                for q in range(OTHER + 1)
+                if (n := counts[table][mode, d, q])
+            ]
+            body = textwrap.fill(
+                ", ".join(items) + ",", 88, initial_indent=" " * 8, subsequent_indent=" " * 8
+            )
+            modes.append("    {\n" + body + "\n    },")
+        out.append(f"# fmt: off\n_{table.upper()} = (\n" + "\n".join(modes) + "\n)\n# fmt: on")
+    w = dict(zip(NAMES, weights, strict=True))
+    out.append(
+        f"_W_PC, _W_CHORD, _W_FERMATA, _W_FINAL = "
+        f"{w['pc']}, {w['chord']}, {w['fermata']}, {w['final']}"
+    )
+    out.append(
+        f"_W_DISTANCE, _W_MODE, _W_SIGNATURE = {w['distance']}, {w['mode']}, {w['signature']}"
+    )
+    out.append(f"CHANGE_COST = {w['change']}")
+    return "\n".join(out)
 
 
 def _signature_cost(written: int) -> np.ndarray:
@@ -282,13 +340,23 @@ def main() -> None:
     """Tune on the development chorales and report."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true", help="score the held-out chorales")
+    parser.add_argument(
+        "--tables", action="store_true", help="print the package's tables and weights"
+    )
+    parser.add_argument(
+        "--shipped", action="store_true", help="use the package's weights instead of tuning"
+    )
     args = parser.parse_args()
     pieces = [Piece.from_record(json.loads(line)) for line in CACHE.read_text().splitlines()]
     dev = [p for p in pieces if not p.test]
+    if args.tables:
+        weights = SHIPPED if args.shipped else tune(dev, fit_tables(dev))
+        print(package_source(count_tables(dev), weights))
+        return
     if args.test:
         held = [p for p in pieces if p.test]
         tables = fit_tables(dev)
-        weights = tune(dev, tables)
+        weights = SHIPPED if args.shipped else tune(dev, tables)
         print(f"{len(held)} held-out chorales; weights", dict(zip(NAMES, weights, strict=True)))
         for name, s in baselines(held).items():
             _show(name, s)

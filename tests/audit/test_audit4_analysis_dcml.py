@@ -268,12 +268,10 @@ class TestTables:
         ]
         return _keyfinding._steps(ctx, onsets, sounding)[0]
 
-    @pytest.mark.xfail(reason="A4-A3: key finding counts a note as sounding through later rests")
     def test_rests_do_not_sound(self) -> None:
         time = self._steps("C4q rw rw G4q")
         assert [row[0] for row in time[1:]] == [0.0] * (len(time) - 1)
 
-    @pytest.mark.xfail(reason="A4-A3: the last sonority counts for one quarter whatever its length")
     def test_last_sonority_counts_its_length(self) -> None:
         time = self._steps("C4q G4w")
         assert sum(row[7] for row in time) == 4.0

@@ -1,7 +1,8 @@
 """Cache the chorales' sonorities and the When-in-Rome analyses for fast tuning runs.
 
 One JSON line per chorale: the key signature, one row per verticality (onset in quarters,
-pitch classes, bass, analyzer chord, on-beat and fermata flags) and one row per analyzed
+pitch classes, bass, analyzer chord, on-beat flag), the time each of those sonorities stops
+(``stops``, so a rest after it is silence), the fermata onsets and one row per analyzed
 chord (onset, local key, chord root and pitch classes, applied-chord flag). The output is
 derived from When-in-Rome (CC BY-SA 4.0), so it stays under ``logs/`` and is not committed.
 
@@ -67,7 +68,7 @@ def main() -> None:
             end = max(truth[-1][0], line[-1][0]) + 1
             if mismatched(ctx, sample(truth, end), sample(fill_unread(line), end)):
                 continue
-            rows = []
+            rows, stops = [], []
             for v, (onset, label), beat in zip(ctx.verticalities, line, ctx.on_beat, strict=True):
                 pitches = [p for e in v.events if e is not None for p in e.pitches]
                 if not pitches:
@@ -82,6 +83,7 @@ def main() -> None:
                         beat,
                     ]
                 )
+                stops.append(float(onset + Fraction(v.duration.quarter_length)))
             record = {
                 "name": name,
                 "test": name in held_out,
@@ -90,6 +92,7 @@ def main() -> None:
                     float(ctx.verticalities[i].offset.quarter_length) for i in ctx.fermatas
                 ],
                 "rows": rows,
+                "stops": stops,
                 "gold": gold,
             }
             f.write(json.dumps(record) + "\n")

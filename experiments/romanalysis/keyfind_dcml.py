@@ -4,11 +4,14 @@ Tables and weights come from the When-in-Rome chorales only. DCML (CC BY-NC-SA) 
 place for evaluation and nothing is fitted to it. Each quarter-note step gets the triad or
 seventh that best covers its sounding pitch classes. Scores are time weighted.
 
-    python experiments/romanalysis/keyfind_dcml.py
+    python experiments/romanalysis/keyfind_dcml.py [--shipped]
+
+``--shipped`` scores with the package's weights instead of tuning them on the chorales.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
@@ -22,6 +25,7 @@ from keyfind import (
     CACHE,
     NAMES,
     QUALITIES,
+    SHIPPED,
     Piece,
     baselines,
     decode,
@@ -124,11 +128,14 @@ def load(corpus: Path, name: str) -> Piece:
 
 def main() -> None:
     """Report per corpus and overall."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--shipped", action="store_true", help="use the package's weights")
+    args = parser.parse_args()
     chorales = [Piece.from_record(json.loads(line)) for line in CACHE.read_text().splitlines()]
     dev = [p for p in chorales if not p.test]
     tables = fit_tables(dev)
     TABLES.update(tables)
-    weights = tune(dev, tables)
+    weights = SHIPPED if args.shipped else tune(dev, tables)
     print("weights", dict(zip(NAMES, weights, strict=True)))
     corpora = load_corpora()
     report("chorale weights", corpora, weights)

@@ -5,7 +5,8 @@ scored by the pitch classes sounding, the chord read there, the chord at each fe
 the end, and its distance from the written key signature. Changing key costs more the farther
 the new key is. The counts below come from 305 Bach chorales with the Roman numeral analyses
 of the When-in-Rome corpus (https://github.com/MarkGotham/When-in-Rome, CC BY-SA 4.0, chorale
-analyses by Dmitri Tymoczko). ``experiments/romanalysis/keyfind.py`` fits and scores them.
+analyses by Dmitri Tymoczko). ``experiments/romanalysis/keyfind.py`` fits and scores them,
+and its ``--tables`` option prints them as they stand here.
 """
 
 from __future__ import annotations
@@ -18,34 +19,34 @@ from musicai.theory import Key, Mode
 
 # Pitch-class time (quarter notes) above the tonic, major then minor.
 _PC = (
-    (6035, 83, 3919, 25, 4780, 2985, 212, 6440, 119, 2619, 178, 2985),
-    (3866, 40, 2948, 2729, 332, 1999, 120, 4584, 1104, 392, 622, 1886),
+    (6110, 81, 3900, 25, 4864, 2975, 211, 6508, 122, 2605, 178, 2971),
+    (3976, 40, 2942, 2712, 461, 1996, 120, 4688, 1100, 392, 622, 1882),
 )
 # Quarter notes per (degree in semitones, quality), major then minor.
 # fmt: off
 _CHORD = (
     {
-        (0, 0): 3638, (0, 1): 6, (0, 3): 1, (0, 4): 43, (0, 6): 26, (0, 9): 157, (1,
-        2): 11, (1, 8): 6, (2, 0): 42, (2, 1): 362, (2, 2): 1, (2, 4): 65, (2, 5): 337,
-        (2, 7): 1, (2, 9): 92, (3, 6): 1, (3, 8): 1, (4, 0): 60, (4, 1): 125, (4, 2): 6,
-        (4, 4): 11, (4, 5): 30, (4, 7): 4, (4, 8): 1, (4, 9): 69, (5, 0): 869, (5, 1): 6,
-        (5, 3): 1, (5, 4): 2, (5, 6): 72, (5, 9): 21, (6, 2): 18, (6, 7): 4, (6, 8): 7,
-        (6, 9): 1, (7, 0): 1714, (7, 1): 17, (7, 4): 368, (7, 5): 8, (7, 6): 1, (7,
-        9): 105, (8, 0): 1, (8, 2): 2, (8, 8): 11, (9, 0): 31, (9, 1): 610, (9, 4): 13,
-        (9, 5): 54, (9, 7): 4, (9, 9): 53, (10, 0): 11, (10, 9): 2, (11, 0): 1, (11,
-        1): 2, (11, 2): 190, (11, 4): 1, (11, 5): 1, (11, 7): 38, (11, 8): 1, (11, 9): 19,
+        (0, 0): 3723, (0, 1): 6, (0, 3): 1, (0, 4): 43, (0, 6): 26, (0, 9): 158, (1, 2):
+        11, (1, 8): 6, (2, 0): 42, (2, 1): 361, (2, 2): 1, (2, 4): 65, (2, 5): 337, (2,
+        7): 1, (2, 9): 92, (3, 6): 1, (3, 8): 1, (4, 0): 63, (4, 1): 125, (4, 2): 6, (4,
+        4): 11, (4, 5): 30, (4, 7): 4, (4, 8): 1, (4, 9): 69, (5, 0): 862, (5, 1): 6,
+        (5, 3): 1, (5, 4): 2, (5, 6): 72, (5, 9): 21, (6, 2): 17, (6, 7): 4, (6, 8): 7,
+        (6, 9): 1, (7, 0): 1698, (7, 1): 17, (7, 4): 366, (7, 5): 8, (7, 6): 1, (7, 9):
+        105, (8, 0): 1, (8, 2): 2, (8, 8): 11, (9, 0): 29, (9, 1): 607, (9, 4): 13, (9,
+        5): 54, (9, 7): 4, (9, 9): 53, (10, 0): 11, (10, 9): 2, (11, 0): 1, (11, 1): 2,
+        (11, 2): 190, (11, 4): 1, (11, 5): 1, (11, 7): 38, (11, 8): 1, (11, 9): 19,
     },
     {
-        (0, 0): 256, (0, 1): 2154, (0, 4): 32, (0, 5): 18, (0, 9): 135, (1, 0): 10, (1,
+        (0, 0): 380, (0, 1): 2139, (0, 4): 32, (0, 5): 18, (0, 9): 139, (1, 0): 10, (1,
         4): 1, (1, 9): 1, (2, 0): 18, (2, 1): 38, (2, 2): 78, (2, 4): 22, (2, 5): 4, (2,
-        7): 275, (2, 9): 61, (3, 0): 118, (3, 3): 37, (3, 4): 1, (3, 5): 1, (3, 6): 3, (3,
-        9): 38, (4, 1): 2, (4, 2): 9, (4, 7): 3, (4, 8): 9, (4, 9): 5, (5, 0): 94, (5,
-        1): 322, (5, 4): 72, (5, 5): 42, (5, 9): 19, (6, 0): 1, (6, 8): 44, (6, 9): 3, (7,
-        0): 1327, (7, 1): 146, (7, 4): 181, (7, 5): 12, (7, 7): 3, (7, 9): 65, (8,
-        0): 229, (8, 4): 1, (8, 6): 23, (8, 9): 57, (9, 0): 1, (9, 1): 2, (9, 2): 11, (9,
-        7): 21, (9, 8): 1, (9, 9): 8, (10, 0): 86, (10, 1): 2, (10, 3): 1, (10, 4): 11,
-        (10, 5): 2, (10, 6): 1, (10, 9): 2, (11, 2): 124, (11, 7): 1, (11, 8): 97, (11,
-        9): 8,
+        7): 275, (2, 9): 61, (3, 0): 118, (3, 3): 37, (3, 4): 1, (3, 5): 1, (3, 6): 3,
+        (3, 9): 38, (4, 1): 2, (4, 2): 9, (4, 7): 3, (4, 8): 9, (4, 9): 5, (5, 0): 94,
+        (5, 1): 320, (5, 4): 72, (5, 5): 42, (5, 9): 19, (6, 0): 1, (6, 8): 44, (6, 9):
+        3, (7, 0): 1323, (7, 1): 145, (7, 4): 180, (7, 5): 12, (7, 7): 3, (7, 9): 65,
+        (8, 0): 227, (8, 4): 1, (8, 6): 23, (8, 9): 57, (9, 0): 1, (9, 1): 2, (9, 2):
+        11, (9, 7): 21, (9, 8): 1, (9, 9): 8, (10, 0): 86, (10, 1): 2, (10, 3): 1, (10,
+        4): 11, (10, 5): 2, (10, 6): 1, (10, 9): 2, (11, 2): 124, (11, 7): 1, (11, 8):
+        97, (11, 9): 8,
     },
 )
 # fmt: on
@@ -58,9 +59,9 @@ _FERMATA = (
         (7, 9): 1, (8, 0): 1, (9, 0): 6, (9, 1): 23, (9, 4): 1, (10, 0): 1,
     },
     {
-        (0, 0): 164, (0, 1): 266, (0, 4): 1, (0, 9): 39, (2, 0): 1, (2, 1): 1, (2, 4): 1,
-        (3, 0): 6, (5, 0): 5, (5, 1): 6, (6, 0): 1, (7, 0): 274, (7, 1): 12, (7, 4): 10,
-        (7, 9): 2, (8, 0): 18, (10, 0): 9, (10, 1): 1,
+        (0, 0): 164, (0, 1): 266, (0, 4): 1, (0, 9): 39, (2, 0): 1, (2, 1): 1, (2, 4):
+        1, (3, 0): 6, (5, 0): 5, (5, 1): 6, (6, 0): 1, (7, 0): 274, (7, 1): 12, (7, 4):
+        10, (7, 9): 2, (8, 0): 18, (10, 0): 9, (10, 1): 1,
     },
 )
 # fmt: on
@@ -153,16 +154,18 @@ def _steps(
     ctx: Context, onsets: list[Fraction], sounding: list[tuple[int, Fraction]]
 ) -> tuple[list[list[float]], list[tuple[int, int] | None], list[int]]:
     # Per quarter note: time on each pitch class, the main chord and the written signature.
-    # A sonority counts until the next sounding onset (so through rests), and the last one
-    # for one quarter note. The tables above were fitted with this counting
-    # (experiments/romanalysis/keyfind.py), so the two must change together.
-    end = sounding[-1][1] + 1
-    steps = math.ceil(end)
+    # A sonority counts for its own length: it stops at the next verticality, so a rest is
+    # silence, and the last one sounds as long as it is written. The tables above were
+    # fitted with this counting (experiments/romanalysis/keyfind.py), so the two must change
+    # together.
+    stops = [
+        onset + Fraction(ctx.verticalities[i].duration.quarter_length) for i, onset in sounding
+    ]
+    steps = math.ceil(max(stops))
     time = [[0.0] * 12 for _ in range(steps)]
     weight: list[dict[tuple[int, int], float]] = [{} for _ in range(steps)]
     written = [ctx.keys[0].signature] * steps
-    for n, (i, onset) in enumerate(sounding):
-        stop = sounding[n + 1][1] if n + 1 < len(sounding) else end
+    for (i, onset), stop in zip(sounding, stops, strict=True):
         events = ctx.verticalities[i].events
         pcs = {p.midi % 12 for e in events if e is not None for p in e.pitches}
         chord = ctx.harmonies[i]

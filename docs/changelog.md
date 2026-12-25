@@ -114,6 +114,12 @@ These follow from the review and change behavior or seeded results.
   now labels these chords.
 - A quality sign wins over the numeral's case (`Iø7` is accepted, as `Io7` already was).
   A slashed figure such as `V6/4` raises with a hint to write `V64`.
+- Augmented sixths have numerals: `It6`, `Fr43` and `Ger65` parse, build their chord, and
+  `RomanNumeral.analyze` returns them (`Ab C Eb F#` in C major is `Ger65`, it was `None`), also
+  as secondary chords (`Ger65/V`). `RomanNumeral.quality` is `None` for them and the new
+  `RomanNumeral.augmented_sixth` names the kind.
+- `RomanNumeral.candidates` no longer lists a diminished triad as a secondary target (no
+  `VII/iio`, no `V/viio`).
 - `Chord.pitch_class_set` is `None` for a microtonal chord. It raised before.
 - `ScaleDegree + 0` keeps the alteration.
 - `MeterMap.meter_at` and `MeterMap.starting_at` raise `ValueError` for a negative bar, as
@@ -165,6 +171,11 @@ These follow from the review and change behavior or seeded results.
   `path`.
 - The private key and chord models moved to `musicai._analysis`. Public names and results are
   unchanged.
+- Key finding (`local_keys`, `analyze`) counts a sonority for its written length. A rest is
+  silence (the notes before it were counted through the rest), and the last sonority counts
+  as long as it lasts (it counted one quarter note). The count tables were fitted again with
+  this counting and the weights are unchanged. Local keys can differ in pieces with rests or
+  a long last chord. Held-out chorales score the same (key 0.878).
 - Every public function and class of `musicai.analysis`, `musicai.io.dcml`,
   `musicai.io.dcml_export`, `musicai.io.ariatokens` and `musicai.examples` has an Examples
   section, and the reference lists all 13 export constants.
