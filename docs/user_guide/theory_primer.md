@@ -114,10 +114,17 @@ Pitch('Ed4')
 Chord('B3 D4 F4 Ab4')
 >>> RomanNumeral.analyze(Chord("B2 D3 F3 G3"), Key("C major"))
 RomanNumeral('V65')
+>>> RomanNumeral.analyze(Chord("Ab3 C4 Eb4 F#4"), Key("C major"))   # an augmented sixth
+RomanNumeral('Ger65')
 >>> PCSet([7, 11, 2, 5]).prime_form()
 (0, 2, 5, 8)
 
 ```
+
+Numeral signs: case gives the triad (`V` major, `v` minor), `o` diminished, `ø` half-diminished,
+`+` augmented, `M` a major seventh. Figures give the inversion (`6`, `64`, `7`, `65`, `43`, `42`),
+a prefix alters the root (`bVI`), and `/X` makes the chord secondary (`V7/V`). The augmented
+sixths are `It6`, `Fr43` and `Ger65`.
 
 ## Tuning
 

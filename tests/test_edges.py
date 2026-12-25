@@ -240,7 +240,9 @@ def test_numeral_properties() -> None:
     assert RomanNumeral("V7/V").secondary == RomanNumeral("V")
     assert RomanNumeral("V").secondary is None
     assert RomanNumeral("viiø").figure == "viiø"
-    assert str(RomanNumeral("viiø").quality.value) == "half-diminished-seventh"
+    quality = RomanNumeral("viiø").quality
+    assert quality is not None
+    assert str(quality.value) == "half-diminished-seventh"
 
 
 # ---------------------------------------------------------------- pitches beyond spelling

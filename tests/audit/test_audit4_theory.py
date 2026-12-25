@@ -649,3 +649,71 @@ class TestTuning:
     def test_fifth_sizes_must_be_positive_and_finite(self, bad: object) -> None:
         with pytest.raises((TypeError, ValueError), match="fifth_cents"):
             RegularTemperament(fifth_cents=bad)  # type: ignore[arg-type]
+
+
+class TestAugmentedSixths:
+    """A4-A24: ``It6``, ``Fr43`` and ``Ger65``, and no diminished secondary targets."""
+
+    CASES = (("It6", "Ab3 C4 F#4"), ("Fr43", "Ab3 C4 D4 F#4"), ("Ger65", "Ab3 C4 Eb4 F#4"))
+
+    @pytest.mark.parametrize(("figure", "text"), CASES)
+    @pytest.mark.parametrize("key", ["C major", "c minor"])
+    def test_both_ways_in_major_and_minor(self, figure: str, text: str, key: str) -> None:
+        numeral = RomanNumeral(figure)
+        assert numeral.chord(Key(key)) == Chord(text)
+        for secondary in (False, True):
+            found = RomanNumeral.analyze(Chord(text), Key(key), secondary=secondary)
+            assert found == numeral
+            assert str(found) == figure
+        assert RomanNumeral.candidates(Chord(text), Key(key)) == []
+
+    def test_any_voicing_over_the_lowered_sixth(self) -> None:
+        chord = Chord("Ab2 F#3 C4 Eb4 C5")
+        assert str(RomanNumeral.analyze(chord, Key("C major"))) == "Ger65"
+
+    def test_other_bass_has_no_name(self) -> None:
+        assert RomanNumeral.analyze(Chord("F#3 Ab3 C4"), Key("C major"), secondary=True) is None
+        assert RomanNumeral.candidates(Chord("F#3 Ab3 C4"), Key("C major")) == []
+
+    def test_fields(self) -> None:
+        ger, fr, it = RomanNumeral("Ger65"), RomanNumeral("Fr43"), RomanNumeral("It6")
+        assert (ger.augmented_sixth, fr.augmented_sixth, it.augmented_sixth) == ("Ger", "Fr", "It")
+        assert ger.quality is None
+        assert (str(ger.degree), ger.inversion) == ("#4", 1)
+        assert (str(fr.degree), fr.inversion) == ("2", 2)
+        assert ger.root(Key("C major")) == PitchName("F#")
+        assert fr.root(Key("C major")) == PitchName("D")
+        assert RomanNumeral("V7").augmented_sixth is None
+        assert len({ger, fr, it, RomanNumeral("Ger65")}) == 3
+        assert it != RomanNumeral("#ivo6")
+        assert pickle.loads(pickle.dumps(ger)) == ger
+
+    def test_secondary(self) -> None:
+        key = Key("F major")
+        chord = Chord("Ab3 C4 Eb4 F#4")  # the German sixth of C, the dominant of F
+        assert RomanNumeral.analyze(chord, key) is None
+        found = RomanNumeral.analyze(chord, key, secondary=True)
+        assert str(found) == "Ger65/V"
+        assert RomanNumeral.candidates(chord, key) == [RomanNumeral("Ger65/V")]
+        assert RomanNumeral("Ger65/V").chord(key) == chord
+        assert RomanNumeral("Ger65/V").local_key(key) == Key("C major")
+
+    @pytest.mark.parametrize("text", ["It", "It64", "Fr6", "Ger6", "Ger7", "V/Ger65", "ger65"])
+    def test_rejected_spellings(self, text: str) -> None:
+        with pytest.raises(ValueError, match=r"Roman numeral|augmented sixth"):
+            RomanNumeral(text)
+
+    def test_key_builds_one(self) -> None:
+        assert Key("a minor").chord("It6") == Chord("F3 A3 D#4")
+
+    def test_no_diminished_targets(self) -> None:
+        minor = [str(c) for c in RomanNumeral.candidates(Chord("E3 G#3 B3"), Key("e minor"))]
+        assert minor == ["V/iv", "IV/V"]
+        major = RomanNumeral.candidates(Chord("F#3 A#3 C#4 E4"), Key("C major"))
+        assert all("/viio" not in str(c) for c in major)
+        for key in ("C major", "c minor", "D dorian", "G mixolydian", "E phrygian"):
+            for root in ("C", "D", "E", "F#", "G#", "A", "B", "Bb", "Eb"):
+                chord = Chord.from_root(Pitch(root + "3"), ChordQuality.DOMINANT_SEVENTH)
+                for c in RomanNumeral.candidates(chord, Key(key)):
+                    assert c.secondary is not None
+                    assert c.secondary.quality in {ChordQuality.MAJOR, ChordQuality.MINOR}

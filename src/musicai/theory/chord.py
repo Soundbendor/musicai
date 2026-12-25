@@ -290,14 +290,26 @@ _RN_RE = re.compile(
 )
 _SLASHED_FIGURE_RE = re.compile(r"(\d*)/(\d+)$")  # "V6/4": figures take no slash
 _ACC_ALTER = {"": 0, "b": -1, "bb": -2, "#": 1, "##": 2}
+_SIXTH_RE = re.compile(r"^(?P<kind>It|Fr|Ger)(?P<fig>\d*)(?:/(?P<sec>.+))?$")
+# Augmented sixths: figure, conventional root (degree, alteration), inversion, and the
+# intervals above the bass, which is a minor sixth above the tonic.
+_SIXTHS: dict[str, tuple[str, int, int, int, tuple[str, ...]]] = {
+    "It": ("6", 4, 1, 1, ("P1", "M3", "A6")),
+    "Fr": ("43", 2, 0, 2, ("P1", "M3", "A4", "A6")),
+    "Ger": ("65", 4, 1, 1, ("P1", "M3", "P5", "A6")),
+}
+_SIXTH_BY_INTERVALS = {
+    frozenset(Interval(i) for i in spec[4]): kind + spec[0] for kind, spec in _SIXTHS.items()
+}
 
 
-_TARGET = {
-    Mode.MAJOR: ("I", "ii", "iii", "IV", "V", "vi", "viio"),
-    Mode.MINOR: ("i", "iio", "III", "iv", "V", "VI", "VII"),
+# Secondary targets are major and minor triads: a diminished triad is not tonicized.
+_TARGET: dict[Mode, tuple[str | None, ...]] = {
+    Mode.MAJOR: ("I", "ii", "iii", "IV", "V", "vi", None),
+    Mode.MINOR: ("i", None, "III", "iv", "V", "VI", "VII"),
 }
 # Rank of a secondary reading: dominant (V) and leading-tone (viio) chords first.
-_RELATION = {
+_RELATION: dict[tuple[int, ChordQuality | None], int] = {
     (5, ChordQuality.DOMINANT_SEVENTH): 0,
     (5, ChordQuality.MAJOR): 0,
     (7, ChordQuality.DIMINISHED_SEVENTH): 1,
@@ -318,8 +330,11 @@ def _in_key(names: Iterable[PitchName], key: Key) -> bool:
     return True
 
 
-def _target(key: Key, number: int) -> str:
-    """Return the numeral of the diatonic triad on a degree of ``key``, as a secondary target."""
+def _target(key: Key, number: int) -> str | None:
+    """Return the diatonic triad on a degree of ``key`` as a secondary target, if it can be one.
+
+    A diminished triad cannot be tonicized and gives ``None``.
+    """
     if key.mode in _TARGET:
         return _TARGET[key.mode][number - 1]
     names = key.scale.pitch_names
@@ -327,9 +342,9 @@ def _target(key: Key, number: int) -> str:
     third = (names[(number + 1) % 7] - root).semitones % 12
     fifth = (names[(number + 3) % 7] - root).semitones % 12
     numeral = _NUMERALS[number - 1]
-    if third == 4:
-        return numeral
-    return numeral.lower() + ("o" if fifth == 6 else "")
+    if fifth != 7:
+        return None
+    return numeral if third == 4 else numeral.lower()
 
 
 class RomanNumeral(Immutable):
@@ -341,6 +356,14 @@ class RomanNumeral(Immutable):
     for triads; ``7``, ``65``, ``43``, ``42`` or ``2`` for seventh chords), written without a
     slash (``V64``, not ``V6/4``). An accidental prefix alters the root (``bVI``), and ``/X``
     makes it secondary (``V7/V``).
+
+    The three augmented sixths are written ``It6``, ``Fr43`` and ``Ger65``, as in RomanText
+    and the When-in-Rome corpus. Each has the lowered sixth degree in the bass and the raised
+    fourth degree above it. Their :attr:`quality` is ``None`` (they are not tertian
+    qualities), :attr:`augmented_sixth` names the kind, and :attr:`degree` and
+    :attr:`inversion` follow the figure: ``It6`` and ``Ger65`` are first inversions on the
+    raised fourth degree, ``Fr43`` a second inversion on the second degree. They can be
+    secondary (``Ger65/V``) but cannot be a target.
 
     A quality sign wins over the case of the numeral: ``Io`` and ``io`` are both diminished,
     ``i+`` and ``I+`` both augmented, and ``Iø7`` is half-diminished. Case matters only where
@@ -375,15 +398,18 @@ class RomanNumeral(Immutable):
     (<ChordQuality.MINOR: 'minor'>, 1)
     >>> RomanNumeral("V2") == RomanNumeral("V42"), RomanNumeral("V2").figure
     (True, 'V2')
+    >>> RomanNumeral("Ger65").chord(Key("C major"))
+    Chord('Ab3 C4 Eb4 F#4')
     """
 
-    __slots__ = ("_alter", "_degree", "_figure", "_inversion", "_quality", "_secondary")
+    __slots__ = ("_alter", "_degree", "_figure", "_inversion", "_quality", "_secondary", "_sixth")
     _figure: str
     _degree: int
     _alter: int
-    _quality: ChordQuality
+    _quality: ChordQuality | None
     _inversion: int
     _secondary: RomanNumeral | None
+    _sixth: str | None
 
     def __init__(self, figure: str) -> None:
         slashed = _SLASHED_FIGURE_RE.search(figure.strip())
@@ -394,6 +420,10 @@ class RomanNumeral(Immutable):
                 f"({upper_fig + lower_fig!r}, not {upper_fig + '/' + lower_fig!r})"
             )
             raise ValueError(msg)
+        sixth = _SIXTH_RE.match(figure.strip())
+        if sixth is not None:
+            self._init_sixth(figure.strip(), sixth)
+            return
         m = _RN_RE.match(figure.strip())
         if m is None or m["num"].upper() not in _NUMERALS:
             msg = f"cannot parse Roman numeral {figure!r}"
@@ -417,7 +447,34 @@ class RomanNumeral(Immutable):
         self._set("_alter", _ACC_ALTER[m["acc"] or ""])
         self._set("_quality", quality)
         self._set("_inversion", figures.index(fig))
-        self._set("_secondary", RomanNumeral(m["sec"]) if m["sec"] else None)
+        self._set("_secondary", self._parse_target(m["sec"], figure))
+        self._set("_sixth", None)
+
+    def _init_sixth(self, figure: str, m: re.Match[str]) -> None:
+        """Fill the fields of an augmented sixth (``It6``, ``Fr43``, ``Ger65``)."""
+        kind = m["kind"]
+        fig, degree, alter, inversion, _ = _SIXTHS[kind]
+        if m["fig"] != fig:
+            msg = f"cannot parse Roman numeral {figure!r}: write {kind + fig!r}"
+            raise ValueError(msg)
+        self._set("_figure", figure)
+        self._set("_degree", degree)
+        self._set("_alter", alter)
+        self._set("_quality", None)
+        self._set("_inversion", inversion)
+        self._set("_secondary", self._parse_target(m["sec"], figure))
+        self._set("_sixth", kind)
+
+    @staticmethod
+    def _parse_target(text: str | None, figure: str) -> RomanNumeral | None:
+        """Parse the part after ``/``; an augmented sixth cannot be a target."""
+        if not text:
+            return None
+        target = RomanNumeral(text)
+        if target.augmented_sixth is not None:
+            msg = f"an augmented sixth cannot be a secondary target in {figure!r}"
+            raise ValueError(msg)
+        return target
 
     @classmethod
     def analyze(
@@ -429,7 +486,12 @@ class RomanNumeral(Immutable):
         chord is read as a secondary function: it is named in the scale of each other degree
         of ``key``, and the best reading is written ``numeral/target`` (``V7/V``, ``viio6/ii``).
         Readings are ranked: a dominant (``V``) or leading-tone (``viio``) chord in the
-        tonicized key first, then the other diatonic functions.
+        tonicized key first, then the other diatonic functions. Only major and minor triads
+        of ``key`` are targets (no ``V/viio``).
+
+        An augmented sixth with the lowered sixth degree of ``key`` in the bass is named
+        ``It6``, ``Fr43`` or ``Ger65``, with or without ``secondary``. With ``secondary``,
+        one built on another degree's key is named ``Ger65/V`` and so on.
 
         Parameters
         ----------
@@ -446,8 +508,8 @@ class RomanNumeral(Immutable):
         Returns
         -------
         RomanNumeral or None
-            The best numeral, or ``None`` if there is no chord or it is not a supported tertian
-            chord. Use :meth:`candidates` for all readings.
+            The best numeral, or ``None`` if there is no chord or it is neither a supported
+            tertian chord nor an augmented sixth. Use :meth:`candidates` for all readings.
 
         Examples
         --------
@@ -461,14 +523,22 @@ class RomanNumeral(Immutable):
         RomanNumeral('V7/vi')
         >>> RomanNumeral.analyze(Chord("E3 G#3 B3"), Key("e minor"), secondary=True)
         RomanNumeral('I')
+        >>> RomanNumeral.analyze(Chord("Ab3 C4 Eb4 F#4"), Key("C major"))
+        RomanNumeral('Ger65')
         >>> RomanNumeral.analyze(None, Key("C major")) is None
         True
         """
         if chord is None:
             return None
+        if chord.quality is None:
+            sixth = _sixth_figure(chord, key)
+            if sixth is not None:
+                return cls(sixth)
+            found = cls.candidates(chord, key) if secondary else []
+            return found[0] if found else None
         if not secondary or _in_key(chord.pitch_names, key):
             return cls._diatonic(chord, key)
-        if chord.root == key.tonic and chord.quality is not None and not chord.quality.is_seventh:
+        if chord.root == key.tonic and not chord.quality.is_seventh:
             # A triad on the tonic with a chromatic third (Picardy, or the major tonic of a minor
             # key) is the tonic, not a secondary dominant.
             return cls._diatonic(chord, key)
@@ -479,7 +549,9 @@ class RomanNumeral(Immutable):
     def candidates(cls, chord: Chord | None, key: Key) -> list[RomanNumeral]:
         """All secondary readings of a chord in ``key``, best first (empty if none).
 
-        A chord inside ``key`` has no secondary reading and gives an empty list.
+        A chord inside ``key`` has no secondary reading and gives an empty list. So does an
+        augmented sixth of ``key`` itself. An augmented sixth of another degree's key gives
+        one reading (``Ger65/V``).
 
         Parameters
         ----------
@@ -500,10 +572,20 @@ class RomanNumeral(Immutable):
         """
         if chord is None or _in_key(chord.pitch_names, key):
             return []
+        tertian = chord.quality is not None
+        if not tertian and _sixth_figure(chord, key) is not None:
+            return []
         scored: list[tuple[int, int, RomanNumeral]] = []
         for number in range(2, 8):
             target = _target(key, number)
+            if target is None:
+                continue
             local = Key(key.degree(number), Mode.MAJOR if target[0].isupper() else Mode.MINOR)
+            if not tertian:
+                sixth = _sixth_figure(chord, local)
+                if sixth is not None:
+                    scored.append((2, number, cls(f"{sixth}/{target}")))
+                continue
             if not _in_key(chord.pitch_names, local):
                 continue
             reading = cls._diatonic(chord, local)
@@ -551,9 +633,14 @@ class RomanNumeral(Immutable):
         return ScaleDegree(self._degree, self._alter)
 
     @property
-    def quality(self) -> ChordQuality:
-        """The chord quality."""
+    def quality(self) -> ChordQuality | None:
+        """The chord quality, or ``None`` for an augmented sixth."""
         return self._quality
+
+    @property
+    def augmented_sixth(self) -> str | None:
+        """``"It"``, ``"Fr"`` or ``"Ger"`` for an augmented sixth, otherwise ``None``."""
+        return self._sixth
 
     @property
     def inversion(self) -> int:
@@ -586,9 +673,7 @@ class RomanNumeral(Immutable):
         if self._secondary is None:
             return key
         target = self._secondary
-        major = target.quality in {ChordQuality.MAJOR, ChordQuality.AUGMENTED} or (
-            target.quality.intervals[1] == Interval("M3")
-        )
+        major = target.quality is not None and target.quality.intervals[1] == Interval("M3")
         return Key(target.root(key), Mode.MAJOR if major else Mode.MINOR)
 
     def root(self, key: Key) -> PitchName:
@@ -644,6 +729,10 @@ class RomanNumeral(Immutable):
         >>> RomanNumeral("I64").chord(Key("G major"))
         Chord('D3 G3 B3')
         """
+        if self._sixth is not None:
+            bass = (self.local_key(key).tonic + Interval("m6")).with_octave(octave)
+            return Chord([bass + Interval(i) for i in _SIXTHS[self._sixth][4]])
+        assert self._quality is not None  # only an augmented sixth has no quality
         root = self.root(key).with_octave(octave)
         return Chord.from_root(root, self._quality, self._inversion, octave=octave)
 
@@ -657,7 +746,14 @@ class RomanNumeral(Immutable):
 
     def _fields(self) -> tuple[object, ...]:
         """Return the parsed fields that equality and hashing compare (not the text)."""
-        return (self._degree, self._alter, self._quality, self._inversion, self._secondary)
+        return (
+            self._degree,
+            self._alter,
+            self._quality,
+            self._inversion,
+            self._secondary,
+            self._sixth,
+        )
 
     def __repr__(self) -> str:
         return f"RomanNumeral({self._figure!r})"
@@ -667,6 +763,17 @@ class RomanNumeral(Immutable):
 
     def __reduce__(self) -> tuple[type[RomanNumeral], tuple[str]]:
         return (RomanNumeral, (self._figure,))
+
+
+def _sixth_figure(chord: Chord, key: Key) -> str | None:
+    """Return ``"It6"``, ``"Fr43"`` or ``"Ger65"`` if ``chord`` is that augmented sixth of ``key``.
+
+    The lowered sixth degree (a minor sixth above the tonic) must be in the bass.
+    """
+    bass = chord.bass.pitch_name
+    if bass != key.tonic + Interval("m6"):
+        return None
+    return _SIXTH_BY_INTERVALS.get(frozenset(n - bass for n in chord.pitch_names))
 
 
 _QUALITY_SPELLING: dict[ChordQuality, tuple[bool, str]] = {
