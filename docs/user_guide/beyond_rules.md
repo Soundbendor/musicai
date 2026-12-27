@@ -56,7 +56,7 @@ viewpoint, so style violations are located and explained like rule violations:
 {func}`~musicai.fitness.default_viewpoints` gives the five used for chorales: soprano-alto-tenor
 scale degrees and melodic intervals, bass motion, Roman numerals and voicings. Fitted on 321
 Bach chorales (`experiments/style_fitness`), Bach's own harmonizations score about 0.91 on
-these rules. Adding them to the GA's fitness brings bass motion from 6.2 to 3.8 bits per note
+these rules. Adding them to the GA's fitness brings bass motion from 6.2 to 3.7 bits per note
 (Bach: 2.7), but parallel fifths and octaves come back. This trade-off is what multi-objective
 search makes visible.
 
