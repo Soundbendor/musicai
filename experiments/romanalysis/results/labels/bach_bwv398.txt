@@ -1,72 +1,69 @@
 @0 D major: I
 @3/8 D major: I64
 @1/2 D major: I6
+@5/8 D major: I64
+@3/4 D major: I6
 @7/8 D major: I
 @1 D major: I6
+@9/8 D major: I
 @5/4 D major: IV
-@7/4 D major: ?
-@2 D major: IV
 @9/4 D major: V
-@19/8 D major: V42
-@5/2 D major: iii7
 @21/8 D major: V64
 @11/4 D major: I6
-@3 D major: V65
+@23/8 D major: I64
+@3 D major: V7
+@25/8 D major: V65
 @13/4 D major: I
 @7/2 D major: V
 @29/8 D major: V7
 @15/4 D major: I  [PAC]
 @17/4 D major: IV
-@35/8 D major: IVM42
+@35/8 D major: IV64
 @9/2 D major: ii
-@37/8 D major: IVM43
+@37/8 D major: ii6
 @19/4 D major: V6
-@39/8 D major: vi7
+@39/8 D major: V7
 @5 D major: V65
-@21/4 D major: I  [IAC]
-@23/4 D major: ?
+@41/8 D major: V7
+@21/4 D major: I  [PAC]
 @6 D major: V
 @25/4 D major: I
-@51/8 D major: IM42
-@13/2 D major: V42/V
-@53/8 D major: V64/V
-@27/4 D major: V6
-@7 D major: vi65
-@57/8 D major: IM7
-@115/16 D major: I
-@29/4 D major: V64
-@59/8 D major: V
-@15/2 D major: V/V
-@61/8 D major: V7/V
-@31/4 D major: V  [HC]
+@51/8 D major: I64
+@13/2 A major: V42
+@53/8 A major: V43
+@27/4 A major: I6
+@7 A major: IV
+@29/4 A major: I64
+@59/8 A major: I
+@15/2 A major: V
+@61/8 A major: V7
+@31/4 A major: I  [PAC]
 @33/4 D major: I
 @35/4 D major: I6
-@71/8 D major: ii7
-@9 D major: V65/IV
-@73/8 D major: vi6
-@37/4 D major: IV
-@39/4 D major: ?
-@10 D major: IV
-@81/8 D major: IVM42
-@41/4 D major: ii
-@43/4 D major: V6/V
-@11 D major: V65/V
-@89/8 D major: v6/iii
-@45/4 D major: V  [HC]
-@47/4 D major: ?
+@71/8 D major: I
+@9 G major: V65
+@73/8 G major: V7
+@37/4 G major: I  [PAC]
+@81/8 G major: I64
+@41/4 E minor: i
+@43/4 A major: V6
+@87/8 A major: V64
+@11 A major: V65
+@89/8 A major: V7
+@45/4 A major: I  [PAC]
+@47/4 D major: V
 @12 D major: I6
 @49/4 D major: IV
-@99/8 D major: IV6
 @25/2 D major: I
-@51/4 D major: vi6
-@13 D major: V6/vi
-@53/4 D major: vi  [DC]
-@55/4 D major: ?
+@51/4 B minor: i6
+@13 B minor: V64
+@105/8 B minor: V6
+@53/4 B minor: i  [IAC]
+@55/4 D major: vi
 @14 D major: I6
-@113/8 D major: iii7
 @57/4 D major: IV
-@115/8 D major: vi42
-@29/2 D major: IV6
+@115/8 D major: IV6
+@117/8 D major: IV
 @59/4 D major: V
 @121/8 D major: V7
 @61/4 D major: I  [PAC]

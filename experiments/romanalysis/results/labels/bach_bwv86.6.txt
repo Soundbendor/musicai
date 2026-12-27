@@ -1,36 +1,36 @@
 @0 E major: I
 @1/4 E major: V6
-@3/8 E major: iii43
+@3/8 E major: V65
 @1/2 E major: V7
 @3/4 E major: I
-@1 E major: VI6/ii
-@9/8 E major: viiø7/IV
-@5/4 E major: IV
-@13/8 E major: V7/IV
-@7/4 E major: IV
+@1 A major: IV6
+@9/8 A major: viiø7
+@5/4 A major: I
+@3/2 A major: V7
+@7/4 A major: I  [PAC]
 @2 E major: V6
 @9/4 E major: I
 @19/8 E major: I64
 @5/2 E major: I6
-@21/8 E major: ?
 @11/4 E major: vi
-@3 E major: V/V
-@25/8 E major: V42/V
-@13/4 E major: V6
-@27/8 E major: vi7
-@55/16 E major: V
-@7/2 E major: V7/V
-@15/4 E major: V  [HC]
-@4 E major: I
-@17/4 E major: vi
-@35/8 E major: viio6/V
-@9/2 E major: V6
-@37/8 E major: V64
-@19/4 E major: V/V
-@5 E major: V
-@21/4 E major: I6
-@11/2 E major: V/V
-@23/4 E major: V  [HC]
+@3 B major: V
+@25/8 B major: V42
+@13/4 B major: I6
+@27/8 B major: I64
+@55/16 B major: I
+@7/2 B major: V7
+@15/4 B major: I  [PAC]
+@4 B major: IV
+@17/4 B major: ii
+@35/8 B major: viio6
+@9/2 B major: I6
+@37/8 B major: I64
+@19/4 B major: V
+@5 B major: I
+@21/4 B major: IV6
+@43/8 B major: IV
+@11/2 B major: V
+@23/4 B major: I  [PAC]
 @6 E major: I
 @25/4 E major: I6
 @13/2 E major: I
@@ -38,9 +38,9 @@
 @55/8 E major: IV64
 @7 E major: vi
 @57/8 E major: ii64
-@29/4 E major: viio7/ii
-@15/2 E major: ii
-@31/4 E major: V/ii  [HC]
+@29/4 F# minor: viio7
+@15/2 F# minor: i
+@31/4 F# minor: V  [HC]
 @8 E major: I
 @33/4 E major: V
 @17/2 E major: IV6

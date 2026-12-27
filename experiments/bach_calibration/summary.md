@@ -1,4 +1,4 @@
-351 four-voice chorales (20 others skipped). Fitness (ratio): mean 0.9511, median 0.9593, min 0.8115.
+351 four-voice chorales (20 others skipped). Fitness (ratio): mean 0.9512, median 0.9591, min 0.8115.
 
 | Rule | Checked | Broken | Broken % | Mean score | Most common |
 |---|---|---|---|---|---|
@@ -13,11 +13,11 @@
 | hidden-perfects | 5153 | 136 | 2.64 | 0.9739 | hidden fifth (94); hidden octave (42) |
 | harmony | 28556 | 587 | 2.06 | 0.9800 | D3 D4 G4 A4 is not a chord (16); E3 E4 A4 B4 is not a chord (10) |
 | complete-chord | 16516 | 328 | 1.99 | 0.9801 | only 2 pitch names: D F# (39); only 2 pitch names: A C (30) |
-| six-four | 262 | 76 | 29.01 | 0.8512 | unprepared six-four (A minor) (10); unprepared six-four (B minor) (8) |
+| six-four | 260 | 76 | 29.23 | 0.8512 | unprepared six-four (A minor) (10); unprepared six-four (B minor) (8) |
 | leading-tone-doubling | 4800 | 129 | 2.69 | 0.9797 | leading tone C# doubled (23); leading tone F# doubled (21) |
 | leading-tone-resolution | 818 | 27 | 3.30 | 0.9737 | leading tone C# does not rise to D (5); leading tone B does not rise to C (5) |
 | seventh-resolution | 2430 | 197 | 8.11 | 0.9225 | seventh C4 moves to D4 instead of down by step (8); seventh Bb3 moves to G3 instead of down by step (8) |
 | opening-chord | 351 | 40 | 11.40 | 0.8860 | opens on D major, not the tonic (6); opens on F# minor, not the tonic (5) |
-| final-cadence | 702 | 40 | 5.70 | 0.9430 | the final chord is approached from an unrecognized sonority (16); the final chord is approached from D minor seventh (6) |
-| phrase-ending | 1837 | 148 | 8.06 | 0.9297 | phrase ends on D major (22); phrase ends on A major (14) |
+| final-cadence | 702 | 46 | 6.55 | 0.9345 | the final chord is approached from an unrecognized sonority (16); the final chord is approached from D minor seventh (6) |
+| phrase-ending | 1810 | 122 | 6.74 | 0.9390 | phrase ends on D major (20); phrase ends on A major (13) |
 | phrase-cadence | 1809 | 95 | 5.25 | 0.9500 | phrase cadence approached from E minor seventh (root falls a major second to D major) (8); phrase cadence approached from F# diminished (root falls a major second to E major) (4) |

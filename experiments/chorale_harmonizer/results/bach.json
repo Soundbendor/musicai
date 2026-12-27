@@ -24,8 +24,8 @@
    "final-cadence": 0,
    "phrase-ending": 0
   },
-  "projected_ratio": 0.9532855905672702,
-  "projected_violations": 12
+  "projected_ratio": 0.9255078127894925,
+  "projected_violations": 13
  },
  {
   "chorale": "bach/bwv347",
@@ -248,14 +248,14 @@
    "final-cadence": 0,
    "phrase-ending": 0
   },
-  "projected_ratio": 0.9711955904396715,
-  "projected_violations": 14
+  "projected_ratio": 0.9434178126618937,
+  "projected_violations": 15
  },
  {
   "chorale": "bach/bwv38.6",
   "notes": 43,
-  "ratio": 0.9297891531056288,
-  "violations": 9,
+  "ratio": 0.9409002642167401,
+  "violations": 8,
   "by_rule": {
    "range": 0,
    "leap-size": 0,
@@ -274,7 +274,7 @@
    "seventh-resolution": 0,
    "opening-chord": 1,
    "final-cadence": 0,
-   "phrase-ending": 1
+   "phrase-ending": 0
   },
   "projected_ratio": 0.8464626251243959,
   "projected_violations": 13

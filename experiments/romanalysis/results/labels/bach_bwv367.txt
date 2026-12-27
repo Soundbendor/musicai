@@ -1,54 +1,55 @@
 @0 C major: I
-@3/8 C major: ii7
 @1/2 C major: I6
 @3/4 C major: ii65
 @1 C major: V
 @5/4 C major: I
 @3/2 C major: I6
 @13/8 C major: I
-@7/4 C major: V  [HC]
-@9/4 C major: vi7
-@19/8 C major: viio6/V
-@5/2 C major: V6
-@11/4 C major: vi65
-@3 C major: V/V
-@13/4 C major: V  [HC]
+@7/4 G major: I  [PC]
+@9/4 G major: viio6
+@5/2 G major: I6
+@11/4 G major: ii65
+@3 G major: V
+@13/4 G major: I  [PAC]
+@4 C major: V
 @33/8 C major: V42
 @17/4 C major: I6
 @35/8 C major: I
-@37/8 C major: iii43
-@19/4 C major: vi
-@39/8 C major: vi64
-@5 C major: vi6
-@41/8 C major: vi64
-@21/4 C major: V/vi  [HC]
-@23/4 C major: ?
+@37/8 C major: I6
+@19/4 A minor: i
+@39/8 A minor: i64
+@5 A minor: i6
+@41/8 A minor: i64
+@21/4 A minor: V  [HC]
+@23/4 C major: V/vi
 @6 C major: iii
-@49/8 C major: iii42
 @25/4 C major: I
-@51/8 C major: iii42
+@51/8 C major: I64
 @13/2 C major: I6
-@53/8 C major: IM7
+@53/8 C major: I
 @27/4 C major: IV
 @7 C major: IV6
-@29/4 C major: V/V
-@15/2 C major: V6/V
-@61/8 C major: V/V
-@31/4 C major: V  [HC]
-@33/4 C major: I
-@67/8 C major: I6
-@69/8 C major: I
-@35/4 C major: V/V
-@71/8 C major: ii42/iii
-@9 C major: V6/V
-@73/8 C major: V/V
-@37/4 C major: V/iii
-@19/2 C major: V6/iii
-@77/8 C major: V/iii
-@39/4 C major: iii
+@57/8 C major: IV
+@29/4 G major: V
+@59/8 G major: V64
+@15/2 G major: V6
+@61/8 G major: V
+@31/4 G major: I  [PAC]
+@33/4 G major: IV
+@67/8 G major: IV6
+@69/8 G major: IV
+@35/4 G major: V
+@71/8 G major: V6
+@73/8 G major: V
+@37/4 E minor: V
+@75/8 E minor: V64
+@19/2 E minor: V6
+@77/8 E minor: V
+@39/4 E minor: i  [PAC]
 @10 C major: V
 @81/8 C major: V42
 @41/4 C major: I6
+@83/8 C major: I64
 @21/2 C major: viio
 @85/8 C major: viio6
 @43/4 C major: I

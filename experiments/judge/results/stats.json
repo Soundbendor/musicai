@@ -7,7 +7,7 @@
   "n": 10,
   "median": 0.0,
   "lower": 4,
-  "p": 0.5625,
+  "p": 0.15625,
   "p_holm": 1.0
  },
  {
@@ -16,9 +16,9 @@
   "b": "prog-rules",
   "measure": "cadence_failures",
   "n": 10,
-  "median": -0.6666666666666669,
-  "lower": 6,
-  "p": 0.2421875,
+  "median": 0.0,
+  "lower": 5,
+  "p": 1.0,
   "p_holm": 1.0
  },
  {
@@ -27,7 +27,7 @@
   "b": "prog-rules",
   "measure": "bits_A",
   "n": 10,
-  "median": -0.7557912169358958,
+  "median": -0.8347990202980387,
   "lower": 10,
   "p": 0.001953125,
   "p_holm": 0.078125
@@ -38,7 +38,7 @@
   "b": "prog-rules",
   "measure": "ngram_B",
   "n": 10,
-  "median": -0.854374450858927,
+  "median": -0.863369321698777,
   "lower": 10,
   "p": 0.001953125,
   "p_holm": 0.078125
@@ -49,7 +49,7 @@
   "b": "prog-rules",
   "measure": "jnet",
   "n": 10,
-  "median": -0.6681788226746679,
+  "median": -0.93794617557979,
   "lower": 10,
   "p": 0.001953125,
   "p_holm": 0.078125
@@ -60,10 +60,10 @@
   "b": "prog-style",
   "measure": "violations",
   "n": 10,
-  "median": -4.833333333333332,
-  "lower": 8,
-  "p": 0.009765625,
-  "p_holm": 0.146484375
+  "median": -6.166666666666667,
+  "lower": 9,
+  "p": 0.01953125,
+  "p_holm": 0.3515625
  },
  {
   "question": "genome, rules + style",
@@ -71,9 +71,9 @@
   "b": "prog-style",
   "measure": "cadence_failures",
   "n": 10,
-  "median": 0.0,
-  "lower": 3,
-  "p": 1.0,
+  "median": -0.33333333333333315,
+  "lower": 6,
+  "p": 0.48828125,
   "p_holm": 1.0
  },
  {
@@ -82,10 +82,10 @@
   "b": "prog-style",
   "measure": "bits_A",
   "n": 10,
-  "median": -0.364497835704197,
-  "lower": 9,
-  "p": 0.005859375,
-  "p_holm": 0.099609375
+  "median": -0.20640882479589084,
+  "lower": 8,
+  "p": 0.01953125,
+  "p_holm": 0.3515625
  },
  {
   "question": "genome, rules + style",
@@ -93,10 +93,10 @@
   "b": "prog-style",
   "measure": "ngram_B",
   "n": 10,
-  "median": -0.39411414588610194,
-  "lower": 8,
-  "p": 0.009765625,
-  "p_holm": 0.146484375
+  "median": -0.2746114244357889,
+  "lower": 7,
+  "p": 0.048828125,
+  "p_holm": 0.68359375
  },
  {
   "question": "genome, rules + style",
@@ -104,7 +104,7 @@
   "b": "prog-style",
   "measure": "jnet",
   "n": 10,
-  "median": -0.46754229864011165,
+  "median": -0.4261232045127181,
   "lower": 10,
   "p": 0.001953125,
   "p_holm": 0.078125
@@ -117,7 +117,7 @@
   "n": 10,
   "median": 0.0,
   "lower": 2,
-  "p": 0.8125,
+  "p": 0.15625,
   "p_holm": 1.0
  },
  {
@@ -126,7 +126,7 @@
   "b": "AC-rules",
   "measure": "cadence_failures",
   "n": 10,
-  "median": -2.0,
+  "median": -2.3333333333333335,
   "lower": 10,
   "p": 0.001953125,
   "p_holm": 0.078125
@@ -137,19 +137,8 @@
   "b": "AC-rules",
   "measure": "bits_A",
   "n": 10,
-  "median": -0.030860663584433734,
-  "lower": 6,
-  "p": 0.625,
-  "p_holm": 1.0
- },
- {
-  "question": "prior + cadence rule, rules only",
-  "a": "prog-rules",
-  "b": "AC-rules",
-  "measure": "ngram_B",
-  "n": 10,
-  "median": 0.08238946125339375,
-  "lower": 3,
+  "median": -0.08853838707830741,
+  "lower": 7,
   "p": 0.16015625,
   "p_holm": 1.0
  },
@@ -157,199 +146,210 @@
   "question": "prior + cadence rule, rules only",
   "a": "prog-rules",
   "b": "AC-rules",
+  "measure": "ngram_B",
+  "n": 10,
+  "median": -0.012243417137051349,
+  "lower": 5,
+  "p": 0.845703125,
+  "p_holm": 1.0
+ },
+ {
+  "question": "prior + cadence rule, rules only",
+  "a": "prog-rules",
+  "b": "AC-rules",
   "measure": "jnet",
   "n": 10,
-  "median": -0.39827161469643624,
+  "median": -0.4242536168676758,
+  "lower": 10,
+  "p": 0.001953125,
+  "p_holm": 0.078125
+ },
+ {
+  "question": "prior + cadence rule, rules + style",
+  "a": "prog-style",
+  "b": "AC-style",
+  "measure": "violations",
+  "n": 10,
+  "median": 3.9999999999999996,
+  "lower": 1,
+  "p": 0.048828125,
+  "p_holm": 0.68359375
+ },
+ {
+  "question": "prior + cadence rule, rules + style",
+  "a": "prog-style",
+  "b": "AC-style",
+  "measure": "cadence_failures",
+  "n": 10,
+  "median": -1.8333333333333335,
+  "lower": 10,
+  "p": 0.001953125,
+  "p_holm": 0.078125
+ },
+ {
+  "question": "prior + cadence rule, rules + style",
+  "a": "prog-style",
+  "b": "AC-style",
+  "measure": "bits_A",
+  "n": 10,
+  "median": -0.1896799392550257,
+  "lower": 9,
+  "p": 0.00390625,
+  "p_holm": 0.08984375
+ },
+ {
+  "question": "prior + cadence rule, rules + style",
+  "a": "prog-style",
+  "b": "AC-style",
+  "measure": "ngram_B",
+  "n": 10,
+  "median": -0.3291089810718093,
+  "lower": 9,
+  "p": 0.00390625,
+  "p_holm": 0.08984375
+ },
+ {
+  "question": "prior + cadence rule, rules + style",
+  "a": "prog-style",
+  "b": "AC-style",
+  "measure": "jnet",
+  "n": 10,
+  "median": -0.3257150626428118,
+  "lower": 9,
+  "p": 0.00390625,
+  "p_holm": 0.08984375
+ },
+ {
+  "question": "prior + cadence rule, NSGA-II",
+  "a": "pareto-prog",
+  "b": "pareto-AC",
+  "measure": "violations",
+  "n": 10,
+  "median": -0.666666666666667,
+  "lower": 8,
+  "p": 0.0859375,
+  "p_holm": 0.859375
+ },
+ {
+  "question": "prior + cadence rule, NSGA-II",
+  "a": "pareto-prog",
+  "b": "pareto-AC",
+  "measure": "cadence_failures",
+  "n": 10,
+  "median": -0.16666666666666666,
+  "lower": 5,
+  "p": 0.125,
+  "p_holm": 1.0
+ },
+ {
+  "question": "prior + cadence rule, NSGA-II",
+  "a": "pareto-prog",
+  "b": "pareto-AC",
+  "measure": "bits_A",
+  "n": 10,
+  "median": -0.027801480217920282,
+  "lower": 7,
+  "p": 0.275390625,
+  "p_holm": 1.0
+ },
+ {
+  "question": "prior + cadence rule, NSGA-II",
+  "a": "pareto-prog",
+  "b": "pareto-AC",
+  "measure": "ngram_B",
+  "n": 10,
+  "median": -0.06392872222463497,
+  "lower": 6,
+  "p": 0.232421875,
+  "p_holm": 1.0
+ },
+ {
+  "question": "prior + cadence rule, NSGA-II",
+  "a": "pareto-prog",
+  "b": "pareto-AC",
+  "measure": "jnet",
+  "n": 10,
+  "median": -0.3114548397665956,
+  "lower": 9,
+  "p": 0.00390625,
+  "p_holm": 0.08984375
+ },
+ {
+  "question": "style in fitness, chords first",
+  "a": "prog-rules",
+  "b": "prog-style",
+  "measure": "violations",
+  "n": 10,
+  "median": 8.833333333333334,
+  "lower": 0,
+  "p": 0.001953125,
+  "p_holm": 0.078125
+ },
+ {
+  "question": "style in fitness, chords first",
+  "a": "prog-rules",
+  "b": "prog-style",
+  "measure": "cadence_failures",
+  "n": 10,
+  "median": -0.8333333333333334,
   "lower": 8,
   "p": 0.01953125,
-  "p_holm": 0.21484375
+  "p_holm": 0.3515625
  },
  {
-  "question": "prior + cadence rule, rules + style",
-  "a": "prog-style",
-  "b": "AC-style",
-  "measure": "violations",
+  "question": "style in fitness, chords first",
+  "a": "prog-rules",
+  "b": "prog-style",
+  "measure": "bits_A",
   "n": 10,
-  "median": 3.333333333333333,
-  "lower": 0,
-  "p": 0.001953125,
-  "p_holm": 0.078125
- },
- {
-  "question": "prior + cadence rule, rules + style",
-  "a": "prog-style",
-  "b": "AC-style",
-  "measure": "cadence_failures",
-  "n": 10,
-  "median": -2.0,
+  "median": -0.8547867425999871,
   "lower": 10,
   "p": 0.001953125,
   "p_holm": 0.078125
  },
  {
-  "question": "prior + cadence rule, rules + style",
-  "a": "prog-style",
-  "b": "AC-style",
-  "measure": "bits_A",
-  "n": 10,
-  "median": -0.14179308621489928,
-  "lower": 9,
-  "p": 0.00390625,
-  "p_holm": 0.08984375
- },
- {
-  "question": "prior + cadence rule, rules + style",
-  "a": "prog-style",
-  "b": "AC-style",
+  "question": "style in fitness, chords first",
+  "a": "prog-rules",
+  "b": "prog-style",
   "measure": "ngram_B",
   "n": 10,
-  "median": -0.28671657540425954,
-  "lower": 9,
-  "p": 0.00390625,
-  "p_holm": 0.08984375
+  "median": -0.5445033255337441,
+  "lower": 10,
+  "p": 0.001953125,
+  "p_holm": 0.078125
  },
  {
-  "question": "prior + cadence rule, rules + style",
-  "a": "prog-style",
-  "b": "AC-style",
+  "question": "style in fitness, chords first",
+  "a": "prog-rules",
+  "b": "prog-style",
   "measure": "jnet",
   "n": 10,
-  "median": -0.43042552748253327,
-  "lower": 9,
-  "p": 0.00390625,
-  "p_holm": 0.08984375
+  "median": -0.7557722445680617,
+  "lower": 10,
+  "p": 0.001953125,
+  "p_holm": 0.078125
  },
  {
-  "question": "prior + cadence rule, NSGA-II",
-  "a": "pareto-prog",
-  "b": "pareto-AC",
+  "question": "weighted GA vs NSGA-II",
+  "a": "prog-style",
+  "b": "pareto-prog",
   "measure": "violations",
   "n": 10,
-  "median": -0.3333333333333335,
+  "median": -4.833333333333334,
   "lower": 7,
-  "p": 0.078125,
-  "p_holm": 0.703125
+  "p": 0.064453125,
+  "p_holm": 0.75
  },
  {
-  "question": "prior + cadence rule, NSGA-II",
-  "a": "pareto-prog",
-  "b": "pareto-AC",
+  "question": "weighted GA vs NSGA-II",
+  "a": "prog-style",
+  "b": "pareto-prog",
   "measure": "cadence_failures",
   "n": 10,
-  "median": -1.0,
-  "lower": 8,
-  "p": 0.0078125,
-  "p_holm": 0.125
- },
- {
-  "question": "prior + cadence rule, NSGA-II",
-  "a": "pareto-prog",
-  "b": "pareto-AC",
-  "measure": "bits_A",
-  "n": 10,
-  "median": -0.059624540609683585,
+  "median": -0.6666666666666666,
   "lower": 7,
-  "p": 0.130859375,
-  "p_holm": 1.0
- },
- {
-  "question": "prior + cadence rule, NSGA-II",
-  "a": "pareto-prog",
-  "b": "pareto-AC",
-  "measure": "ngram_B",
-  "n": 10,
-  "median": -0.15056289524524558,
-  "lower": 9,
-  "p": 0.013671875,
-  "p_holm": 0.1640625
- },
- {
-  "question": "prior + cadence rule, NSGA-II",
-  "a": "pareto-prog",
-  "b": "pareto-AC",
-  "measure": "jnet",
-  "n": 10,
-  "median": -0.33106798689993855,
-  "lower": 9,
-  "p": 0.00390625,
-  "p_holm": 0.08984375
- },
- {
-  "question": "style in fitness, chords first",
-  "a": "prog-rules",
-  "b": "prog-style",
-  "measure": "violations",
-  "n": 10,
-  "median": 10.5,
-  "lower": 0,
-  "p": 0.001953125,
-  "p_holm": 0.078125
- },
- {
-  "question": "style in fitness, chords first",
-  "a": "prog-rules",
-  "b": "prog-style",
-  "measure": "cadence_failures",
-  "n": 10,
-  "median": 0.0,
-  "lower": 3,
-  "p": 1.0,
-  "p_holm": 1.0
- },
- {
-  "question": "style in fitness, chords first",
-  "a": "prog-rules",
-  "b": "prog-style",
-  "measure": "bits_A",
-  "n": 10,
-  "median": -0.9268523396360817,
-  "lower": 10,
-  "p": 0.001953125,
-  "p_holm": 0.078125
- },
- {
-  "question": "style in fitness, chords first",
-  "a": "prog-rules",
-  "b": "prog-style",
-  "measure": "ngram_B",
-  "n": 10,
-  "median": -0.5799391007781303,
-  "lower": 10,
-  "p": 0.001953125,
-  "p_holm": 0.078125
- },
- {
-  "question": "style in fitness, chords first",
-  "a": "prog-rules",
-  "b": "prog-style",
-  "measure": "jnet",
-  "n": 10,
-  "median": -0.8191442962801834,
-  "lower": 10,
-  "p": 0.001953125,
-  "p_holm": 0.078125
- },
- {
-  "question": "weighted GA vs NSGA-II",
-  "a": "prog-style",
-  "b": "pareto-prog",
-  "measure": "violations",
-  "n": 10,
-  "median": -5.833333333333334,
-  "lower": 9,
-  "p": 0.009765625,
-  "p_holm": 0.146484375
- },
- {
-  "question": "weighted GA vs NSGA-II",
-  "a": "prog-style",
-  "b": "pareto-prog",
-  "measure": "cadence_failures",
-  "n": 10,
-  "median": -1.0,
-  "lower": 9,
-  "p": 0.00390625,
-  "p_holm": 0.08984375
+  "p": 0.0234375,
+  "p_holm": 0.3515625
  },
  {
   "question": "weighted GA vs NSGA-II",
@@ -357,7 +357,7 @@
   "b": "pareto-prog",
   "measure": "bits_A",
   "n": 10,
-  "median": -0.7192993237599317,
+  "median": -0.8230819772613556,
   "lower": 10,
   "p": 0.001953125,
   "p_holm": 0.078125
@@ -368,7 +368,7 @@
   "b": "pareto-prog",
   "measure": "ngram_B",
   "n": 10,
-  "median": -0.7311875659506442,
+  "median": -0.8200237874445813,
   "lower": 10,
   "p": 0.001953125,
   "p_holm": 0.078125
@@ -379,7 +379,7 @@
   "b": "pareto-prog",
   "measure": "jnet",
   "n": 10,
-  "median": -0.5741167879434304,
+  "median": -0.494290788917231,
   "lower": 9,
   "p": 0.00390625,
   "p_holm": 0.08984375
@@ -390,7 +390,7 @@
   "b": "pareto-AC",
   "measure": "violations",
   "n": 10,
-  "median": -7.333333333333334,
+  "median": -7.0,
   "lower": 10,
   "p": 0.001953125,
   "p_holm": 0.078125
@@ -402,9 +402,9 @@
   "measure": "cadence_failures",
   "n": 10,
   "median": 0.3333333333333333,
-  "lower": 0,
-  "p": 0.03125,
-  "p_holm": 0.3125
+  "lower": 1,
+  "p": 0.0625,
+  "p_holm": 0.75
  },
  {
   "question": "weighted GA vs NSGA-II, A+C",
@@ -412,7 +412,7 @@
   "b": "pareto-AC",
   "measure": "bits_A",
   "n": 10,
-  "median": -0.6363193140732495,
+  "median": -0.6503360939852689,
   "lower": 10,
   "p": 0.001953125,
   "p_holm": 0.078125
@@ -423,7 +423,7 @@
   "b": "pareto-AC",
   "measure": "ngram_B",
   "n": 10,
-  "median": -0.5745675910822388,
+  "median": -0.5284578308553132,
   "lower": 10,
   "p": 0.001953125,
   "p_holm": 0.078125
@@ -434,7 +434,7 @@
   "b": "pareto-AC",
   "measure": "jnet",
   "n": 10,
-  "median": -0.41126541958796536,
+  "median": -0.4322895363946939,
   "lower": 10,
   "p": 0.001953125,
   "p_holm": 0.078125
