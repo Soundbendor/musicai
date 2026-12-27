@@ -159,6 +159,7 @@ def analyze(
         Read each chord in the context of its neighbors, with weights fitted to Bach
         chorales (on 21 held-out chorales its chord matches the analyst's 93% of the time,
         against 81% without). With ``False``, use :attr:`~musicai.fitness.Context.harmonies`.
+        Only this reading finds augmented sixths (see Notes).
 
     Returns
     -------
@@ -172,8 +173,22 @@ def analyze(
     ValueError
         If ``modulate`` is true and ``change_cost`` is negative, infinite or NaN.
 
+    Notes
+    -----
+    An augmented sixth is labeled ``It6``, ``Fr43`` or ``Ger65`` when it is written as one
+    (the raised fourth degree above the lowered sixth in the bass) and the next harmony
+    stands on the dominant: the dominant itself or a cadential six-four. Its numeral has no
+    quality and its chord no root. The same sound spelled with a minor seventh, or one that
+    does not resolve this way, keeps its reading as a seventh chord.
+
     Examples
     --------
+    >>> from musicai.score import Score, Voice
+    >>> upper, lower = Voice("F#5q G5q"), Voice("C5q B4q")
+    >>> sixth = Score(upper | lower | Voice("Ab3q G3q"), key="C major")
+    >>> [str(label.numeral) for label in analyze(sixth, modulate=False)]
+    ['It6', 'V']
+
     >>> from musicai.examples import chorale
     >>> labels = analyze(chorale("bwv269"))
     >>> [str(label.numeral) for label in labels[:6]]

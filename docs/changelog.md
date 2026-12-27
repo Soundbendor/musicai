@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `analyze` labels augmented sixths (`It6`, `Fr43`, `Ger65`, and applied forms such as
+  `Ger65/V`) when the chord is written as one and resolves to its dominant or a cadential
+  six-four. The same sound spelled as a dominant seventh, or one that does not resolve, is
+  still a seventh chord. An augmented sixth has no root and its numeral quality is `None`.
 - `analyze` reads each chord in context (`context=True`). On 21 held-out chorales the chord
   matches the analyst's 92% of the time (81% before). Broken chords are heard as chords. On
   piano, quartet and song movements by composers held out from development, the chord root

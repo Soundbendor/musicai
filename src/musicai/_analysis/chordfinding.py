@@ -13,7 +13,7 @@ from fractions import Fraction
 
 from musicai._analysis.chordweights import WEIGHTS
 from musicai.fitness.context import Context
-from musicai.theory import Chord, ChordQuality, Key, Mode, Pitch, PitchName
+from musicai.theory import Chord, ChordQuality, Interval, Key, Mode, Pitch, PitchName, RomanNumeral
 
 Label = tuple[int, int]  # root pitch class, index into QUALITIES
 
@@ -22,6 +22,9 @@ _INTERVALS = tuple(tuple(int(i.semitones) % 12 for i in q.intervals) for q in QU
 _MEMBERS = ("root", "third", "fifth", "seventh")
 _MAX_CANDIDATES = 10
 _MINOR_THIRD = 3  # semitones
+_AUGMENTED_SIXTH = Interval("A6")
+# Semitones above the bass of the tones of the three augmented sixths together.
+_SIXTH_FAMILY = (0, 4, 6, 7, 10)
 
 
 def _minor_like(mode: Mode) -> bool:
@@ -337,20 +340,112 @@ def _from_sounding(label: Label, pitches: Sequence[Pitch]) -> Chord | None:
     return Chord([(names + i).with_octave(top) for i in intervals])
 
 
+def _by_name(pitches: Sequence[Pitch]) -> dict[PitchName, Pitch]:
+    """Return the lowest sounding pitch of each pitch name, lowest first."""
+    out: dict[PitchName, Pitch] = {}
+    for p in sorted(pitches, key=lambda p: p.semitones):
+        out.setdefault(p.pitch_name, p)
+    return out
+
+
+def _augmented_sixth(pitches: Sequence[Pitch], key: Key) -> Chord | None:
+    """Return the sounding pitches as a chord if they are spelled as an augmented sixth.
+
+    The pitch names must be exactly those of an Italian, French or German sixth of ``key``
+    or of one of its degrees, with the lowered sixth in the bass and the raised fourth an
+    augmented sixth above it. A dominant seventh written with a minor seventh is not one.
+    """
+    named = _by_name(pitches)
+    if not named:
+        return None
+    bass = next(iter(named))
+    if bass + _AUGMENTED_SIXTH not in named:
+        return None
+    try:
+        chord = Chord(list(named.values()))
+        numeral = RomanNumeral.analyze(chord, key, secondary=True)
+    except ValueError:
+        return None
+    if chord.quality is not None or numeral is None or numeral.augmented_sixth is None:
+        return None
+    return chord
+
+
+def _resolves(sounding: Sequence[Sequence[Pitch]], labels: Sequence[Label | None], i: int) -> bool:
+    """Whether the augmented sixth at ``i`` moves on to its dominant.
+
+    The next verticality with a tone outside the three augmented sixths on this bass must
+    have the pitch a semitone below that bass as its bass (the dominant or a cadential
+    six-four) or as its root.
+    """
+    low = min(sounding[i], key=lambda p: p.semitones).midi % 12
+    family = {(low + n) % 12 for n in _SIXTH_FAMILY}
+    target = (low - 1) % 12
+    for j in range(i + 1, len(sounding)):
+        if not sounding[j] or {p.midi % 12 for p in sounding[j]} <= family:
+            continue
+        label = labels[j]
+        bass = min(sounding[j], key=lambda p: p.semitones).midi % 12
+        return bass == target or (label is not None and label[0] == target)
+    return False
+
+
+def _with_sixths(
+    chords: list[Chord | None],
+    sounding: Sequence[Sequence[Pitch]],
+    labels: Sequence[Label | None],
+    keys: Sequence[Key],
+) -> list[Chord | None]:
+    """Replace the reading of each verticality that sounds a resolving augmented sixth.
+
+    The model's labels are triads and sevenths, so it reads a German sixth as a dominant
+    seventh. The written spelling and the resolution tell the two apart. A neighbor that
+    sounds only tones of the augmented sixth belongs to it: any that follows, and one that
+    comes before if it has the raised fourth or the model gave it the same label.
+    """
+    out = list(chords)
+    for i, pitches in enumerate(sounding):
+        chord = _augmented_sixth(pitches, keys[i])
+        if chord is None or not _resolves(sounding, labels, i):
+            continue
+        out[i] = chord
+        names = set(chord.pitch_names)
+        raised = chord.bass.pitch_name + _AUGMENTED_SIXTH
+        for step in (1, -1):
+            j = i + step
+            while 0 <= j < len(sounding) and sounding[j]:
+                here = {p.pitch_name for p in sounding[j]}
+                joined = step > 0 or raised in here or labels[j] == labels[i]
+                if not here <= names or not joined:
+                    break
+                if _augmented_sixth(sounding[j], keys[j]) is None:
+                    out[j] = chord
+                j += step
+    return out
+
+
 def find_chords(
     ctx: Context, keys: Sequence[Key], weights: Mapping[str, float] = WEIGHTS
 ) -> tuple[Chord | None, ...]:
-    """Return the chord of each verticality, read in context (``None`` where nothing sounds)."""
+    """Return the chord of each verticality, read in context (``None`` where nothing sounds).
+
+    An augmented sixth that resolves to its dominant is returned with its written pitches
+    (a chord with no root or quality, which :meth:`~musicai.theory.RomanNumeral.analyze`
+    names ``It6``, ``Fr43`` or ``Ger65``).
+    """
     line = slots(ctx, keys)
-    sounding = [s for s in line if s is not None]
-    path = iter(decode(sounding, weights))
+    path = iter(decode([s for s in line if s is not None], weights))
     out: list[Chord | None] = []
+    labels: list[Label | None] = []
+    sounding = [_sounding(ctx, i) if slot is not None else [] for i, slot in enumerate(line)]
     for i, slot in enumerate(line):
         if slot is None:
             out.append(None)
+            labels.append(None)
             continue
         label = slot.candidates[next(path)]
-        chord = _spelled(label, _sounding(ctx, i))
+        labels.append(label)
+        chord = _spelled(label, sounding[i])
         # A chord held over notes that are all outside it keeps its last spelling.
         out.append(chord if chord is not None or not out else out[-1])
-    return tuple(out)
+    return tuple(_with_sixths(out, sounding, labels, keys))
