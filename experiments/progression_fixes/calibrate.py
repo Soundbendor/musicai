@@ -14,12 +14,17 @@ from pathlib import Path
 
 from music21 import converter
 
-from musicai.fitness.context import Context, Function
+from musicai.fitness.context import Context, HarmonicFunction
 from musicai.io import chorales, from_music21, load_chorale
 from musicai.score import Score
 
 ROOT = Path(__file__).resolve().parents[1]
-F = {Function.TONIC: "T", Function.DOMINANT: "D", Function.SUBDOMINANT: "S", Function.OTHER: "O"}
+F = {
+    HarmonicFunction.TONIC: "T",
+    HarmonicFunction.DOMINANT: "D",
+    HarmonicFunction.SUBDOMINANT: "S",
+    HarmonicFunction.OTHER: "O",
+}
 
 
 def changes(ctx):

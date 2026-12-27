@@ -7,14 +7,14 @@
     "scale-degree": 3.1895211762680575,
     "melodic-interval": 3.3089914318983817,
     "bass-motion": 3.559064881399052,
-    "roman-numeral": 6.429322360768933,
+    "roman-numeral": 6.457283387185719,
     "voicing": 6.29760080741372
    },
    "test": {
     "scale-degree": 3.2122695483926957,
     "melodic-interval": 3.3142081707512516,
     "bass-motion": 3.5297970661114206,
-    "roman-numeral": 6.304398766401252,
+    "roman-numeral": 6.3227801815982545,
     "voicing": 6.194794649210339
    }
   },
@@ -23,14 +23,14 @@
     "scale-degree": 2.5953253582921145,
     "melodic-interval": 2.8616462308901767,
     "bass-motion": 2.88696673549592,
-    "roman-numeral": 4.817265494867651,
+    "roman-numeral": 4.838490040323788,
     "voicing": 4.6657177537749845
    },
    "test": {
     "scale-degree": 2.6007739700807595,
     "melodic-interval": 2.844312760819039,
     "bass-motion": 2.7890105999860957,
-    "roman-numeral": 4.612860580720472,
+    "roman-numeral": 4.631367087583778,
     "voicing": 4.66648576799078
    }
   },
@@ -39,14 +39,14 @@
     "scale-degree": 2.4851294025787785,
     "melodic-interval": 2.731921350732254,
     "bass-motion": 2.746146508940397,
-    "roman-numeral": 4.6693071733768585,
+    "roman-numeral": 4.691180217145089,
     "voicing": 4.475304358776958
    },
    "test": {
     "scale-degree": 2.4863417899514766,
     "melodic-interval": 2.7047701971058973,
     "bass-motion": 2.674925686373305,
-    "roman-numeral": 4.4589977551100395,
+    "roman-numeral": 4.47611740903792,
     "voicing": 4.49138218627932
    }
   },
@@ -55,14 +55,14 @@
     "scale-degree": 2.5024968114885535,
     "melodic-interval": 2.716399166483455,
     "bass-motion": 2.7681005290682004,
-    "roman-numeral": 4.800089854624027,
+    "roman-numeral": 4.822085932451619,
     "voicing": 4.612796852479977
    },
    "test": {
     "scale-degree": 2.491714916941869,
     "melodic-interval": 2.670153250932763,
     "bass-motion": 2.6819830517655516,
-    "roman-numeral": 4.640487136065549,
+    "roman-numeral": 4.656325856576732,
     "voicing": 4.673949736550498
    }
   },
@@ -71,14 +71,14 @@
     "scale-degree": 2.6088924768394155,
     "melodic-interval": 2.8114535111851495,
     "bass-motion": 2.8927409184858406,
-    "roman-numeral": 4.904740703392857,
+    "roman-numeral": 4.926806429270458,
     "voicing": 4.728227496995719
    },
    "test": {
     "scale-degree": 2.5928858525777208,
     "melodic-interval": 2.78924057919412,
     "bass-motion": 2.8715730500639594,
-    "roman-numeral": 4.76776186170153,
+    "roman-numeral": 4.783590778931949,
     "voicing": 4.842895769861422
    }
   }
@@ -88,14 +88,14 @@
   "scale-degree": 4.65331674838605,
   "melodic-interval": 4.951241063886768,
   "bass-motion": 5.348010190653224,
-  "roman-numeral": 9.705074268885447,
+  "roman-numeral": 9.78157987371952,
   "voicing": 9.300335041525653
  },
  "vocabulary": {
   "scale-degree": 21,
   "melodic-interval": 46,
   "bass-motion": 43,
-  "roman-numeral": 332,
+  "roman-numeral": 356,
   "voicing": 300
  },
  "tokens": {
@@ -109,6 +109,13 @@
   {
    "chorale": "bach/bwv153.1",
    "violations": 10,
+   "by_rule": {
+    "leap-recovery": 1,
+    "voice-crossing": 3,
+    "voice-overlap": 2,
+    "spacing": 2,
+    "parallel-perfects": 2
+   },
    "style_violations": {
     "style-scale-degree": 22,
     "style-melodic-interval": 16,
@@ -127,13 +134,23 @@
     "scale-degree": 2.529070762940736,
     "melodic-interval": 2.7029629251687584,
     "bass-motion": 2.290114878660973,
-    "roman-numeral": 5.179063722890119,
+    "roman-numeral": 5.179057236256643,
     "voicing": 4.227066347643331
    }
   },
   {
    "chorale": "bach/bwv17.7",
    "violations": 19,
+   "by_rule": {
+    "augmented-leap": 1,
+    "leap-recovery": 1,
+    "voice-crossing": 1,
+    "voice-overlap": 9,
+    "harmony": 2,
+    "complete-chord": 3,
+    "six-four": 1,
+    "seventh-resolution": 1
+   },
    "style_violations": {
     "style-scale-degree": 41,
     "style-melodic-interval": 31,
@@ -152,13 +169,20 @@
     "scale-degree": 2.606040837263781,
     "melodic-interval": 2.8933629393904443,
     "bass-motion": 2.9389098686416926,
-    "roman-numeral": 4.321406433073004,
+    "roman-numeral": 4.323096049442118,
     "voicing": 4.5006589278214815
    }
   },
   {
    "chorale": "bach/bwv248.12-2",
    "violations": 9,
+   "by_rule": {
+    "spacing": 1,
+    "harmony": 4,
+    "complete-chord": 1,
+    "leading-tone-doubling": 1,
+    "seventh-resolution": 2
+   },
    "style_violations": {
     "style-scale-degree": 15,
     "style-melodic-interval": 21,
@@ -177,13 +201,23 @@
     "scale-degree": 2.367169581936483,
     "melodic-interval": 2.6843895039943337,
     "bass-motion": 2.7835451935154487,
-    "roman-numeral": 4.84617998604854,
+    "roman-numeral": 4.848786184441582,
     "voicing": 4.759836781607829
    }
   },
   {
    "chorale": "bach/bwv267",
    "violations": 33,
+   "by_rule": {
+    "range": 1,
+    "voice-crossing": 7,
+    "voice-overlap": 8,
+    "spacing": 7,
+    "harmony": 5,
+    "complete-chord": 3,
+    "leading-tone-doubling": 1,
+    "seventh-resolution": 1
+   },
    "style_violations": {
     "style-scale-degree": 27,
     "style-melodic-interval": 31,
@@ -202,13 +236,16 @@
     "scale-degree": 2.401655895177025,
     "melodic-interval": 2.556731317055185,
     "bass-motion": 2.489792857904603,
-    "roman-numeral": 4.488053002897985,
+    "roman-numeral": 4.493242496933112,
     "voicing": 4.635018249759563
    }
   },
   {
    "chorale": "bach/bwv269",
    "violations": 2,
+   "by_rule": {
+    "voice-overlap": 2
+   },
    "style_violations": {
     "style-scale-degree": 11,
     "style-melodic-interval": 11,
@@ -227,13 +264,16 @@
     "scale-degree": 2.112866536349737,
     "melodic-interval": 2.477732706497012,
     "bass-motion": 2.694762509097056,
-    "roman-numeral": 3.9007222163192563,
+    "roman-numeral": 3.900740902006576,
     "voicing": 4.651428897116505
    }
   },
   {
    "chorale": "bach/bwv281",
    "violations": 3,
+   "by_rule": {
+    "leading-tone-doubling": 3
+   },
    "style_violations": {
     "style-scale-degree": 7,
     "style-melodic-interval": 11,
@@ -252,13 +292,25 @@
     "scale-degree": 2.402695114010733,
     "melodic-interval": 2.7374157783344524,
     "bass-motion": 3.192165483175478,
-    "roman-numeral": 3.2395547423368507,
+    "roman-numeral": 3.2390272528563413,
     "voicing": 3.394673166612635
    }
   },
   {
    "chorale": "bach/bwv347",
    "violations": 19,
+   "by_rule": {
+    "leap-size": 1,
+    "leap-recovery": 2,
+    "voice-crossing": 1,
+    "voice-overlap": 6,
+    "spacing": 2,
+    "parallel-perfects": 1,
+    "hidden-perfects": 1,
+    "harmony": 2,
+    "complete-chord": 2,
+    "seventh-resolution": 1
+   },
    "style_violations": {
     "style-scale-degree": 16,
     "style-melodic-interval": 21,
@@ -277,38 +329,55 @@
     "scale-degree": 2.2222754468591135,
     "melodic-interval": 2.600097342592735,
     "bass-motion": 2.8001500363972966,
-    "roman-numeral": 4.766851174002993,
+    "roman-numeral": 4.7735337254213785,
     "voicing": 4.8796904621808626
    }
   },
   {
    "chorale": "bach/bwv38.6",
-   "violations": 9,
+   "violations": 8,
+   "by_rule": {
+    "voice-crossing": 1,
+    "voice-overlap": 5,
+    "complete-chord": 1,
+    "opening-chord": 1
+   },
    "style_violations": {
     "style-scale-degree": 17,
     "style-melodic-interval": 18,
     "style-bass-motion": 3,
-    "style-roman-numeral": 7,
+    "style-roman-numeral": 6,
     "style-voicing": 3
    },
    "style_scores": {
     "style-scale-degree": 0.9065934065934066,
     "style-melodic-interval": 0.898876404494382,
     "style-bass-motion": 0.9347826086956522,
-    "style-roman-numeral": 0.8653846153846154,
+    "style-roman-numeral": 0.8846153846153846,
     "style-voicing": 0.9473684210526315
    },
    "xent": {
     "scale-degree": 2.566218395288611,
     "melodic-interval": 2.688407241658733,
     "bass-motion": 2.4614460190605105,
-    "roman-numeral": 5.11898324917568,
+    "roman-numeral": 5.116050262577908,
     "voicing": 4.238682650261092
    }
   },
   {
    "chorale": "bach/bwv40.8",
    "violations": 33,
+   "by_rule": {
+    "leap-recovery": 1,
+    "voice-crossing": 4,
+    "voice-overlap": 8,
+    "spacing": 4,
+    "parallel-perfects": 4,
+    "hidden-perfects": 2,
+    "harmony": 6,
+    "complete-chord": 2,
+    "seventh-resolution": 2
+   },
    "style_violations": {
     "style-scale-degree": 64,
     "style-melodic-interval": 33,
@@ -327,13 +396,23 @@
     "scale-degree": 2.82450448075834,
     "melodic-interval": 2.775833251068458,
     "bass-motion": 2.305677339871054,
-    "roman-numeral": 4.131880971728865,
+    "roman-numeral": 4.243952085630251,
     "voicing": 3.9572483043389206
    }
   },
   {
    "chorale": "bach/bwv86.6",
    "violations": 15,
+   "by_rule": {
+    "augmented-leap": 1,
+    "voice-crossing": 4,
+    "voice-overlap": 4,
+    "spacing": 2,
+    "parallel-perfects": 1,
+    "hidden-perfects": 1,
+    "harmony": 1,
+    "leading-tone-doubling": 1
+   },
    "style_violations": {
     "style-scale-degree": 21,
     "style-melodic-interval": 22,
@@ -352,7 +431,7 @@
     "scale-degree": 2.6219115827375155,
     "melodic-interval": 2.9012565119515545,
     "bass-motion": 3.278690521028297,
-    "roman-numeral": 4.4295355738891535,
+    "roman-numeral": 4.430155059216259,
     "voicing": 5.429966094672563
    }
   }
